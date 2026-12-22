@@ -1,0 +1,63 @@
+// Opens Who Added This?! against mock-spotify.js in a real browser.
+const fs = require("node:fs");
+const path = require("node:path");
+const { createRequire } = require("node:module");
+
+// Set TP_MODULES to use packages installed outside the repo.
+const load = createRequire(
+    path.join(process.env.TP_MODULES || path.join(__dirname, ".."), "noop.js")
+);
+const { chromium } = load("playwright");
+const umd = (pkg) =>
+    fs.readFileSync(
+        path.join(
+            path.dirname(load.resolve(`${pkg}/package.json`)),
+            `umd/${pkg}.production.min.js`
+        ),
+        "utf8"
+    );
+const local = (file) => fs.readFileSync(path.join(__dirname, file), "utf8");
+
+async function launch() {
+    return chromium.launch({ executablePath: process.env.TP_CHROMIUM || undefined });
+}
+
+async function openMock(
+    browser,
+    { setup, storage = {}, viewport, context, guide = false, ...options } = {}
+) {
+    // Pass a context to act as the next start of the same Spotify.
+    context ??= await browser.newContext({
+        viewport: viewport || { width: 760, height: 560 },
+        ...options,
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    // localStorage needs a real origin, so serve a blank page.
+    await page.route("https://mock.test/", (route) =>
+        route.fulfill({
+            contentType: "text/html",
+            body: "<!doctype html><html><body></body></html>",
+        })
+    );
+    await page.goto("https://mock.test/");
+    await page.evaluate((data) => {
+        for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value);
+    }, storage);
+    // The first start opens the shortcuts by itself.
+    if (!guide) {
+        await page.evaluate(() => localStorage.setItem("spicetify_track_purger_guide_v1", "1"));
+    }
+    await page.addScriptTag({ content: umd("react") });
+    await page.addScriptTag({ content: umd("react-dom") });
+    await page.addScriptTag({ content: local("mock-spotify.js") });
+    if (setup) await page.evaluate(setup);
+    await page.addScriptTag({ content: local("../who-added-this.js") });
+    await page.waitForSelector("#tp-nowplaying-btn");
+    return { page, errors, context };
+}
+
+module.exports = { launch, openMock };

@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Source for assets/modern-waveform-{light,dark}.png -->
+<style>
+  body { margin: 0; width: 388px; height: 266px; text-align: center; font-family: "DejaVu Sans", Verdana, sans-serif; color: #1f2328; }
+  body.dark { color: #f0f4f8; }
+  svg { display: block; margin: 10px auto 0; }
+  b { display: block; font-size: 26px; line-height: 1; margin-top: 16px; }
+  p { font-size: 20px; line-height: 25px; margin: 9px 0 0; color: #59636e; }
+  .dark p { color: #a9b4c0; }
+</style>
+<svg width="144" height="144" viewBox="0 0 144 144"><rect width="144" height="144" rx="32" fill="#2538d9"/><g id="w"></g></svg>
+<b>Modern Waveform</b>
+<p>A waveform seek bar<br>for Spotify Desktop.</p>
+<script>
+  if (location.search === "?dark") document.body.className = "dark";
+  const h = [18, 34, 26, 46, 66, 80, 58, 72, 40, 20, 34, 60, 74, 50, 30, 16];
+  document.getElementById("w").innerHTML = h.map((v, i) => `<rect x="${25 + i * 6}" y="${72 - v / 2}" width="3.4" height="${v}" fill="${i < 9 ? "#ffefd9" : "#14218f"}"/>`).join("");
+</script>

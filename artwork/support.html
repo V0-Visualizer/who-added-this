@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Source for assets/support.png -->
+<style>
+  body { margin: 0; width: 1200px; height: 222px; background: #121212; color: #ffffff; position: relative; overflow: hidden;
+         font-family: "Liberation Sans", Arial, sans-serif; }
+  svg.rows { position: absolute; left: 640px; top: 0; }
+  h1 { position: absolute; left: 68px; top: 58px; margin: 0; font-size: 46px; line-height: 1; letter-spacing: -1.4px; }
+  p { position: absolute; left: 70px; top: 128px; margin: 0; font-size: 25px; }
+  .button { position: absolute; left: 826px; top: 70px; width: 322px; height: 82px; box-sizing: border-box; border-radius: 14px;
+            background: #ffdd00; color: #1b1512; display: flex; align-items: center; justify-content: center; gap: 16px;
+            font-weight: 700; font-size: 29px; letter-spacing: -.4px; }
+</style>
+<svg class="rows" width="560" height="222"></svg>
+<h1>Support Who Added This?!</h1>
+<p>An open-source project by HasanJWS.</p>
+<div class="button">
+  <svg width="36" height="40" viewBox="0 0 36 40" fill="none" stroke="#1b1512" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M7 14h22l-2.6 22H9.6z" fill="#fff"/><path d="M4 14h28M8 14l2-8h16l2 8"/></svg>
+  Buy me a coffee
+</div>
+<script>
+  const rows = [[70, 44, 90, 60, 84, 52, 90], [40, 88, 52, 76, 60, 92, 70], [84, 56, 70, 44, 92, 60, 80], [52, 76, 44, 90, 56, 84, 70], [66, 50, 88, 58, 74, 46, 96]];
+  document.querySelector(".rows").innerHTML = rows.map((r, i) => {
+    let x = i % 2 ? 24 : 0;
+    return r.map((w, k) => { const s = `<rect x="${x}" y="${-6 + i * 48}" width="${w}" height="36" rx="13" fill="${k === [3, 1, 4, 2, 0][i] ? "#1ed760" : "#232323"}"/>`; x += w + 10; return s; }).join("");
+  }).join("");
+</script>

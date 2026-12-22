@@ -1,0 +1,29 @@
+{
+  "name": "Who Added This?!",
+  "description": "It was you. Remove a song from every playlist and Liked Songs at once, find duplicates, and undo it all if you change your mind.",
+  "preview": "assets/marketplace.gif",
+  "main": "who-added-this.js",
+  "readme": "README.md",
+  "tags": [
+    "playlist",
+    "library",
+    "duplicates",
+    "undo",
+    "remove from all playlists",
+    "remove songs",
+    "delete songs",
+    "bulk remove",
+    "liked songs",
+    "playlist cleaner",
+    "playlist cleanup",
+    "playlist manager",
+    "duplicate songs",
+    "find duplicates",
+    "library organizer",
+    "statistics",
+    "stats",
+    "removal history",
+    "unlike songs",
+    "lock playlists"
+  ]
+}
