@@ -1,12 +1,12 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.0.0
+// VERSION: 1.0.1
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 (function WhoAddedThis() {
     "use strict";
 
-    const VERSION = "1.0.0";
+    const VERSION = "1.0.1";
     // The keys keep the first name of the extension, so nothing saved gets lost.
     const STORAGE_KEY = "spicetify_track_purger_history_v1";
     const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
@@ -2803,6 +2803,34 @@
             }
             /* Spotify spaces every item of this cell by 12px. */
             .tp-row-count.tp-row-count.tp-row-count { margin-inline: -20px 4px; }
+            /* Between the add button and a button of another extension. The number comes after the
+               add button in the page, so it is moved back over it. The margins cancel the width. */
+            .tp-row-count.tp-row-count-between {
+                position: relative;
+                inset-inline-start: -35px;
+                min-width: 0;
+                width: 20px;
+                margin-inline: -20px 0 !important;
+                padding: 0;
+            }
+            /* The other button makes room. Its wrapper has no box, so the button itself moves. */
+            :has(+ * + .tp-row-count-between):not(.queueControl-wrapper, .likeControl-wrapper),
+            :is(.queueControl-wrapper, .likeControl-wrapper):has(+ * + .tp-row-count-between) > button {
+                position: relative;
+                inset-inline-start: -22px;
+            }
+            /* The column before ends earlier, in every row, so that the columns stay lined up. */
+            .tp-row-counts [role="gridcell"]:has(+ .main-trackList-rowSectionEnd > :is(.queueControl-wrapper, .likeControl-wrapper)) {
+                box-sizing: border-box;
+                padding-inline-end: 12px;
+            }
+            /* With both extensions there is less room, so the two buttons also move closer together. */
+            .queueControl-wrapper + .likeControl-wrapper:has(+ * + .tp-row-count-between) > button,
+            .likeControl-wrapper + .queueControl-wrapper:has(+ * + .tp-row-count-between) > button { inset-inline-start: -20px; }
+            :is(.queueControl-wrapper, .likeControl-wrapper):has(+ :is(.queueControl-wrapper, .likeControl-wrapper) + * + .tp-row-count-between) > button {
+                position: relative;
+                inset-inline-start: -14px;
+            }
             .tp-row-count:hover, .tp-row-count:focus-visible { opacity: 1; background: var(--tpa-bright); color: var(--tpa-on, #ffefd9); }
             .tp-lock-mark { display: inline-flex; vertical-align: -3px; margin-inline-start: 7px; padding: 2px; border: 0; border-radius: 5px; background: none; color: inherit; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
             .tp-lock-mark svg { width: 14px; height: 14px; }
@@ -6117,6 +6145,10 @@
     // The number of places next to the add button of every row in a track list
     // -------------------------------------------------------------------------
     const ROW_SELECTOR = '.main-trackList-trackListRow, [data-testid="tracklist-row"]';
+    // Quick Queue and Sort Play add buttons to a row that copy the classes of the add button.
+    const NOT_FOREIGN = ":not(.queueControl-wrapper *, .likeControl-wrapper *)";
+    const ROW_ADD_SELECTOR = `.main-trackList-rowAddToPlaylistButton${NOT_FOREIGN}`;
+    const ROW_ADD_FALLBACK = `[data-testid="add-button"]${NOT_FOREIGN}, button[aria-checked]${NOT_FOREIGN}`;
     const rowLiked = new Map(); // uri -> is it in Liked Songs
     const rowLikedAsked = new Set(); // uris whose answer is on its way or up to date
     let rowCountsQueued = false;
@@ -6167,13 +6199,13 @@
     function updateRowCounts() {
         rowCountsQueued = false;
         const show = userPrefs.showRowCounts && playlistIndex.initialized;
+        document.documentElement.classList.toggle("tp-row-counts", Boolean(show));
         const unknown = new Set();
 
         for (const row of document.querySelectorAll(ROW_SELECTOR)) {
             let el = row.querySelector(".tp-row-count");
             const add =
-                row.querySelector(".main-trackList-rowAddToPlaylistButton") ||
-                row.querySelector('[data-testid="add-button"], button[aria-checked]');
+                row.querySelector(ROW_ADD_SELECTOR) || row.querySelector(ROW_ADD_FALLBACK);
             const uri = show && add ? getRowTrackUri(row, add) : null;
             let count = uri ? playlistIndex.getPlaylistCount(uri) : 0;
             if (count > 0 && userPrefs.includeLikedInCount) {
@@ -6191,10 +6223,18 @@
                 el?.remove();
                 continue;
             }
-            let before = add;
-            while (before.parentElement !== cell) before = before.parentElement;
+            let item = add;
+            while (item.parentElement !== cell) item = item.parentElement;
             el ||= createRowCount();
-            if (el.nextElementSibling !== before) cell.insertBefore(el, before);
+            // With buttons of other extensions in front, the number no longer fits and would
+            // cover the next column. The styles then make room between the two buttons. In the
+            // page it goes behind the add button, because Sort Play insists on the place before.
+            const previous = item.previousElementSibling;
+            const crowded = Boolean(previous && (previous !== el || el.previousElementSibling));
+            el.classList.toggle("tp-row-count-between", crowded);
+            const before = crowded ? item.nextElementSibling : item;
+            const placed = el === before || el.nextElementSibling === before;
+            if (el.parentElement !== cell || !placed) cell.insertBefore(el, before);
             if (el.dataset.uri !== uri || el.textContent !== String(count)) {
                 el.dataset.uri = uri;
                 el.textContent = String(count);

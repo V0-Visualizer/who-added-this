@@ -751,6 +751,89 @@ const scenarios = {
         assert.deepEqual(errors, []);
     },
 
+    "numbers next to buttons of other extensions": async (browser) => {
+        const { page, errors } = await openMock(browser);
+        // Quick Queue and Sort Play copy the classes of the add button. Sort Play also moves
+        // its button back whenever something comes between the two.
+        await page.evaluate(() => {
+            const h = React.createElement;
+            const add = "main-trackList-rowAddToPlaylistButton";
+            const list = document.createElement("div");
+            document.body.prepend(list);
+            ReactDOM.createRoot(list).render(
+                h(
+                    "div",
+                    { className: "main-trackList-trackListRow" },
+                    h("div", { className: "title", role: "gridcell" }, "Title"),
+                    h(
+                        "div",
+                        {
+                            className: "main-trackList-rowSectionEnd",
+                            role: "gridcell",
+                            style: { display: "flex", justifyContent: "flex-end", width: 120 },
+                        },
+                        h(() => h("button", { className: add, "aria-checked": true }, "+"), {
+                            uri: "spotify:track:PAPERLANTERNS",
+                        }),
+                        h("span", null, "3:40")
+                    )
+                )
+            );
+            window.moves = 0;
+            window.addForeign = (name, where) => {
+                const wrapper = document.createElement("div");
+                wrapper.className = name;
+                wrapper.style.display = "contents";
+                wrapper.innerHTML = `<button class="${add}" aria-checked="false">x</button>`;
+                const cell = document.querySelector(where);
+                const target = cell.querySelector(`:scope > .${add}`);
+                const put = () => {
+                    if (!wrapper.isConnected || wrapper.nextElementSibling === target) return;
+                    window.moves++;
+                    cell.insertBefore(wrapper, target);
+                };
+                cell.insertBefore(wrapper, target);
+                if (target) new MutationObserver(put).observe(cell, { childList: true });
+            };
+        });
+        const end = ".main-trackList-rowSectionEnd";
+        const plain = `${end} > .tp-row-count:first-child:not(.tp-row-count-between)`;
+        const between = `${end} > button + .tp-row-count-between`;
+        await page.waitForSelector(plain);
+
+        // Quick Queue on the left is in the title cell, and must not attract the number.
+        await page.evaluate(() => addForeign("queueControl-wrapper", ".title"));
+        await page.waitForTimeout(100);
+        assert.equal(await page.locator(plain).count(), 1);
+
+        await page.evaluate((where) => addForeign("likeControl-wrapper", where), end);
+        await page.waitForSelector(between);
+        await page.waitForTimeout(200);
+        assert.equal(await page.textContent(".tp-row-count"), "6");
+        assert.equal(await page.locator(".tp-row-count").count(), 1);
+        // The number may be in the way once, but the two must not keep moving each other.
+        assert.ok((await page.evaluate(() => window.moves)) <= 1);
+        const [other, number, add] = await page.evaluate((where) => {
+            const own = `${where} > .main-trackList-rowAddToPlaylistButton`;
+            document.querySelector(own).style.cssText = "width: 16px; padding: 0; border: 0; margin-inline-end: 12px; flex-shrink: 0";
+            document.querySelector(".likeControl-wrapper > button").style.marginInlineEnd = "12px";
+            return [".likeControl-wrapper > button", ".tp-row-count", own].map((selector) => {
+                const { left, right } = document.querySelector(selector).getBoundingClientRect();
+                return { left, right };
+            });
+        }, end);
+        const measured = JSON.stringify([other, number, add]);
+        assert.ok(other.right + 5 <= number.left && number.right + 5 <= add.left, measured);
+
+        await page.click(".tp-row-count");
+        await page.waitForSelector(".tps-strip");
+
+        // Without the other button there is room again.
+        await page.evaluate(() => document.querySelector(".likeControl-wrapper").remove());
+        await page.waitForSelector(plain);
+        assert.deepEqual(errors, []);
+    },
+
     "lock on the playlist page": async (browser) => {
         const uri = "spotify:playlist:Gymrotation";
         const prefs = { protectedPlaylists: { [uri]: { name: "Gym rotation" } } };
