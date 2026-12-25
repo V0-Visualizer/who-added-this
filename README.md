@@ -83,7 +83,7 @@ Spotify shows how many tracks a playlist has, but not whether they were swapped.
 
 When you remove a track, each playlist is read once more first, so only entries that are still there are removed. Every removal is written to the history before it happens, so if Spotify closes halfway you can still undo what was done. An undo that gets cut off continues at the next start, and nothing is added twice.
 
-It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. The one thing it loads from elsewhere is a few card pictures from v0visualizer.com, and only if you open the Easter egg (click the logo).
+It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. It contacts two other places. Once a day it asks GitHub for the number of the latest release, which you can turn off in the settings. And it loads a few card pictures from v0visualizer.com, but only if you open the Easter egg (click the logo).
 
 ## Good to know
 

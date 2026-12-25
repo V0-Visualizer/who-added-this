@@ -24,7 +24,7 @@ async function launch() {
 
 async function openMock(
     browser,
-    { setup, storage = {}, viewport, context, guide = false, ...options } = {}
+    { setup, storage = {}, viewport, context, guide = false, release, src, ...options } = {}
 ) {
     // Pass a context to act as the next start of the same Spotify.
     context ??= await browser.newContext({
@@ -43,6 +43,12 @@ async function openMock(
             body: "<!doctype html><html><body></body></html>",
         })
     );
+    // release: what GitHub answers. Without one it cannot be reached.
+    await page.route("https://api.github.com/**", (route) =>
+        release
+            ? route.fulfill({ json: release, headers: { "access-control-allow-origin": "*" } })
+            : route.abort()
+    );
     await page.goto("https://mock.test/");
     await page.evaluate((data) => {
         for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value);
@@ -55,7 +61,14 @@ async function openMock(
     await page.addScriptTag({ content: umd("react-dom") });
     await page.addScriptTag({ content: local("mock-spotify.js") });
     if (setup) await page.evaluate(setup);
-    await page.addScriptTag({ content: local("../who-added-this.js") });
+    // src: load it from there, like Marketplace does.
+    const content = local("../who-added-this.js");
+    if (src) {
+        await page.route(src, (route) =>
+            route.fulfill({ contentType: "text/javascript; charset=utf-8", body: content })
+        );
+    }
+    await page.addScriptTag(src ? { url: src } : { content });
     await page.waitForSelector("#tp-nowplaying-btn");
     return { page, errors, context };
 }

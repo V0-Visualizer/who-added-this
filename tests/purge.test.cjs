@@ -23,7 +23,7 @@ const place = (list, position, added) => {
 };
 
 // Runs the extension without its UI and returns the internals under test.
-function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = null } = {}) {
+function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = null, fetch } = {}) {
     const calls = { add: [], remove: [], reads: [], liked: [], unliked: [] };
     const fail = { add: new Set(), remove: new Set(), read: new Set(), late: new Set() };
     const name = (uri) => uri.split(":")[2];
@@ -99,6 +99,8 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
     const context = {
         Spicetify,
         window: { Spicetify },
+        fetch,
+        AbortSignal,
         console: { log() {}, warn() {}, error() {} },
         requestAnimationFrame: () => 0,
         setTimeout: () => 0,
@@ -116,7 +118,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
     vm.runInNewContext(
         source.replace(
             end,
-            "globalThis.tp = { TRANSLATIONS, stats, supportNote, playlistIndex, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata };\n})();"
+            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata };\n})();"
         ),
         context
     );
@@ -641,4 +643,41 @@ test("the statistics start with the support screen once a week, and never for a 
     assert.equal(supportNote.load().closed, 0);
     supportNote.save({ ...supportNote.load(), week: "", over: true });
     assert.equal(supportNote.takeWeekly(), false);
+});
+
+test("the update check compares numbers and asks GitHub once a day", async () => {
+    let asked = 0;
+    let answer = { tag_name: "v99.0.0", published_at: "2026-01-01T00:00:00Z" };
+    const fetch = async () => {
+        asked++;
+        if (!answer) throw new Error("offline");
+        return { ok: true, json: async () => answer };
+    };
+    const { updates, VERSION } = load({}, { fetch });
+    const [major, minor, patch] = VERSION.split(".").map(Number);
+    assert.equal(updates.isNewer(VERSION), false);
+    assert.equal(updates.isNewer(`${major}.${minor}.${patch + 10}`), true);
+    assert.equal(updates.isNewer(`${major}.${minor + 10}.0`), true);
+    assert.equal(updates.isNewer(`${major - 1}.99.99`), false);
+    for (const odd of [undefined, "", "next", "99", "99.0.0-beta"]) {
+        assert.equal(updates.isNewer(odd), false, String(odd));
+    }
+
+    assert.equal(await updates.check(), true);
+    assert.equal(updates.available().version, "99.0.0");
+    assert.equal(await updates.check(), false);
+    assert.equal(asked, 1, "once a day");
+
+    // A failure keeps what is known, and is not repeated right away.
+    answer = null;
+    const day = 24 * 60 * 60 * 1000;
+    updates.save({ ...updates.load(), checkedAt: Date.now() - day, triedAt: 0 });
+    assert.equal(await updates.check(), false);
+    assert.equal(await updates.check(), false);
+    assert.equal(asked, 2);
+    assert.equal(updates.available().version, "99.0.0");
+
+    answer = { tag_name: "<b>", published_at: "x" };
+    assert.equal(await updates.check({ force: true }), false);
+    assert.equal(updates.available().version, "99.0.0");
 });

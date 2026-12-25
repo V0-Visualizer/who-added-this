@@ -192,6 +192,67 @@ const scenarios = {
         ]);
         assert.deepEqual(errors, []);
     },
+    updates: async (browser) => {
+        const release = (hours, tag_name = "v99.0.0") => ({
+            tag_name,
+            published_at: new Date(Date.now() - hours * 3600e3).toISOString(),
+        });
+        const marked = ".tp-has-update";
+        const src =
+            "https://cdn.jsdelivr.net/gh/V0-Visualizer/who-added-this@main/who-added-this.js?time=1";
+        const looks = ["slice", "piano"].map((skin) => ({
+            spicetify_track_purger_skin_v3: skin,
+        }));
+
+        // A manual copy: a dot, and a row that opens the download page.
+        for (const storage of looks) {
+            const { page, errors } = await openMock(browser, { release: release(1), storage });
+            await page.click(badge);
+            await page.click(marked);
+            await page.evaluate(() => (window.open = (url) => (window.opened = url)));
+            assert.match(await page.textContent(".tp-update"), /99\.0\.0/);
+            await page.click("button.tp-update");
+            assert.equal(
+                await page.evaluate(() => window.opened),
+                "https://github.com/V0-Visualizer/who-added-this/releases/latest"
+            );
+            // Switched off: no dot.
+            await page.click('.tp-version [role="switch"]');
+            await page.waitForSelector(marked, { state: "detached" });
+            assert.deepEqual(errors, []);
+        }
+
+        // Marketplace: nothing to download, and quiet while the CDN may still have the old file.
+        const old = await openMock(browser, { release: release(13), src });
+        await old.page.click(badge);
+        await old.page.click(marked);
+        assert.match(await old.page.textContent("div.tp-update"), /Restart Spotify/);
+        const fresh = await openMock(browser, { release: release(1), src });
+        await fresh.page.click(badge);
+        await fresh.page.click('[aria-label="Settings"]');
+        await fresh.page.waitForFunction(() =>
+            document.querySelector(".tp-version").textContent.includes("99.0.0 arrives")
+        );
+        assert.equal(await fresh.page.locator(marked).count(), 0);
+
+        // Up to date, and offline.
+        for (const [answer, text] of [
+            [release(1, "v1.0.0"), "Up to date"],
+            [undefined, "Could not check"],
+        ]) {
+            const { page, errors } = await openMock(browser, { release: answer });
+            await page.click(badge);
+            await page.click('[aria-label="Settings"]');
+            await page.waitForTimeout(1800); // the check of the start
+            await page.click(".tp-version > button:first-of-type");
+            await page.waitForFunction(
+                (state) => document.querySelector(".tp-version").textContent.includes(state),
+                text
+            );
+            assert.equal(await page.locator(marked).count(), 0);
+            assert.deepEqual(errors, []);
+        }
+    },
     "slice layout": async (browser) => {
         const { page, errors } = await openMock(browser);
         await page.waitForFunction((s) => document.querySelector(s).textContent === "6", badge);

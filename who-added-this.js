@@ -1,12 +1,12 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.0.1
+// VERSION: 1.1.0
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 (function WhoAddedThis() {
     "use strict";
 
-    const VERSION = "1.0.1";
+    const VERSION = "1.1.0";
     // The keys keep the first name of the extension, so nothing saved gets lost.
     const STORAGE_KEY = "spicetify_track_purger_history_v1";
     const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
@@ -19,6 +19,14 @@
     const SUPPORT_URL = "https://buymeacoffee.com/hasanjws";
     const V0_URL = "https://v0visualizer.com/";
     const REPO_URL = "https://github.com/V0-Visualizer/who-added-this";
+    const RELEASE_API = "https://api.github.com/repos/V0-Visualizer/who-added-this/releases/latest";
+    const UPDATE_STORAGE_KEY = "who_added_this_update_v1";
+    const UPDATE_RETRY_MS = 60 * 60 * 1000;
+    // Marketplace loads the file from jsDelivr, which may hand out the old one for this long.
+    const CDN_DELAY_MS = 12 * 60 * 60 * 1000;
+    const FROM_MARKETPLACE = /^https:\/\/cdn\.jsdelivr\./.test(
+        globalThis.document?.currentScript?.src || ""
+    );
     const GUIDE_DELAY_MS = 1500; // lets the badge find its place first
     const GUIDE_STORAGE_KEY = "spicetify_track_purger_guide_v1";
     const SUPPORT_STORAGE_KEY = "spicetify_track_purger_support_v2";
@@ -150,6 +158,16 @@
             noLocked: "No playlist is locked yet.",
             copiesLockedHint: "This playlist is locked, so nothing is removed here.",
             copiesEmptyOpen: "Only locked playlists have duplicates.",
+            updateSection: "Version",
+            versionRow: "Version {version}",
+            updateNone: "Up to date",
+            updateOut: "{version} is out",
+            updateGet: "You have {version}. Download the new file and install it again.",
+            updateRestart: "You have {version}. Restart Spotify to get the new one.",
+            updateSoon: "{version} arrives within 12 hours",
+            updateFailed: "Could not check",
+            updateLabel: "Check for updates",
+            updateDesc: "Asks GitHub once a day if there is a new version.",
             aboutSection: "About",
             aboutDesc:
                 "Removes a track from all your playlists at once, and puts it back if you change your mind.",
@@ -334,6 +352,16 @@
             noLocked: "Henüz kilitli playlist yok.",
             copiesLockedHint: "Bu playlist kilitli, buradan hiçbir şey silinmez.",
             copiesEmptyOpen: "Yalnızca kilitli playlistlerde kopya var.",
+            updateSection: "Sürüm",
+            versionRow: "Sürüm {version}",
+            updateNone: "Güncel",
+            updateOut: "{version} çıktı",
+            updateGet: "Sende {version} var. Yeni dosyayı indirip tekrar kur.",
+            updateRestart: "Sende {version} var. Yenisi için Spotify'ı yeniden başlat.",
+            updateSoon: "{version} 12 saat içinde geliyor",
+            updateFailed: "Denetlenemedi",
+            updateLabel: "Güncellemeleri denetle",
+            updateDesc: "Yeni sürüm var mı diye günde bir kez GitHub'a bakar.",
             aboutSection: "Hakkında",
             aboutDesc:
                 "Bir şarkıyı tüm playlistlerinden tek seferde siler, vazgeçersen geri koyar.",
@@ -520,6 +548,16 @@
             noLocked: "Aún no hay playlists bloqueadas.",
             copiesLockedHint: "Esta playlist está bloqueada, así que no se elimina nada.",
             copiesEmptyOpen: "Solo las playlists bloqueadas tienen duplicados.",
+            updateSection: "Versión",
+            versionRow: "Versión {version}",
+            updateNone: "Al día",
+            updateOut: "Ya está la {version}",
+            updateGet: "Tienes la {version}. Descarga el archivo nuevo e instálalo otra vez.",
+            updateRestart: "Tienes la {version}. Reinicia Spotify para obtener la nueva.",
+            updateSoon: "La {version} llega en 12 horas como máximo",
+            updateFailed: "No se pudo comprobar",
+            updateLabel: "Buscar actualizaciones",
+            updateDesc: "Pregunta a GitHub una vez al día si hay una versión nueva.",
             aboutSection: "Acerca de",
             aboutDesc:
                 "Quita una canción de todas tus playlists a la vez y la devuelve si cambias de idea.",
@@ -706,6 +744,16 @@
             noLocked: "Nenhuma playlist bloqueada ainda.",
             copiesLockedHint: "Esta playlist está bloqueada, então nada é removido.",
             copiesEmptyOpen: "Só playlists bloqueadas têm duplicadas.",
+            updateSection: "Versão",
+            versionRow: "Versão {version}",
+            updateNone: "Atualizada",
+            updateOut: "A {version} saiu",
+            updateGet: "Você tem a {version}. Baixe o arquivo novo e instale de novo.",
+            updateRestart: "Você tem a {version}. Reinicie o Spotify para receber a nova.",
+            updateSoon: "A {version} chega em até 12 horas",
+            updateFailed: "Não foi possível verificar",
+            updateLabel: "Verificar atualizações",
+            updateDesc: "Pergunta ao GitHub uma vez por dia se há uma versão nova.",
             aboutSection: "Sobre",
             aboutDesc:
                 "Remove uma música de todas as suas playlists de uma vez e a devolve se você mudar de ideia.",
@@ -892,6 +940,17 @@
             noLocked: "Noch keine Playlist gesperrt.",
             copiesLockedHint: "Diese Playlist ist gesperrt, hier wird nichts entfernt.",
             copiesEmptyOpen: "Nur gesperrte Playlists haben Duplikate.",
+            updateSection: "Version",
+            versionRow: "Version {version}",
+            updateNone: "Aktuell",
+            updateOut: "{version} ist da",
+            updateGet:
+                "Du hast {version}. Lade die neue Datei herunter und installiere sie erneut.",
+            updateRestart: "Du hast {version}. Starte Spotify neu, um die neue zu bekommen.",
+            updateSoon: "{version} kommt in den nächsten 12 Stunden",
+            updateFailed: "Prüfung nicht möglich",
+            updateLabel: "Nach Updates suchen",
+            updateDesc: "Fragt einmal am Tag bei GitHub nach einer neuen Version.",
             aboutSection: "Über",
             aboutDesc:
                 "Entfernt einen Song auf einmal aus allen Playlists und stellt ihn auf Wunsch wieder her.",
@@ -1078,6 +1137,16 @@
             noLocked: "Aucune playlist verrouillée.",
             copiesLockedHint: "Cette playlist est verrouillée, rien n'y est retiré.",
             copiesEmptyOpen: "Seules les playlists verrouillées ont des doublons.",
+            updateSection: "Version",
+            versionRow: "Version {version}",
+            updateNone: "À jour",
+            updateOut: "La {version} est sortie",
+            updateGet: "Vous avez la {version}. Téléchargez le nouveau fichier et réinstallez-le.",
+            updateRestart: "Vous avez la {version}. Redémarrez Spotify pour obtenir la nouvelle.",
+            updateSoon: "La {version} arrive d'ici 12 heures",
+            updateFailed: "Vérification impossible",
+            updateLabel: "Rechercher les mises à jour",
+            updateDesc: "Demande à GitHub une fois par jour s'il y a une nouvelle version.",
             aboutSection: "À propos",
             aboutDesc:
                 "Retire un titre de toutes vos playlists d'un coup, et le remet si vous changez d'avis.",
@@ -1264,6 +1333,16 @@
             noLocked: "Закрытых плейлистов пока нет.",
             copiesLockedHint: "Этот плейлист закрыт, из него ничего не удаляется.",
             copiesEmptyOpen: "Дубликаты есть только в закрытых плейлистах.",
+            updateSection: "Версия",
+            versionRow: "Версия {version}",
+            updateNone: "Последняя версия",
+            updateOut: "Вышла {version}",
+            updateGet: "У вас {version}. Скачайте новый файл и установите его заново.",
+            updateRestart: "У вас {version}. Перезапустите Spotify, чтобы получить новую.",
+            updateSoon: "{version} появится в течение 12 часов",
+            updateFailed: "Не удалось проверить",
+            updateLabel: "Проверять обновления",
+            updateDesc: "Раз в день спрашивает у GitHub, есть ли новая версия.",
             aboutSection: "О расширении",
             aboutDesc:
                 "Удаляет трек сразу из всех плейлистов и возвращает его, если вы передумали.",
@@ -1447,6 +1526,16 @@
             noLocked: "ロック中のプレイリストはまだありません。",
             copiesLockedHint: "このプレイリストはロック中のため、何も削除されません。",
             copiesEmptyOpen: "重複があるのはロック中のプレイリストだけです。",
+            updateSection: "バージョン",
+            versionRow: "バージョン {version}",
+            updateNone: "最新です",
+            updateOut: "{version} が出ました",
+            updateGet: "現在は {version} です。新しいファイルをダウンロードして、もう一度インストールしてください。",
+            updateRestart: "現在は {version} です。Spotifyを再起動すると新しくなります。",
+            updateSoon: "{version} は12時間以内に届きます",
+            updateFailed: "確認できませんでした",
+            updateLabel: "アップデートを確認",
+            updateDesc: "新しいバージョンがあるか、1日1回GitHubに問い合わせます。",
             aboutSection: "このアプリについて",
             aboutDesc: "曲をすべてのプレイリストから一度に削除し、気が変わったら元に戻せます。",
             reportIssue: "問題を報告",
@@ -1627,6 +1716,16 @@
             noLocked: "아직 잠긴 플레이리스트가 없습니다.",
             copiesLockedHint: "이 플레이리스트는 잠겨 있어 아무것도 삭제되지 않습니다.",
             copiesEmptyOpen: "잠긴 플레이리스트에만 중복이 있습니다.",
+            updateSection: "버전",
+            versionRow: "버전 {version}",
+            updateNone: "최신 버전",
+            updateOut: "{version} 출시됨",
+            updateGet: "현재 {version}입니다. 새 파일을 내려받아 다시 설치하세요.",
+            updateRestart: "현재 {version}입니다. Spotify를 다시 시작하면 업데이트됩니다.",
+            updateSoon: "{version}이(가) 12시간 안에 도착합니다",
+            updateFailed: "확인하지 못했습니다",
+            updateLabel: "업데이트 확인",
+            updateDesc: "새 버전이 있는지 하루에 한 번 GitHub에 물어봅니다.",
             aboutSection: "정보",
             aboutDesc: "모든 플레이리스트에서 곡을 한 번에 삭제하고, 마음이 바뀌면 되돌립니다.",
             reportIssue: "문제 신고",
@@ -1806,6 +1905,16 @@
             noLocked: "还没有锁定的歌单。",
             copiesLockedHint: "此歌单已锁定，不会移除任何内容。",
             copiesEmptyOpen: "只有已锁定的歌单有重复歌曲。",
+            updateSection: "版本",
+            versionRow: "版本 {version}",
+            updateNone: "已是最新",
+            updateOut: "{version} 已发布",
+            updateGet: "当前为 {version}。请下载新文件并重新安装。",
+            updateRestart: "当前为 {version}。重启 Spotify 即可更新。",
+            updateSoon: "{version} 将在 12 小时内送达",
+            updateFailed: "无法检查",
+            updateLabel: "检查更新",
+            updateDesc: "每天向 GitHub 查询一次是否有新版本。",
             aboutSection: "关于",
             aboutDesc: "一次从所有歌单中移除一首歌，改变主意时还能恢复。",
             reportIssue: "报告问题",
@@ -1986,6 +2095,16 @@
             noLocked: "Nessuna playlist bloccata.",
             copiesLockedHint: "Questa playlist è bloccata, qui non si rimuove nulla.",
             copiesEmptyOpen: "Solo le playlist bloccate hanno duplicati.",
+            updateSection: "Versione",
+            versionRow: "Versione {version}",
+            updateNone: "Aggiornata",
+            updateOut: "È uscita la {version}",
+            updateGet: "Hai la {version}. Scarica il nuovo file e installalo di nuovo.",
+            updateRestart: "Hai la {version}. Riavvia Spotify per avere la nuova.",
+            updateSoon: "La {version} arriva entro 12 ore",
+            updateFailed: "Controllo non riuscito",
+            updateLabel: "Controlla gli aggiornamenti",
+            updateDesc: "Chiede a GitHub una volta al giorno se c'è una nuova versione.",
             aboutSection: "Informazioni",
             aboutDesc:
                 "Rimuove un brano da tutte le playlist in una volta e lo rimette se cambi idea.",
@@ -2258,6 +2377,7 @@
             includeLikedInCount: saved?.includeLikedInCount !== false,
             showRowCounts: saved?.showRowCounts !== false,
             showLockMark: saved?.showLockMark !== false,
+            checkUpdates: saved?.checkUpdates !== false,
             playlistView: saved?.playlistView === "list" ? "list" : "grid",
             skipAfterRemove: saved?.skipAfterRemove === true,
             shortcut: typeof saved?.shortcut === "string" ? saved.shortcut : "t", // "": off
@@ -2504,6 +2624,89 @@
             state.over = state.over || state.closed >= 3;
             state.quietUntil = Date.now() + state.closed * 30 * DAY_MS;
             this.save(state);
+        },
+    };
+
+    // -------------------------------------------------------------------------
+    // Updates. A manual copy stays as it is until someone replaces it, and Marketplace only
+    // loads the new one at the next start.
+    // -------------------------------------------------------------------------
+    const updates = {
+        listeners: new Set(),
+        running: null, // the promise of a check that is under way
+
+        load() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(UPDATE_STORAGE_KEY));
+                if (saved && typeof saved === "object") return saved;
+            } catch {
+                // Ask again
+            }
+            return {};
+        },
+
+        save(state) {
+            try {
+                localStorage.setItem(UPDATE_STORAGE_KEY, JSON.stringify(state));
+            } catch {
+                // Storage is full
+            }
+        },
+
+        isNewer(version) {
+            const parts = (text) => /^(\d+)\.(\d+)\.(\d+)$/.exec(text)?.slice(1).map(Number);
+            const theirs = parts(version);
+            const ours = parts(VERSION);
+            const at = theirs ? theirs.findIndex((n, i) => n !== ours[i]) : -1;
+            return at !== -1 && theirs[at] > ours[at];
+        },
+
+        // null, or the newer version. ready: installing or restarting brings it now.
+        available() {
+            const { version, publishedAt } = this.load();
+            if (!this.isNewer(version)) return null;
+            const ready = !FROM_MARKETPLACE || Date.now() - publishedAt > CDN_DELAY_MS;
+            return { version, ready };
+        },
+
+        notify() {
+            for (const fn of this.listeners) fn();
+        },
+
+        // Says if GitHub answered. Without force it asks once a day, or an hour after a failure.
+        async check({ force = false } = {}) {
+            const { checkedAt = 0, triedAt = 0 } = this.load();
+            const within = (time, span) => Math.abs(Date.now() - time) < span;
+            if (this.running) return this.running;
+            if (!force) {
+                if (!userPrefs.checkUpdates) return false;
+                if (within(checkedAt, DAY_MS) || within(triedAt, UPDATE_RETRY_MS)) return false;
+            }
+            this.running = this.ask();
+            const answered = await this.running;
+            this.running = null;
+            this.notify();
+            return answered;
+        },
+
+        async ask() {
+            this.save({ ...this.load(), triedAt: Date.now() });
+            try {
+                const res = await fetch(RELEASE_API, {
+                    credentials: "omit",
+                    signal: AbortSignal.timeout(10000),
+                });
+                if (!res.ok) return false;
+                const release = await res.json();
+                const version = String(release.tag_name).replace(/^v/, "");
+                const publishedAt = Date.parse(release.published_at);
+                if (!/^\d+\.\d+\.\d+$/.test(version) || !publishedAt) return false;
+                const now = Date.now();
+                this.save({ version, publishedAt, checkedAt: now, triedAt: now });
+                return true;
+            } catch {
+                return false; // Offline, or GitHub is not reachable from here.
+            }
         },
     };
 
@@ -3012,6 +3215,19 @@
             .tp-side-btn[data-tooltip]:hover::after,
             .tp-side-btn[data-tooltip]:focus-visible::after { opacity: 1; }
 
+            /* An update is waiting */
+            .tp-icon-btn.tp-has-update { position: relative; }
+            .tp-has-update::before {
+                content: "";
+                position: absolute;
+                top: 3px;
+                inset-inline-end: 4px;
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: var(--tp-switch);
+            }
+
             /* Content */
             .tp-main {
                 flex: 1;
@@ -3313,6 +3529,7 @@
             .tp-settings-body .tp-tiles { margin-bottom: 4px; }
             .tp-index-state { flex: 1; text-align: end; font-size: 12px; color: var(--tp-dim); }
             .tp-index .tp-setting:disabled { cursor: default; opacity: 0.6; }
+            .tp-version .tp-setting svg { flex-shrink: 0; width: 15px; height: 15px; opacity: 0.8; }
             .tp-index .tp-setting svg { width: 15px; height: 15px; opacity: 0.8; }
             .tp-index-ask { gap: 6px; }
             .tp-index-ask > span { flex: 1; font-size: 12px; line-height: 1.4; }
@@ -8739,13 +8956,33 @@
             );
         }
 
+        function useUpdate() {
+            const [, redraw] = React.useReducer((n) => n + 1, 0);
+            useEffect(() => {
+                updates.listeners.add(redraw);
+                return () => updates.listeners.delete(redraw);
+            }, []);
+            return updates.available();
+        }
+
+        // The settings button names the new version, as long as the check is on.
+        function useSettingsLabel() {
+            const update = useUpdate();
+            const marked = Boolean(update?.ready && userPrefs.checkUpdates);
+            const label = marked
+                ? `${t("tabSettings")}: ${t("updateOut", { version: update.version })}`
+                : t("tabSettings");
+            return { label, marked };
+        }
+
         function SliceBar({ tab, onSelectPurge, onLogoClick, onDragStart }) {
-            const button = (icon, label, active, onClick) =>
+            const settings = useSettingsLabel();
+            const button = (icon, label, active, onClick, marked = false) =>
                 h(
                     "button",
                     {
                         type: "button",
-                        className: "tp-icon-btn",
+                        className: `tp-icon-btn${marked ? " tp-has-update" : ""}`,
                         title: label,
                         "aria-label": label,
                         "aria-current": active ? "page" : undefined,
@@ -8792,8 +9029,12 @@
                     updateOverlay({ tab: "history" })
                 ),
                 button(ICONS.stats, t("tabStats"), tab === "stats", openStats),
-                button(ICONS.settings, t("tabSettings"), tab === "settings", () =>
-                    updateOverlay({ tab: "settings" })
+                button(
+                    ICONS.settings,
+                    settings.label,
+                    tab === "settings",
+                    () => updateOverlay({ tab: "settings" }),
+                    settings.marked
                 ),
                 button(ICONS.close, t("close"), false, closeOverlay)
             );
@@ -10307,6 +10548,90 @@
             },
         ];
 
+        function VersionSection({ prefs }) {
+            const update = useUpdate();
+            const [checking, setChecking] = useState(false);
+            const [failed, setFailed] = useState(false);
+
+            async function check() {
+                setChecking(true);
+                const answered = await updates.check({ force: true });
+                setChecking(false);
+                setFailed(!answered);
+            }
+
+            const waiting = update?.ready;
+            const state = checking
+                ? t("refreshing")
+                : failed
+                  ? t("updateFailed")
+                  : update
+                    ? t("updateSoon", { version: update.version })
+                    : updates.load().checkedAt
+                      ? t("updateNone")
+                      : null;
+
+            return h(
+                "div",
+                { className: "tp-version" },
+                h("div", { className: "tp-section-label" }, t("updateSection")),
+                waiting
+                    ? h(
+                          FROM_MARKETPLACE ? "div" : "button",
+                          {
+                              className: "tp-setting tp-update",
+                              ...(!FROM_MARKETPLACE && {
+                                  type: "button",
+                                  onClick: () => openPage(`${REPO_URL}/releases/latest`),
+                              }),
+                          },
+                          h(
+                              "span",
+                              null,
+                              h(
+                                  "span",
+                                  { className: "tp-toggle-title" },
+                                  t("updateOut", { version: update.version })
+                              ),
+                              h(
+                                  "span",
+                                  { className: "tp-toggle-desc" },
+                                  t(FROM_MARKETPLACE ? "updateRestart" : "updateGet", {
+                                      version: VERSION,
+                                  })
+                              )
+                          ),
+                          svgNode(FROM_MARKETPLACE ? ICONS.refresh : ICONS.download)
+                      )
+                    : h(
+                          "button",
+                          {
+                              type: "button",
+                              className: "tp-setting",
+                              title: t("updateLabel"),
+                              disabled: checking,
+                              onClick: check,
+                          },
+                          h(
+                              "span",
+                              { className: "tp-toggle-title" },
+                              t("versionRow", { version: VERSION })
+                          ),
+                          h("span", { className: "tp-index-state", role: "status" }, state),
+                          svgNode(checking ? ICONS.spinner : ICONS.refresh)
+                      ),
+                h(Switch, {
+                    on: prefs.checkUpdates,
+                    title: t("updateLabel"),
+                    desc: t("updateDesc"),
+                    onChange: (on) => {
+                        updatePrefs({ checkUpdates: on });
+                        updates.check();
+                    },
+                })
+            );
+        }
+
         function AboutSection() {
             const link = (label, url) =>
                 h(
@@ -10375,6 +10700,8 @@
 
         function SettingsView({ skin, prefs, refreshing, onRescan, onPlayEgg, onDragStart }) {
             const sample = Array.from(playlistIndex.playlists.values()).find((pl) => pl.imageUrl);
+            // An update comes first. It stays in its place while the settings are open.
+            const [versionFirst] = useState(() => Boolean(updates.available()?.ready));
 
             return h(
                 "div",
@@ -10386,6 +10713,7 @@
                 h(
                     "div",
                     { className: "tp-settings-body" },
+                    versionFirst ? h(VersionSection, { prefs }) : null,
                     h(
                         "div",
                         null,
@@ -10551,6 +10879,7 @@
                             )
                         )
                     ),
+                    versionFirst ? null : h(VersionSection, { prefs }),
                     h(ProjectsSection),
                     h(AboutSection)
                 ),
@@ -10571,12 +10900,19 @@
             );
         }
 
-        function RailButton({ icon, label, active = false, disabled = false, onClick }) {
+        function RailButton({
+            icon,
+            label,
+            active = false,
+            marked = false,
+            disabled = false,
+            onClick,
+        }) {
             return h(
                 "button",
                 {
                     type: "button",
-                    className: `tp-side-btn${active ? " tp-side-btn-active" : ""}`,
+                    className: `tp-side-btn${active ? " tp-side-btn-active" : ""}${marked ? " tp-has-update" : ""}`,
                     "data-tooltip": label,
                     "aria-label": label,
                     "aria-current": active ? "page" : undefined,
@@ -10591,6 +10927,7 @@
             const [refreshing, setRefreshing] = useState(false);
             const panelRef = useRef(null);
             const [egg, setEgg] = useState(false);
+            const settings = useSettingsLabel();
 
             const slice = skin === "slice";
 
@@ -10712,7 +11049,8 @@
                           }),
                           h(RailButton, {
                               icon: ICONS.settings,
-                              label: t("tabSettings"),
+                              label: settings.label,
+                              marked: settings.marked,
                               active: state.tab === "settings",
                               onClick: () => updateOverlay({ tab: "settings" }),
                           }),
@@ -10952,6 +11290,7 @@
 
         // Show the saved index right away, then keep it current in the background
         const refreshIndex = async () => {
+            updates.check();
             try {
                 await playlistIndex.sync({ concurrency: BG_WARMUP_CONCURRENCY });
                 await resumeRestores();
