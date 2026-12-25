@@ -1,12 +1,12 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.1.0
+// VERSION: 1.2.0
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 (function WhoAddedThis() {
     "use strict";
 
-    const VERSION = "1.1.0";
+    const VERSION = "1.2.0";
     // The keys keep the first name of the extension, so nothing saved gets lost.
     const STORAGE_KEY = "spicetify_track_purger_history_v1";
     const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
@@ -171,7 +171,15 @@
             aboutSection: "About",
             aboutDesc:
                 "Removes a track from all your playlists at once, and puts it back if you change your mind.",
-            reportIssue: "Report a problem",
+            feedbackSection: "Feedback",
+            feedbackProblem: "Problem",
+            feedbackIdea: "Idea",
+            feedbackProblemHint: "What happened, and what did you expect?",
+            feedbackIdeaHint: "What would make it better?",
+            feedbackAdds: "Added to your message: {info}",
+            feedbackNote: "You send it on GitHub with your account there. Everyone can read it.",
+            feedbackSend: "Continue on GitHub",
+            feedbackOpened: "Opened in your browser. Send it there.",
             projectsSection: "Other projects",
             projectV0: "Last.fm stats, collages, and live listening rooms.",
             projectWaveform: "A waveform seek bar for Spotify Desktop.",
@@ -365,7 +373,15 @@
             aboutSection: "Hakkında",
             aboutDesc:
                 "Bir şarkıyı tüm playlistlerinden tek seferde siler, vazgeçersen geri koyar.",
-            reportIssue: "Sorun bildir",
+            feedbackSection: "Geri bildirim",
+            feedbackProblem: "Sorun",
+            feedbackIdea: "Öneri",
+            feedbackProblemHint: "Ne oldu, ne olmasını bekliyordun?",
+            feedbackIdeaHint: "Ne daha iyi olurdu?",
+            feedbackAdds: "Mesajına eklenir: {info}",
+            feedbackNote: "GitHub'da, oradaki hesabınla gönderirsin. Herkes okuyabilir.",
+            feedbackSend: "GitHub'da devam et",
+            feedbackOpened: "Tarayıcında açıldı. Oradan gönder.",
             projectsSection: "Diğer projeler",
             projectV0: "Last.fm istatistikleri, kolajlar ve canlı dinleme odaları.",
             projectWaveform: "Spotify masaüstü için dalga biçimli ilerleme çubuğu.",
@@ -561,7 +577,15 @@
             aboutSection: "Acerca de",
             aboutDesc:
                 "Quita una canción de todas tus playlists a la vez y la devuelve si cambias de idea.",
-            reportIssue: "Informar de un problema",
+            feedbackSection: "Comentarios",
+            feedbackProblem: "Problema",
+            feedbackIdea: "Idea",
+            feedbackProblemHint: "¿Qué pasó y qué esperabas?",
+            feedbackIdeaHint: "¿Qué lo haría mejor?",
+            feedbackAdds: "Se añade a tu mensaje: {info}",
+            feedbackNote: "Lo envías en GitHub con tu cuenta. Cualquiera puede leerlo.",
+            feedbackSend: "Continuar en GitHub",
+            feedbackOpened: "Se abrió en tu navegador. Envíalo desde allí.",
             projectsSection: "Otros proyectos",
             projectV0: "Estadísticas de Last.fm, collages y salas de escucha en vivo.",
             projectWaveform: "Una barra de progreso con forma de onda para Spotify de escritorio.",
@@ -757,7 +781,15 @@
             aboutSection: "Sobre",
             aboutDesc:
                 "Remove uma música de todas as suas playlists de uma vez e a devolve se você mudar de ideia.",
-            reportIssue: "Relatar um problema",
+            feedbackSection: "Feedback",
+            feedbackProblem: "Problema",
+            feedbackIdea: "Ideia",
+            feedbackProblemHint: "O que aconteceu e o que você esperava?",
+            feedbackIdeaHint: "O que deixaria melhor?",
+            feedbackAdds: "Vai junto com a mensagem: {info}",
+            feedbackNote: "Você envia pelo GitHub, com a sua conta. Qualquer pessoa pode ler.",
+            feedbackSend: "Continuar no GitHub",
+            feedbackOpened: "Aberto no navegador. Envie por lá.",
             projectsSection: "Outros projetos",
             projectV0: "Estatísticas do Last.fm, colagens e salas de audição ao vivo.",
             projectWaveform: "Uma barra de progresso em forma de onda para o Spotify Desktop.",
@@ -954,7 +986,15 @@
             aboutSection: "Über",
             aboutDesc:
                 "Entfernt einen Song auf einmal aus allen Playlists und stellt ihn auf Wunsch wieder her.",
-            reportIssue: "Problem melden",
+            feedbackSection: "Feedback",
+            feedbackProblem: "Problem",
+            feedbackIdea: "Idee",
+            feedbackProblemHint: "Was ist passiert, und was hast du erwartet?",
+            feedbackIdeaHint: "Was würde es besser machen?",
+            feedbackAdds: "Wird angehängt: {info}",
+            feedbackNote: "Du sendest es auf GitHub mit deinem Konto. Alle können es lesen.",
+            feedbackSend: "Weiter auf GitHub",
+            feedbackOpened: "Im Browser geöffnet. Sende es dort ab.",
             projectsSection: "Weitere Projekte",
             projectV0: "Last.fm-Statistiken, Collagen und Live-Hörräume.",
             projectWaveform: "Eine Wellenform als Fortschrittsleiste für Spotify Desktop.",
@@ -1150,7 +1190,16 @@
             aboutSection: "À propos",
             aboutDesc:
                 "Retire un titre de toutes vos playlists d'un coup, et le remet si vous changez d'avis.",
-            reportIssue: "Signaler un problème",
+            feedbackSection: "Commentaires",
+            feedbackProblem: "Problème",
+            feedbackIdea: "Idée",
+            feedbackProblemHint: "Que s'est-il passé, et qu'attendiez-vous ?",
+            feedbackIdeaHint: "Qu'est-ce qui serait mieux ?",
+            feedbackAdds: "Ajouté à votre message : {info}",
+            feedbackNote:
+                "L'envoi se fait sur GitHub avec votre compte. Tout le monde peut le lire.",
+            feedbackSend: "Continuer sur GitHub",
+            feedbackOpened: "Ouvert dans votre navigateur. Envoyez-le de là.",
             projectsSection: "Autres projets",
             projectV0: "Statistiques Last.fm, collages et salons d'écoute en direct.",
             projectWaveform: "Une barre de lecture en forme d'onde pour Spotify Desktop.",
@@ -1346,7 +1395,15 @@
             aboutSection: "О расширении",
             aboutDesc:
                 "Удаляет трек сразу из всех плейлистов и возвращает его, если вы передумали.",
-            reportIssue: "Сообщить о проблеме",
+            feedbackSection: "Обратная связь",
+            feedbackProblem: "Проблема",
+            feedbackIdea: "Идея",
+            feedbackProblemHint: "Что произошло и чего вы ожидали?",
+            feedbackIdeaHint: "Что стоит улучшить?",
+            feedbackAdds: "Добавится к сообщению: {info}",
+            feedbackNote: "Отправка идёт на GitHub с вашего аккаунта. Сообщение увидят все.",
+            feedbackSend: "Продолжить на GitHub",
+            feedbackOpened: "Открыто в браузере. Отправьте там.",
             projectsSection: "Другие проекты",
             projectV0: "Статистика Last.fm, коллажи и комнаты для совместного прослушивания.",
             projectWaveform: "Полоса перемотки в виде звуковой волны для Spotify на компьютере.",
@@ -1538,7 +1595,15 @@
             updateDesc: "新しいバージョンがあるか、1日1回GitHubに問い合わせます。",
             aboutSection: "このアプリについて",
             aboutDesc: "曲をすべてのプレイリストから一度に削除し、気が変わったら元に戻せます。",
-            reportIssue: "問題を報告",
+            feedbackSection: "フィードバック",
+            feedbackProblem: "問題",
+            feedbackIdea: "アイデア",
+            feedbackProblemHint: "何が起きましたか？本来はどうなるはずでしたか？",
+            feedbackIdeaHint: "どうすればもっと良くなりますか？",
+            feedbackAdds: "メッセージに追加される情報: {info}",
+            feedbackNote: "GitHubのアカウントで送信します。内容は誰でも読めます。",
+            feedbackSend: "GitHubで続ける",
+            feedbackOpened: "ブラウザで開きました。そこから送信してください。",
             projectsSection: "その他のプロジェクト",
             projectV0: "Last.fmの統計、コラージュ、ライブリスニングルーム。",
             projectWaveform: "Spotifyデスクトップ版の波形シークバー。",
@@ -1728,7 +1793,15 @@
             updateDesc: "새 버전이 있는지 하루에 한 번 GitHub에 물어봅니다.",
             aboutSection: "정보",
             aboutDesc: "모든 플레이리스트에서 곡을 한 번에 삭제하고, 마음이 바뀌면 되돌립니다.",
-            reportIssue: "문제 신고",
+            feedbackSection: "피드백",
+            feedbackProblem: "문제",
+            feedbackIdea: "아이디어",
+            feedbackProblemHint: "무슨 일이 있었고, 무엇을 기대했나요?",
+            feedbackIdeaHint: "무엇이 더 나아지면 좋을까요?",
+            feedbackAdds: "메시지에 추가되는 정보: {info}",
+            feedbackNote: "GitHub 계정으로 보냅니다. 누구나 읽을 수 있습니다.",
+            feedbackSend: "GitHub에서 계속",
+            feedbackOpened: "브라우저에서 열렸습니다. 거기서 보내세요.",
             projectsSection: "다른 프로젝트",
             projectV0: "Last.fm 통계, 콜라주, 실시간 청취방.",
             projectWaveform: "Spotify 데스크톱용 파형 재생 바.",
@@ -1917,7 +1990,15 @@
             updateDesc: "每天向 GitHub 查询一次是否有新版本。",
             aboutSection: "关于",
             aboutDesc: "一次从所有歌单中移除一首歌，改变主意时还能恢复。",
-            reportIssue: "报告问题",
+            feedbackSection: "反馈",
+            feedbackProblem: "问题",
+            feedbackIdea: "建议",
+            feedbackProblemHint: "发生了什么？你原本期望怎样？",
+            feedbackIdeaHint: "怎样会更好？",
+            feedbackAdds: "会附加到消息中：{info}",
+            feedbackNote: "使用你的 GitHub 账号在 GitHub 上发送，所有人都能看到。",
+            feedbackSend: "前往 GitHub 继续",
+            feedbackOpened: "已在浏览器中打开，请在那里发送。",
             projectsSection: "其他项目",
             projectV0: "Last.fm 统计、拼贴图和实时听歌房。",
             projectWaveform: "适用于 Spotify 桌面版的波形进度条。",
@@ -2108,7 +2189,15 @@
             aboutSection: "Informazioni",
             aboutDesc:
                 "Rimuove un brano da tutte le playlist in una volta e lo rimette se cambi idea.",
-            reportIssue: "Segnala un problema",
+            feedbackSection: "Feedback",
+            feedbackProblem: "Problema",
+            feedbackIdea: "Idea",
+            feedbackProblemHint: "Cos'è successo e cosa ti aspettavi?",
+            feedbackIdeaHint: "Cosa lo renderebbe migliore?",
+            feedbackAdds: "Aggiunto al messaggio: {info}",
+            feedbackNote: "Lo invii su GitHub con il tuo account. Tutti possono leggerlo.",
+            feedbackSend: "Continua su GitHub",
+            feedbackOpened: "Aperto nel browser. Invialo da lì.",
             projectsSection: "Altri progetti",
             projectV0: "Statistiche Last.fm, collage e stanze d'ascolto dal vivo.",
             projectWaveform: "Una barra di avanzamento a forma d'onda per Spotify Desktop.",
@@ -2710,6 +2799,38 @@
         },
     };
 
+    // -------------------------------------------------------------------------
+    // Feedback. The form fills in a GitHub issue, and the person sends it there.
+    // -------------------------------------------------------------------------
+    const FEEDBACK_MAX = 700; // Longer, and GitHub refuses the address in some languages.
+    // Kept while Spotify runs, so closing the panel does not lose the text.
+    let feedbackDraft = { kind: "problem", text: "" };
+
+    function describeSetup() {
+        const { version: spotify, PlatformData } = Spicetify.Platform;
+        return [
+            `Who Added This?! ${VERSION}`,
+            spotify && `Spotify ${spotify}`,
+            Spicetify.Config?.version && `Spicetify ${Spicetify.Config.version}`,
+            PlatformData?.os_name,
+            activeLocaleTag,
+        ]
+            .filter(Boolean)
+            .join(", ");
+    }
+
+    function feedbackUrl({ kind, text }) {
+        const message = text.trim();
+        const [line] = message.split("\n");
+        const letters = Array.from(line);
+        const title = letters.length > 70 ? `${letters.slice(0, 69).join("")}…` : line;
+        const query = new URLSearchParams({
+            title: `${kind === "idea" ? "Idea" : "Problem"}: ${title}`,
+            body: `${message}\n\n---\n${describeSetup()}`,
+        });
+        return `${REPO_URL}/issues/new?${query}`;
+    }
+
     // Opens the page of a playlist, Liked Songs or a track inside Spotify.
     function openInSpotify(key, highlightUri) {
         const [, type, id] = String(key).split(":");
@@ -3228,6 +3349,15 @@
                 background: var(--tp-switch);
             }
 
+            .tp-update-btn, .tp-side-btn.tp-update-btn:hover:not(:disabled) { background: var(--tp-cut); color: var(--tp-on-cut); }
+            .tp-update-btn:hover { filter: brightness(1.12); }
+            .tp-update-btn svg { width: 15px; height: 15px; }
+            .tps-bar .tp-update-btn { width: 30px; height: 28px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; margin-inline-start: 6px; padding: 0; border: 0; border-radius: 8px; cursor: pointer; }
+            /* Room for one more button in the smallest panel */
+            .tps-bar:has(.tp-update-btn) .tp-icon-btn { flex-shrink: 1; min-width: 0; padding-inline: 0; }
+            .tps-bar:has(.tp-update-btn) .tps-support-slot { margin-inline-start: 8px; padding-inline-end: 6px; }
+            .tp-sidebar:has(.tp-update-btn) .tp-side-btn { flex-shrink: 1; }
+
             /* Content */
             .tp-main {
                 flex: 1;
@@ -3529,6 +3659,31 @@
             .tp-settings-body .tp-tiles { margin-bottom: 4px; }
             .tp-index-state { flex: 1; text-align: end; font-size: 12px; color: var(--tp-dim); }
             .tp-index .tp-setting:disabled { cursor: default; opacity: 0.6; }
+            .tp-feedback { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--tp-row); color: var(--tp-ink); }
+            .tp-feedback-kinds { display: flex; gap: 6px; }
+            .tp-feedback-kinds .tp-btn { flex: 1; justify-content: center; background: var(--tp-row-hover); color: var(--tp-ink); }
+            .tp-feedback-kinds .tp-btn[aria-checked="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }
+            .tp-feedback textarea {
+                box-sizing: border-box;
+                width: 100%;
+                height: 92px;
+                resize: none;
+                padding: 9px 11px;
+                border: 1px solid color-mix(in srgb, var(--tp-ink) 16%, transparent);
+                border-radius: 8px;
+                background: color-mix(in srgb, #000000 22%, transparent);
+                color: var(--tp-ink);
+                font: inherit;
+                font-size: 13px;
+                line-height: 1.4;
+                user-select: text;
+            }
+            .tp-feedback textarea::placeholder { color: var(--tp-dim); opacity: 1; }
+            .tp-panel .tp-feedback textarea:focus-visible { outline: none; border-color: color-mix(in srgb, var(--tp-ink) 45%, transparent); }
+            .tp-feedback p { margin: 0 2px; font-size: 11.5px; line-height: 1.4; color: var(--tp-dim); overflow-wrap: anywhere; }
+            .tp-feedback-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+            .tp-feedback-end .tp-btn { flex-shrink: 0; margin-inline-start: auto; }
+
             .tp-version .tp-setting svg { flex-shrink: 0; width: 15px; height: 15px; opacity: 0.8; }
             .tp-index .tp-setting svg { width: 15px; height: 15px; opacity: 0.8; }
             .tp-index-ask { gap: 6px; }
@@ -3792,6 +3947,11 @@
                 flex-shrink: 0;
             }
             .tp-history-top { display: flex; align-items: center; gap: 9px; }
+            /* In a narrow panel the name of the track needs the room more than the word does. */
+            .tp-history-card { container-type: inline-size; }
+            @container (max-width: 299px) {
+                .tp-undo-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            }
             .tp-history-tags { display: flex; flex-wrap: wrap; gap: 4px; }
             .tp-empty {
                 margin: auto;
@@ -3908,6 +4068,11 @@
             .tp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
             .tp-tiles > div { min-width: 0; padding: 10px 11px; border-radius: 10px; background: var(--tp-row); font-size: 11.5px; line-height: 1.3; color: var(--tp-dim); text-align: start; overflow-wrap: anywhere; }
             .tp-tiles b { display: block; font-size: 21px; line-height: 1.2; letter-spacing: -0.02em; color: var(--tp-ink); font-variant-numeric: tabular-nums; }
+            .tp-index { container-type: inline-size; }
+            @container (max-width: 280px) {
+                .tp-tiles > div { padding-inline: 6px; font-size: 10.5px; letter-spacing: -0.02em; }
+                .tp-tiles b { font-size: 17px; }
+            }
             .tp-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
             .tp-days > * { height: 15px; padding: 0; border: 0; border-radius: 4px; background: var(--tp-deep); box-shadow: var(--tp-groove); }
             .tp-days button { cursor: pointer; transition: scale 0.16s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.15s ease; }
@@ -3931,7 +4096,7 @@
             /* The list looks have no grooves. */
             .tp-panel:not(.tps) .tp-stats, .tp-panel:not(.tps) .tp-give { --tp-deep: color-mix(in srgb, var(--tp-ink) 9%, transparent); --tp-groove: none; }
             .tp-skin-native { --tp-card: color-mix(in srgb, var(--tp-ink) 6%, transparent); --tp-card-hover: color-mix(in srgb, var(--tp-ink) 11%, transparent); }
-            .tp-skin-native :is(.tp-setting, .tp-select-button, .tp-about, .tp-tool:not([aria-pressed="true"]), .tp-tiles > div) { background: var(--tp-card); }
+            .tp-skin-native :is(.tp-setting, .tp-select-button, .tp-about, .tp-feedback, .tp-tool:not([aria-pressed="true"]), .tp-tiles > div) { background: var(--tp-card); }
             .tp-skin-native :is(button.tp-setting, .tp-select-button, .tp-tool:not([aria-pressed="true"])):hover { background: var(--tp-card-hover); }
             .tp-panel:not(.tps) .tp-hero-total b { font-size: 54px; }
             .tp-panel:not(.tps) .tp-hero-long b { font-size: 40px; }
@@ -8969,10 +9134,14 @@
         function useSettingsLabel() {
             const update = useUpdate();
             const marked = Boolean(update?.ready && userPrefs.checkUpdates);
-            const label = marked
-                ? `${t("tabSettings")}: ${t("updateOut", { version: update.version })}`
-                : t("tabSettings");
-            return { label, marked };
+            const news = marked ? t("updateOut", { version: update.version }) : null;
+            return { label: marked ? `${t("tabSettings")}: ${news}` : t("tabSettings"), marked, news };
+        }
+
+        // A manual copy goes to the download, Marketplace to the row that says to restart.
+        function openUpdate() {
+            if (FROM_MARKETPLACE) updateOverlay({ tab: "settings" });
+            else openPage(`${REPO_URL}/releases/latest`);
         }
 
         function SliceBar({ tab, onSelectPurge, onLogoClick, onDragStart }) {
@@ -9016,7 +9185,20 @@
                             onClick: () => openSupportPage(),
                         },
                         svgNode(ICONS.support)
-                    )
+                    ),
+                    settings.marked
+                        ? h(
+                              "button",
+                              {
+                                  type: "button",
+                                  className: "tp-update-btn",
+                                  title: settings.news,
+                                  "aria-label": settings.news,
+                                  onClick: openUpdate,
+                              },
+                              svgNode(ICONS.download)
+                          )
+                        : null
                 ),
                 button(ICONS.track, t("tabPurge"), tab === "purge", onSelectPurge),
                 button(ICONS.library, t("tabPlaylists"), tab === "playlists", () =>
@@ -9098,7 +9280,7 @@
                                   onClick: onRestore,
                               },
                               svgNode(busy ? ICONS.spinner : ICONS.undo),
-                              t("undo")
+                              h("span", { className: "tp-undo-word" }, t("undo"))
                           ),
                     h(
                         "button",
@@ -10582,7 +10764,7 @@
                               className: "tp-setting tp-update",
                               ...(!FROM_MARKETPLACE && {
                                   type: "button",
-                                  onClick: () => openPage(`${REPO_URL}/releases/latest`),
+                                  onClick: openUpdate,
                               }),
                           },
                           h(
@@ -10632,6 +10814,82 @@
             );
         }
 
+        function FeedbackSection() {
+            const [draft, setDraft] = useState(feedbackDraft);
+            const [opened, setOpened] = useState(false);
+            const kinds = [
+                ["problem", t("feedbackProblem"), t("feedbackProblemHint")],
+                ["idea", t("feedbackIdea"), t("feedbackIdeaHint")],
+            ];
+            const hint = kinds.find(([kind]) => kind === draft.kind)[2];
+
+            function change(patch) {
+                feedbackDraft = { ...draft, ...patch };
+                setDraft(feedbackDraft);
+                setOpened(false);
+            }
+
+            return h(
+                "div",
+                null,
+                h("div", { className: "tp-section-label" }, t("feedbackSection")),
+                h(
+                    "div",
+                    { className: "tp-feedback" },
+                    h(
+                        "div",
+                        {
+                            className: "tp-feedback-kinds",
+                            role: "radiogroup",
+                            "aria-label": t("feedbackSection"),
+                        },
+                        ...kinds.map(([kind, label]) =>
+                            h(
+                                "button",
+                                {
+                                    key: kind,
+                                    type: "button",
+                                    role: "radio",
+                                    "aria-checked": draft.kind === kind,
+                                    className: "tp-btn tp-btn-xs",
+                                    onClick: () => change({ kind }),
+                                },
+                                label
+                            )
+                        )
+                    ),
+                    h("textarea", {
+                        value: draft.text,
+                        maxLength: FEEDBACK_MAX,
+                        placeholder: hint,
+                        "aria-label": hint,
+                        onChange: (e) => change({ text: e.target.value }),
+                    }),
+                    h("p", null, t("feedbackAdds", { info: describeSetup() })),
+                    h("p", null, t("feedbackNote")),
+                    h(
+                        "div",
+                        { className: "tp-feedback-end" },
+                        h("p", { role: "status" }, opened ? t("feedbackOpened") : null),
+                        h(
+                            "button",
+                            {
+                                type: "button",
+                                className: "tp-btn tp-btn-danger tp-btn-xs",
+                                disabled: !draft.text.trim(),
+                                onClick: () => {
+                                    openPage(feedbackUrl(draft));
+                                    setOpened(true);
+                                },
+                            },
+                            t("feedbackSend"),
+                            svgNode(ICONS.out)
+                        )
+                    )
+                )
+            );
+        }
+
         function AboutSection() {
             const link = (label, url) =>
                 h(
@@ -10659,8 +10917,7 @@
                         h(
                             "div",
                             { className: "tp-about-links" },
-                            link("GitHub", REPO_URL),
-                            link(t("reportIssue"), `${REPO_URL}/issues/new/choose`)
+                            link("GitHub", REPO_URL)
                         )
                     )
                 )
@@ -10880,6 +11137,7 @@
                         )
                     ),
                     versionFirst ? null : h(VersionSection, { prefs }),
+                    h(FeedbackSection),
                     h(ProjectsSection),
                     h(AboutSection)
                 ),
@@ -10905,6 +11163,7 @@
             label,
             active = false,
             marked = false,
+            fresh = false,
             disabled = false,
             onClick,
         }) {
@@ -10912,7 +11171,7 @@
                 "button",
                 {
                     type: "button",
-                    className: `tp-side-btn${active ? " tp-side-btn-active" : ""}${marked ? " tp-has-update" : ""}`,
+                    className: `tp-side-btn${active ? " tp-side-btn-active" : ""}${marked ? " tp-has-update" : ""}${fresh ? " tp-update-btn" : ""}`,
                     "data-tooltip": label,
                     "aria-label": label,
                     "aria-current": active ? "page" : undefined,
@@ -11055,6 +11314,14 @@
                               onClick: () => updateOverlay({ tab: "settings" }),
                           }),
                           h("div", { className: "tp-sidebar-spacer" }),
+                          settings.marked
+                              ? h(RailButton, {
+                                    icon: ICONS.download,
+                                    label: settings.news,
+                                    fresh: true,
+                                    onClick: openUpdate,
+                                })
+                              : null,
                           h(RailButton, {
                               icon: refreshing ? ICONS.spinner : ICONS.refresh,
                               label: refreshing ? t("refreshing") : t("refresh"),

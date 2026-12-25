@@ -188,8 +188,45 @@ const scenarios = {
             "https://github.com/V0-Visualizer/modern-waveform",
             "https://observer.hasanjws.com/",
             "https://github.com/V0-Visualizer/who-added-this",
-            "https://github.com/V0-Visualizer/who-added-this/issues/new/choose",
         ]);
+        assert.deepEqual(errors, []);
+    },
+    feedback: async (browser) => {
+        const { page, errors } = await openMock(browser, {
+            setup: () => {
+                Object.assign(Spicetify.Platform, {
+                    version: "1.3.14",
+                    PlatformData: { os_name: "windows" },
+                });
+                Spicetify.Config = { version: "2.46.7" };
+            },
+        });
+        await page.click(badge);
+        await page.click('[aria-label="Settings"]');
+        await page.evaluate(() => (window.open = (url) => (window.opened = url)));
+        const send = page.locator(".tp-feedback-end button");
+        assert.ok(await send.isDisabled(), "nothing to send yet");
+
+        // Typing the shortcut must not close the panel, and closing it keeps the text.
+        await page.click(".tp-feedback textarea");
+        await page.keyboard.type("Undo & put it #1\nat the wrong spot");
+        await page.click('.tp-feedback [role="radio"]:nth-child(2)');
+        await page.click('[aria-label="Statistics"]');
+        await page.click('[aria-label="Settings"]');
+        await send.click();
+        const url = new URL(await page.evaluate(() => window.opened));
+        assert.equal(url.origin + url.pathname, "https://github.com/V0-Visualizer/who-added-this/issues/new");
+        assert.equal(url.searchParams.get("title"), "Idea: Undo & put it #1");
+        assert.match(
+            url.searchParams.get("body"),
+            /^Undo & put it #1\nat the wrong spot\n\n---\nWho Added This\?! [\d.]+, Spotify 1\.3\.14, Spicetify 2\.46\.7, windows, /
+        );
+        assert.match(await page.textContent(".tp-feedback-end"), /Opened in your browser/);
+
+        // The longest text in a wide script still fits in an address.
+        await page.fill(".tp-feedback textarea", "曲".repeat(700));
+        await send.click();
+        assert.ok((await page.evaluate(() => window.opened.length)) < 8000);
         assert.deepEqual(errors, []);
     },
     updates: async (browser) => {
@@ -216,16 +253,33 @@ const scenarios = {
                 await page.evaluate(() => window.opened),
                 "https://github.com/V0-Visualizer/who-added-this/releases/latest"
             );
-            // Switched off: no dot.
+            // The button next to the others goes there right away, and fits in the smallest panel.
+            await page.evaluate(() => (window.opened = null));
+            await page.click(".tp-update-btn");
+            assert.match(await page.evaluate(() => window.opened), /releases\/latest$/);
+            const outside = await page.evaluate(() => {
+                const panel = document.querySelector(".tp-panel");
+                const slice = panel.classList.contains("tps");
+                panel.style.width = slice ? "340px" : "320px";
+                panel.style.height = slice ? "330px" : "348px";
+                const box = panel.getBoundingClientRect();
+                return [...panel.querySelectorAll(".tps-bar button, .tp-sidebar button")].filter((el) => {
+                    const { right, bottom, width, height } = el.getBoundingClientRect();
+                    return right > box.right || bottom > box.bottom || width < 22 || height < 22;
+                }).length;
+            });
+            assert.equal(outside, 0);
+            // Switched off: no dot and no button.
             await page.click('.tp-version [role="switch"]');
             await page.waitForSelector(marked, { state: "detached" });
+            assert.equal(await page.locator(".tp-update-btn").count(), 0);
             assert.deepEqual(errors, []);
         }
 
         // Marketplace: nothing to download, and quiet while the CDN may still have the old file.
         const old = await openMock(browser, { release: release(13), src });
         await old.page.click(badge);
-        await old.page.click(marked);
+        await old.page.click(".tp-update-btn");
         assert.match(await old.page.textContent("div.tp-update"), /Restart Spotify/);
         const fresh = await openMock(browser, { release: release(1), src });
         await fresh.page.click(badge);
