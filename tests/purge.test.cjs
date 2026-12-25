@@ -23,8 +23,8 @@ const place = (list, position, added) => {
 };
 
 // Runs the extension without its UI and returns the internals under test.
-function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = null, fetch } = {}) {
-    const calls = { add: [], remove: [], reads: [], liked: [], unliked: [] };
+function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = null, fetch, joined = [], members } = {}) {
+    const calls = { add: [], remove: [], reads: [], liked: [], unliked: [], pages: [] };
     const fail = { add: new Set(), remove: new Set(), read: new Set(), late: new Set() };
     const name = (uri) => uri.split(":")[2];
     let uid = 0;
@@ -43,6 +43,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
         CosmosAsync: { get: cosmos, put: cosmos, post: cosmos, del: cosmos },
         Player: { data: null },
         Platform: {
+            History: { push: (path) => calls.pages.push(path) },
             Session: { user: { uri: "spotify:user:me" } },
             LibraryAPI: {
                 contains: async () => [true],
@@ -56,11 +57,13 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
                         uri: `spotify:playlist:${id}`,
                         name: id,
                         canAdd: true,
+                        isOwnedBySelf: !joined.includes(id),
                         totalLength: playlists[id].length,
                     })),
                 }),
             },
             PlaylistAPI: {
+                getMetadata: members && (async () => ({ collaborators: { items: members } })),
                 getContents: async (uri) => {
                     calls.reads.push(name(uri));
                     if (fail.read.has(name(uri))) throw new Error("read");
@@ -118,7 +121,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
     vm.runInNewContext(
         source.replace(
             end,
-            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata };\n})();"
+            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, findKept, findOthers, yearsAdded };\n})();"
         ),
         context
     );
@@ -680,4 +683,354 @@ test("the update check compares numbers and asks GitHub once a day", async () =>
     answer = { tag_name: "<b>", published_at: "x" };
     assert.equal(await updates.check({ force: true }), false);
     assert.equal(updates.available().version, "99.0.0");
+});
+
+const full = (id, name, extra = {}) =>
+    row(id, `spotify:track:${id}`, {
+        name,
+        artists: [{ name: "Ada" }],
+        duration: { milliseconds: 200000 },
+        ...extra,
+    });
+const found = (groups) => groups.flatMap((g) => g.tracks.map((tr) => tr.uid)).join(" ");
+const target = { uri: "spotify:playlist:c", id: "c", name: "c" };
+
+test("versions: releases match, other recordings and other lengths do not", async () => {
+    const app = load({});
+    const key = (name) => app.songKey({ name, artists: "Beyoncé, B" });
+    for (const same of ["Halo - 2011 Remaster", "Halo (Remastered 2009)", "HALO", "Halo [Deluxe Edition]", "Halo (feat. X)", "Halo - Single Version"]) {
+        assert.equal(key(same), key("Halo"), same);
+    }
+    for (const other of ["Halo (Live)", "Halo - Acoustic", "Halo (Remix)", "Halo - Live / Remastered", "Halo (Part 2)", "Halo 2"]) {
+        assert.notEqual(key(other), key("Halo"), other);
+    }
+    assert.notEqual(key("夜に駆ける"), key("群青"));
+
+    const lists = load({
+        a: [
+            full("1", "Halo"),
+            full("2", "Halo - Remastered", { duration: { milliseconds: 203000 } }),
+            full("3", "Halo", { duration: { milliseconds: 300000 } }),
+            full("4", "Solo"),
+            full("5", "Solo", { uri: "spotify:track:4" }),
+        ],
+    });
+    await lists.playlistIndex.sync();
+    assert.equal(found(lists.findVersions()), "1 2", "an exact copy is not a version");
+    lists.setProtected("spotify:playlist:a", { name: "a" });
+    assert.equal(lists.findVersions().length, 0);
+});
+
+test("unplayable and forgotten tracks, and a kept one is not asked about again", async () => {
+    const app = load({
+        a: [
+            full("1", "One", { isPlayable: false, addedAt: "2015-01-01T00:00:00Z" }),
+            full("2", "Two", { isPlayable: true, addedAt: new Date().toISOString() }),
+            full("3", "Three"),
+        ],
+    });
+    await app.playlistIndex.sync();
+    assert.equal(found(app.findUnplayable()), "1");
+    const old = app.findForgotten();
+    assert.equal(found(old), "1", "without a date nothing is said");
+    assert.equal(app.cleanupCounts.read().forgotten, 1);
+    app.kept.set(old[0].tracks[0], true);
+    assert.equal(app.findForgotten().length, 0);
+    assert.equal(app.cleanupCounts.read().forgotten, 0);
+});
+
+test("common tracks go from the second playlist only, and come back in place", async () => {
+    const app = load({ a: [song("x"), song("y")], b: [song("p"), song("x"), song("q"), song("y")] });
+    await app.playlistIndex.sync();
+    const [a, b] = ["spotify:playlist:a", "spotify:playlist:b"];
+    const groups = app.findCommon(a, b);
+    const { entry, removed } = await app.purgePicked(groups);
+    assert.equal(removed, 2);
+    assert.equal(names(app.playlists.b), "p q");
+    assert.equal(names(app.playlists.a), "x y");
+    assert.deepEqual(plain(await app.restoreEntry(entry)), []);
+    assert.equal(names(app.playlists.b), "p x q y");
+    app.setProtected(b, { name: "b" });
+    assert.equal(app.findCommon(a, b).length, 0);
+});
+
+test("only the ticked copy goes, and nothing if the playlist has changed", async () => {
+    const app = load({ a: [row("1"), song("x"), row("2")], b: [row("3"), song("x"), row("4")] });
+    await app.playlistIndex.sync();
+    const pick = (list, uid, index) => [
+        { uri: `spotify:playlist:${list}`, id: list, name: list, tracks: [{ uri: TRACK, uid, index }] },
+    ];
+    assert.equal((await app.purgePicked(pick("a", "2", 2))).removed, 1);
+    assert.deepEqual(app.playlists.a.map((i) => i.uid), ["1", "x"]);
+    // An unknown entry, and none at its old place: which copy was meant is not clear.
+    const unclear = await app.purgePicked(pick("b", "old", 1));
+    assert.deepEqual(plain(unclear.failures), ["b"]);
+    assert.equal(app.playlists.b.length, 3);
+});
+
+test("a move adds first, and undo takes back both halves", async () => {
+    const app = load({ a: [song("x"), row("1")], c: [song("z")] });
+    await app.playlistIndex.sync();
+    const places = { liked: true, playlists: app.playlistIndex.lookup(TRACK), target };
+    const { entry, failures } = await app.purgeTrack(track, places);
+    assert.deepEqual(plain(failures), []);
+    assert.equal(names(app.playlists.a), "x");
+    assert.equal(names(app.playlists.c), "z one");
+    assert.deepEqual(plain(await app.restoreEntry(entry)), []);
+    assert.equal(names(app.playlists.a), "x one");
+    assert.equal(names(app.playlists.c), "z");
+    assert.equal(app.loadHistory().length, 1);
+});
+
+test("a move that cannot add removes nothing", async () => {
+    const app = load({ a: [row("1")], c: [] }, { cosmos: async () => ({ code: 429 }) });
+    await app.playlistIndex.sync();
+    app.fail.add.add("c");
+    const places = { liked: true, playlists: app.playlistIndex.lookup(TRACK), target };
+    const result = await app.purgeTrack(track, places);
+    assert.equal(result.moveFailed, true);
+    assert.equal(app.playlists.a.length, 1);
+    assert.equal(app.calls.unliked.length, 0);
+    assert.equal(app.loadHistory().length, 0);
+});
+
+test("a track that was already in the new playlist stays there on undo", async () => {
+    const app = load({ a: [row("1")], c: [row("9")] });
+    await app.playlistIndex.sync();
+    const playlists = app.playlistIndex.lookup(TRACK).filter((pl) => pl.id === "a");
+    const { entry } = await app.purgeTrack(track, { liked: false, playlists, target });
+    assert.equal(app.playlists.c.length, 1);
+    await app.restoreEntry(entry);
+    assert.equal(app.playlists.c[0].uid, "9");
+    assert.equal(app.playlists.a.length, 1);
+});
+
+test("a failed undo keeps the moved copy, so the track is never nowhere", async () => {
+    const app = load({ a: [row("1")], c: [] }, { cosmos: async () => ({ code: 429 }) });
+    await app.playlistIndex.sync();
+    const places = { liked: false, playlists: app.playlistIndex.lookup(TRACK), target };
+    const { entry } = await app.purgeTrack(track, places);
+    app.fail.add.add("a");
+    assert.deepEqual(plain(await app.restoreEntry(entry)), ["a"]);
+    assert.equal(app.playlists.c.length, 1);
+    app.fail.add.clear();
+    assert.deepEqual(plain(await app.restoreEntry(entry)), []);
+    assert.equal(app.playlists.c.length, 0);
+    assert.equal(app.playlists.a.length, 1);
+});
+
+test("a move cut off at any moment never loses the track", async () => {
+    for (let hang = 0; hang < 8; hang++) {
+        const store = new Map();
+        const lists = { a: [song("x"), row("1")], c: [song("z")] };
+        const first = load(lists, { store, hang });
+        await first.playlistIndex.sync();
+        const places = { liked: false, playlists: first.playlistIndex.lookup(TRACK), target };
+        first.purgeTrack(track, places);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        const all = [...first.playlists.a, ...first.playlists.c].map((i) => i.uri);
+        assert.ok(all.includes(TRACK), `nowhere at ${hang}`);
+        const next = load(first.playlists, { store });
+        await next.playlistIndex.sync();
+        const [entry] = next.loadHistory();
+        if (entry) assert.deepEqual(plain(await next.restoreEntry(entry)), []);
+        assert.equal(names(next.playlists.a), "x one", `a at ${hang}`);
+        assert.equal(names(next.playlists.c), "z", `c at ${hang}`);
+    }
+});
+
+test("an exported history can be read again, and undone", async () => {
+    const app = load({ a: [song("x"), row("1"), song("y")] });
+    const { entry } = await purgeA(app);
+    const next = load(app.playlists);
+    const file = JSON.stringify(app.loadHistory());
+    assert.equal(next.importHistory(file), 1);
+    assert.equal(next.importHistory(file), 0);
+    await next.playlistIndex.sync();
+    assert.deepEqual(plain(await next.restoreEntry(entry)), []);
+    assert.equal(names(next.playlists.a), "x one y");
+});
+
+test("a file that is no history changes nothing", () => {
+    const app = load({});
+    const bad = { id: "1", timestamp: 1, track: { uri: TRACK } };
+    for (const file of ["", "{}", "[]", "[1]", '[{"id":"1"}]']) {
+        assert.equal(app.importHistory(file), null, file);
+    }
+    const list = { ...bad, removedFromPlaylists: [{ uri: "javascript:1", runs: [] }] };
+    assert.equal(app.importHistory(JSON.stringify([list])), null);
+    assert.equal(app.loadHistory().length, 0);
+});
+
+test("a playlist where someone else added a track counts as shared", async () => {
+    const by = (id) => ({ addedBy: { uri: `spotify:user:${id}` }, addedAt: "2024-01-01" });
+    const app = load({ a: [row("1", TRACK, by("me"))], b: [row("2", TRACK, by("ada"))] });
+    await app.playlistIndex.sync();
+    // Not marked as your own here, so both would count as open.
+    for (const pl of app.playlistIndex.playlists.values()) pl.open = false;
+    assert.equal(app.isShared("spotify:playlist:a"), false);
+    assert.equal(app.isShared("spotify:playlist:b"), true);
+});
+
+test("one calendar year, and what was kept can be found again", async () => {
+    const at = (date) => ({ addedAt: date });
+    const app = load(
+        {
+            a: [
+                full("1", "One", at("2023-12-30T12:00:00Z")),
+                full("2", "Two", at("2024-06-01T12:00:00Z")),
+                full("3", "Three", at("2025-01-02T12:00:00Z")),
+            ],
+        },
+        {
+            store: new Map([
+                ["spicetify_track_purger_prefs_v1", JSON.stringify({ forgottenIn: 2024 })],
+            ]),
+        }
+    );
+    await app.playlistIndex.sync();
+    assert.deepEqual(plain(app.yearsAdded()), [2025, 2024, 2023]);
+    const groups = app.findForgotten();
+    assert.equal(found(groups), "2");
+    const [track] = groups[0].tracks;
+    app.kept.set(track, true);
+    assert.equal(app.findForgotten().length, 0);
+    assert.deepEqual(plain(app.findKept().map((entry) => entry.uid)), ["2"]);
+    app.kept.set(track, false);
+    assert.equal(app.findKept().length, 0);
+    assert.equal(found(app.findForgotten()), "2");
+});
+
+test("tracks of others: yours and those without a name are left out", async () => {
+    const by = (id) => ({ addedBy: { uri: `spotify:user:${id}` } });
+    const app = load({
+        a: [full("1", "One", by("me")), full("2", "Two", by("ada")), full("3", "Three")],
+    });
+    await app.playlistIndex.sync();
+    assert.equal(found(app.findOthers()), "2");
+    assert.equal(app.cleanupCounts.read().others, 1);
+});
+
+test("tracks of others are only offered in playlists of your own", async () => {
+    const by = { addedBy: { uri: "spotify:user:ada" } };
+    const app = load(
+        { mine: [full("1", "One", by)], theirs: [full("2", "Two", by)] },
+        { joined: ["theirs"] }
+    );
+    await app.playlistIndex.sync();
+    assert.equal(found(app.findOthers()), "1");
+    assert.equal(app.cleanupCounts.read().others, 1);
+    // The others have to be asked for.
+    assert.equal(found(app.findOthers(true)), "2");
+});
+
+test("names come from the profile, else from the members of the playlist", async () => {
+    const by = (id) => ({ addedBy: { uri: `spotify:user:${id}` } });
+    const members = [{ user: { uri: "spotify:user:bob", displayName: "Bob" } }];
+    const app = load(
+        { a: [full("1", "One", by("ada")), full("2", "Two", by("bob"))] },
+        {
+            members,
+            cosmos: async (url) =>
+                url === "https://spclient.wg.spotify.com/user-profile-view/v3/profile/ada"
+                    ? { name: "Ada", image_url: "https://i.scdn.co/ada" }
+                    : { code: 404 },
+        }
+    );
+    await app.playlistIndex.sync();
+    await app.people.want(["spotify:user:ada", "spotify:user:bob"]);
+    assert.deepEqual(plain(app.people.get("spotify:user:ada")), {
+        name: "Ada",
+        image: "https://i.scdn.co/ada",
+    });
+    assert.equal(app.people.get("spotify:user:bob").name, "Bob");
+});
+
+test("one recording under several IDs is a duplicate, not a version", async () => {
+    const on = (album, length = 200000, extra = {}) => ({
+        album: { name: album },
+        duration: { milliseconds: length },
+        ...extra,
+    });
+    const app = load({
+        a: [
+            full("1", "Wake Up", on("Come Over", 239100, { isPlayable: false })),
+            full("2", "Wake Up", on("Come Over", 239400)),
+            full("3", "Other", on("Come Over")),
+            full("4", "Wake Up", on("Come Over", 239900)),
+            full("5", "Wake Up", on("Best of", 239100)),
+            full("6", "Other", on("Come Over", 203000)),
+            full("9", "Other", on("Come Over", 200000, { isExplicit: true })),
+        ],
+        b: [full("7", "Wake Up", on("Come Over", 239500)), full("8", "Other", on("Best of"))],
+    });
+    await app.playlistIndex.sync();
+    const groups = app.findDuplicates();
+    assert.deepEqual(plain(groups.map((g) => g.tracks.map((tr) => tr.indexes))), [[[1, 0, 3]]]);
+    // Another album or length is still a version, with all of its entries.
+    assert.equal(found(app.findVersions()), "1 2 4 5 3 6 9");
+    assert.equal(found(app.findCommon("spotify:playlist:a", "spotify:playlist:b")), "7");
+
+    const before = order(app.playlists);
+    const { entry, removed } = await app.purgeDuplicates(groups);
+    assert.equal(removed, 2);
+    assert.deepEqual(app.playlists.a.map((i) => i.uid), ["2", "3", "5", "6", "9"]);
+    await app.restoreEntry(entry);
+    assert.deepEqual(order(app.playlists), before);
+});
+
+test("a track opens at its place in the playlist, with the ID it has now", async () => {
+    const list = "spotify:playlist:a";
+    const app = load({ a: [row("1"), row("2", "spotify:track:x"), row("3")] });
+    await app.playlistIndex.sync();
+    await app.openInSpotify(list, { uri: TRACK, uid: "3", index: 2 });
+    await app.openInSpotify(list, TRACK);
+    app.playlistIndex.playlists.get(list).fetchedAt = 0; // read before this start
+    app.playlists.a[2].uid = "new";
+    await app.openInSpotify(list, { uri: TRACK, uid: "3", index: 2 });
+    await app.openInSpotify("spotify:track:x");
+    const at = (uid) => `/playlist/a?highlight=${TRACK}&uid=${uid}&uri=${TRACK}`;
+    assert.deepEqual(app.calls.pages, [at("3"), at("1"), at("new"), "/track/x"]);
+
+    // While it looks for the place, a later click wins.
+    const slow = app.openInSpotify(list, TRACK);
+    await app.openInSpotify("spotify:track:y");
+    await slow;
+    assert.deepEqual(plain(app.calls.pages.slice(4)), ["/track/y"]);
+});
+
+test("the list of changes starts with this version and has a text for everything", () => {
+    const { CHANGELOG, VERSION, TRANSLATIONS, changesSince } = load({});
+    assert.equal(CHANGELOG[0].version, VERSION);
+    const since = (version) => plain(changesSince(version).map((entry) => entry.version));
+    assert.deepEqual(since(VERSION), []);
+    assert.deepEqual(since("99.0.0"), []);
+    assert.deepEqual(since("nonsense"), []);
+    assert.deepEqual(since("1.0.1"), plain(CHANGELOG.slice(0, -2).map((entry) => entry.version)));
+    for (const { items, date } of CHANGELOG) {
+        assert.ok(Date.parse(date));
+        for (const [, key] of items) {
+            for (const strings of Object.values(TRANSLATIONS)) {
+                assert.equal(strings[key]?.split("|").filter(Boolean).length, 2, key);
+            }
+        }
+    }
+});
+
+test("duplicates in playlists that others use are held back until it is allowed", async () => {
+    const twice = (extra) => [full("1", "One", extra), { ...full("1", "One", extra), uid: "1b" }];
+    const app = load(
+        { mine: twice(), shared: twice({ addedBy: { uri: "spotify:user:ada" } }), theirs: twice() },
+        { joined: ["theirs"] }
+    );
+    await app.playlistIndex.sync();
+    const held = () =>
+        plain(app.findDuplicates().filter((g) => g.held).map((g) => [g.id, g.crowd]));
+    assert.deepEqual(held(), [["shared", "shared"], ["theirs", "joined"]]);
+    assert.equal(app.cleanupCounts.read().copies, 1);
+    app.updatePrefs({ cleanShared: true });
+    assert.deepEqual(held(), [["theirs", "joined"]]);
+    assert.equal(app.cleanupCounts.read().copies, 2);
+    app.updatePrefs({ cleanShared: false, cleanJoined: true });
+    assert.deepEqual(held(), [["shared", "shared"]]);
 });

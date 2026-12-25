@@ -28,19 +28,28 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 - **Slide to remove.** Every playlist is a strip, and the track lights up at its real position. Let go early and nothing happens.
 - **You choose what goes.** Everything is selected at first. Click a playlist to leave it alone.
 - **One track or many.** Select tracks anywhere in Spotify, right-click and choose **Remove from all playlists**. They are removed together and undone together.
-- **Undo, now or later.** Slide back on the result screen, or find the track in your history weeks later. The history can be searched and exported as JSON.
+- **See who added it, and when.** If someone else added the song, its playlist shows their picture, their name and the date.
+- **Or move it.** Choose **Move to a playlist** and the song is added there before it leaves the others. Undo takes back both halves.
+- **Undo, now or later.** Slide back on the result screen, or find the track in your history weeks later. The history says which cleanup removed what, and can be searched, exported as JSON and imported again.
 
 ### Keep the rest tidy
 
 ![The Playlists tab with one locked playlist, the Duplicates tab, and the Statistics tab with a heat map of the last five weeks.](https://raw.githubusercontent.com/V0-Visualizer/who-added-this/main/assets/tabs.png)
 
 - **Lock playlists.** A locked playlist starts unticked and asks before you tick it. Lock it in the Playlists tab, or with the padlock on its row. Its page in Spotify shows a small lock.
+- **One place to clean up.** The Cleanup tab shows how much there is of each kind. Apart from exact duplicates, nothing is ticked for you, and everything can be undone.
 - **Find duplicates.** See which copy stays and which ones go, then clean every playlist at once or a single one. Locked playlists are listed but never touched.
+- **Find other versions.** A single, an album version and a remaster of one song are framed together, with album and length. You can turn this off in the settings.
+- **Unplayable and forgotten tracks.** Tracks Spotify can no longer play, and tracks added long ago: pick any number of years, or one calendar year. Keep a forgotten one and it is not asked about again. The kept ones are listed there and in the Playlists tab, where you can put them back.
+- **Added by others.** See everything other people added to playlists you own and remove it, all at once or for one person. The other lists can be narrowed down the same way, also to what you added yourself. There, playlists that belong to someone else only appear after a warning.
+- **Compare two playlists.** See the tracks they share. The shield marks the playlist that keeps them, the bin the one that loses them.
+- **Shared playlists are marked.** A note next to the slider says when a removal counts for everyone. A setting lets shared playlists start unticked. Duplicates and Compare leave shared playlists and those of other people alone until you allow it. Until then they are grey, and duplicates list them last.
 - **Statistics.** How much you cleared, on which days, and which playlists needed it most. Every new week starts with a look back at the last one.
 
 ### Make it yours
 
 - **Shortcuts.** <kbd>T</kbd> opens and closes the panel. You can change the key or turn it off. The first start shows the rest.
+- **What's new.** After an update the panel shows what changed since the version you had. The full list is in the settings.
 - **Skip after removing.** Optional: the next track starts when you remove the one that is playing.
 - **11 languages.** English, Turkish, Spanish, Portuguese, German, French, Russian, Japanese, Korean, Chinese, and Italian. It follows Spotify unless you pick one.
 - **Any size.** Drag the panel by its header, and resize it from any side or corner.
@@ -83,14 +92,14 @@ Spotify shows how many tracks a playlist has, but not whether they were swapped.
 
 When you remove a track, each playlist is read once more first, so only entries that are still there are removed. Every removal is written to the history before it happens, so if Spotify closes halfway you can still undo what was done. An undo that gets cut off continues at the next start, and nothing is added twice.
 
-It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. It contacts two other places. Once a day it asks GitHub for the number of the latest release, which you can turn off in the settings. And it loads a few card pictures from v0visualizer.com, but only if you open the Easter egg (click the logo).
+It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. The names of people who added tracks are looked up in Spotify. It contacts two other places. Once a day it asks GitHub for the number of the latest release, which you can turn off in the settings. And it loads a few card pictures from v0visualizer.com, but only if you open the Easter egg (click the logo).
 
 ## Good to know
 
 - **Undo puts the track back where it was.** It looks for the songs that were next to it. If those are gone too, it uses the old position number, which can be slightly off. The original "date added" is not restored.
 - **Shared playlists count too.** If you can edit a collaborative playlist, the track is removed for everyone in it. Untick it if you don't want that.
-- **Duplicates means the same track, not the same song.** Two versions of a song are not listed, and neither are local files.
-- **Versions are separate tracks.** A remaster or a single release of the same song usually has its own ID and is not matched.
+- **Duplicates means the same recording, not the same song.** Spotify can list one recording under several IDs. Those count as duplicates if the title, the artists and the album are the same and the length differs by a second at most. The clean edition of an explicit track is not a duplicate. Other releases of a song are listed under Versions, matched by title, main artist and a length within five seconds. Live versions and remixes are not matched, and local files are left out.
+- **Forgotten goes by the date a track was added.** Spotify doesn't tell extensions when you last played it.
 - **The history keeps your last 500 removals.** Clearing Spotify's local data clears it as well.
 
 ## Troubleshooting

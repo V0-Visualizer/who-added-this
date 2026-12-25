@@ -77,6 +77,7 @@
             list.splice(after ? at + 1 : at, 0, ...added);
         }
     };
+    const known = new Map(); // every track that was read once, by uri
     const listeners = [];
     const changed = (uri) => listeners.forEach((fn) => fn({ data: { uri, error: null } }));
 
@@ -143,7 +144,9 @@
                         type: "playlist",
                         uri: uriOf(name),
                         name,
-                        isOwnedBySelf: true,
+                        isOwnedBySelf: pl.joined !== true,
+                        canAdd: true,
+                        collaborative: pl.collaborative === true,
                         images: [{ url: covers[pl.art] }],
                         totalLength: pl.items.length,
                     }));
@@ -154,6 +157,7 @@
             PlaylistAPI: {
                 getContents: async (uri) => {
                     const [name, pl] = find(uri);
+                    for (const it of pl.items) known.set(it.uri, it);
                     mock.reads.push(name);
                     await wait();
                     if (mock.failRead.has(name)) throw new Error("read failed");
@@ -172,7 +176,7 @@
                     const [name, pl] = find(uri);
                     if (mock.failAdd.has(name)) throw new Error("add failed");
                     const added = uris.map((u) => ({
-                        ...current,
+                        ...(known.get(u) || current),
                         uri: u,
                         uid: Math.random().toString(36).slice(2),
                     }));

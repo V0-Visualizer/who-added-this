@@ -24,7 +24,7 @@ async function launch() {
 
 async function openMock(
     browser,
-    { setup, storage = {}, viewport, context, guide = false, release, src, ...options } = {}
+    { setup, storage = {}, viewport, context, guide = false, before, release, src, ...options } = {}
 ) {
     // Pass a context to act as the next start of the same Spotify.
     context ??= await browser.newContext({
@@ -56,6 +56,13 @@ async function openMock(
     // The first start opens the shortcuts by itself.
     if (!guide) {
         await page.evaluate(() => localStorage.setItem("spicetify_track_purger_guide_v1", "1"));
+    }
+    // before: the version that ran here last. A new one shows what has changed.
+    if (!guide && before !== null) {
+        await page.evaluate(
+            (version) => localStorage.setItem("spicetify_track_purger_version_v1", version),
+            before || "99.0.0"
+        );
     }
     await page.addScriptTag({ content: umd("react") });
     await page.addScriptTag({ content: umd("react-dom") });

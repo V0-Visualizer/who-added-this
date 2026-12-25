@@ -35,6 +35,7 @@ For changes to removing or restoring, also test in Spotify Desktop: a track save
 ## Conventions
 
 - Text lives in `TRANSLATIONS`. A new string needs all 11 languages, and the tests check this.
+- A new version gets an entry in `CHANGELOG`. Users see it after the update, so write what changes for them. The tests check that it is there.
 - Skins only set the `--tp-*` color tokens. Components read the tokens.
 - In the list skins, the accent color means a track is leaving and `--tp-keep` means it is coming back. Slice has its own layout and uses the accent and, for most colors, one cream.
 - Accent colors live in `ACCENTS`. Mix other shades from `--tpa-bg`, `--tpa-deep` and `--tpa-bright` instead of writing them out.
