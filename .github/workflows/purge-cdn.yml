@@ -1,0 +1,41 @@
+name: Refresh the CDN
+
+# Marketplace loads the extension from jsDelivr, which keeps the old file for up to 12 hours.
+on:
+  push:
+    branches: [main]
+    paths:
+      - who-added-this.js
+      - .github/workflows/purge-cdn.yml
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: purge-cdn
+  cancel-in-progress: true
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Purge the file and check what is served
+        run: |
+          file=who-added-this.js
+          path="gh/$GITHUB_REPOSITORY@main/$file"
+          curl -fsS --retry 5 --retry-all-errors --max-time 30 -o wanted.js \
+            "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/$file"
+          for try in 1 2 3 4 5; do
+            curl -fsS --max-time 60 "https://purge.jsdelivr.net/$path" || echo "The purge failed."
+            sleep 20
+            if curl -fsS --max-time 30 -o served.js "https://cdn.jsdelivr.net/$path" &&
+              cmp -s wanted.js served.js; then
+              echo "jsDelivr serves the new file: $(sed -n 3p served.js)"
+              exit 0
+            fi
+            echo "Try $try: jsDelivr does not serve the new file yet."
+            sleep 20
+          done
+          echo "::error::jsDelivr still serves another file. Run this workflow again later."
+          exit 1
