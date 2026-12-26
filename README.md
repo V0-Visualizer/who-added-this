@@ -117,7 +117,7 @@ Spotify shows how many tracks a playlist has, but not whether they were swapped.
 
 When you remove a track, each playlist is read once more first, so only entries that are still there are removed. Every removal is written to the history before it happens, so if Spotify closes halfway you can still undo what was done. An undo that gets cut off continues at the next start, and nothing is added twice.
 
-It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. The names of people who added tracks are looked up in Spotify. It contacts two other places. Once a day it asks GitHub for the number of the latest release, which you can turn off in the settings. And it loads a few card pictures from v0visualizer.com, but only if you open the Easter egg (click the logo).
+It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. The last errors are kept there too, without names, until you copy them or report them yourself. The names of people who added tracks are looked up in Spotify. It contacts two other places. Once a day it asks GitHub for the number of the latest release, which you can turn off in the settings. And it loads a few card pictures from v0visualizer.com, but only if you open the Easter egg (click the logo).
 
 ## Good to know
 
@@ -134,7 +134,7 @@ It uses the Spotify session you are already signed in to. There is no API key an
 | No button next to the add button | Play a music track and give Spotify a few seconds to load. Podcasts and local files are not supported. |
 | No number on the button | The first scan may still be running, or the track isn't in any of your playlists. |
 | "Playlists could not be read" | Spotify didn't return some playlists. Use the rescan button in the panel before you remove anything. |
-| Something broke after an update | Run `spicetify backup apply`. If that doesn't help, [open an issue](https://github.com/V0-Visualizer/who-added-this/issues/new/choose) with your Spotify, Spicetify, and extension versions. |
+| Something broke after an update | Run `spicetify backup apply`. If that doesn't help, describe the problem under **Settings → Feedback**. It opens a GitHub issue with the diagnostics already in it, unless you turn that off. If the panel doesn't open, [open an issue](https://github.com/V0-Visualizer/who-added-this/issues/new/choose) yourself. The diagnostics have the versions, the size of your library and the last errors, but no names. |
 
 This is an unofficial extension and is not affiliated with Spotify or Spicetify. Changes to Spotify Desktop can break it.
 
