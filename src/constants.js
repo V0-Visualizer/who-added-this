@@ -1,0 +1,54 @@
+export const VERSION = "1.5.1";
+// The keys keep the first name of the extension, so nothing saved gets lost.
+export const STORAGE_KEY = "spicetify_track_purger_history_v1";
+export const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
+export const SKIN_STORAGE_KEY = "spicetify_track_purger_skin_v3";
+export const PREFS_STORAGE_KEY = "spicetify_track_purger_prefs_v1";
+export const STYLE_ID = "who-added-this-styles";
+export const ROOT_ID = "tp-floating-root";
+export const NP_BTN_ID = "tp-nowplaying-btn";
+export const NP_GAP = 12; // px between the icon of the add button and the badge
+export const SUPPORT_URL = "https://buymeacoffee.com/hasanjws";
+export const V0_URL = "https://v0visualizer.com/";
+export const REPO_URL = "https://github.com/V0-Visualizer/who-added-this";
+export const RELEASE_API = "https://api.github.com/repos/V0-Visualizer/who-added-this/releases/latest";
+export const UPDATE_STORAGE_KEY = "who_added_this_update_v1";
+export const UPDATE_RETRY_MS = 60 * 60 * 1000;
+// Marketplace loads the file from jsDelivr, which may hand out the old one for this long.
+export const CDN_DELAY_MS = 60 * 60 * 1000;
+export const FROM_MARKETPLACE = /^https:\/\/cdn\.jsdelivr\./.test(
+    globalThis.document?.currentScript?.src || ""
+);
+export const GUIDE_DELAY_MS = 1500; // lets the badge find its place first
+export const GUIDE_STORAGE_KEY = "spicetify_track_purger_guide_v1";
+export const SUPPORT_STORAGE_KEY = "spicetify_track_purger_support_v2";
+export const STATS_STORAGE_KEY = "spicetify_track_purger_stats_v1";
+export const KEPT_STORAGE_KEY = "spicetify_track_purger_kept_v1";
+export const VERSION_STORAGE_KEY = "spicetify_track_purger_version_v1";
+export const PEOPLE_STORAGE_KEY = "spicetify_track_purger_people_v1";
+export const CHECKED_STORAGE_KEY = "spicetify_track_purger_checked_v1";
+export const PROBLEMS_STORAGE_KEY = "spicetify_track_purger_problems_v1";
+export const COMPAT_STORAGE_KEY = "spicetify_track_purger_compat_v1";
+export const MAX_PROBLEMS = 12;
+export const START_WAIT_MS = 60 * 1000; // then something is missing, not just late
+export const REPORT_URL_MAX = 2000; // On Windows a longer address may open nothing, without a word.
+export const MAX_STEPS = 5;
+export const CARDS_FIRST = 60; // more than a large panel shows
+export const CARDS_MORE = 150;
+export const MIN_REPORT_LINES = 7; // fewer do not help
+export const STARTED_AT = Date.now();
+export const COPY_GAP_MS = 1000; // one recording can differ this much between two IDs
+export const VERSION_GAP_MS = 5000; // two versions of a song may differ this much in length
+export const FORGOTTEN_YEARS = [1, 2, 3, 5, 10, 20]; // offered, any other number works too
+export const MAX_YEARS = 50;
+export const DAY_MS = 24 * 60 * 60 * 1000;
+export const LIKED_KEY = "__liked__";
+export const ADD_CHUNK = 100; // The Web API takes no more in one request.
+export const MAX_HISTORY_ITEMS = 500;
+export const SCAN_CONCURRENCY = 5;
+export const BG_WARMUP_CONCURRENCY = 3;
+export const BG_WARMUP_DELAY_MS = 1600;
+export const EVENT_SYNC_DELAY_MS = 500;
+export const CHECK_INTERVAL_MS = 5 * 60 * 1000;
+export const RECHECK_AGE_MS = 60 * 60 * 1000;
+export const INDEX_DB_NAME = "track-purger";

@@ -1,0 +1,55 @@
+/* The number of places, in Spotify's own track lists */
+.tp-row-count {
+    flex-shrink: 0;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--spice-subtext, #b3b3b3);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 22px;
+    text-align: center;
+    opacity: 0.7;
+    cursor: pointer;
+    transition: opacity 0.12s ease, background 0.12s ease;
+}
+/* Spotify spaces every item of this cell by 12px. */
+.tp-row-count.tp-row-count.tp-row-count { margin-inline: -20px 4px; }
+/* Between the add button and a button of another extension. The number comes after the
+   add button in the page, so it is moved back over it. The margins cancel the width. */
+.tp-row-count.tp-row-count-between {
+    position: relative;
+    inset-inline-start: -35px;
+    min-width: 0;
+    width: 20px;
+    margin-inline: -20px 0 !important;
+    padding: 0;
+}
+/* The other button makes room. Its wrapper has no box, so the button itself moves. */
+:has(+ * + .tp-row-count-between):not(.queueControl-wrapper, .likeControl-wrapper),
+:is(.queueControl-wrapper, .likeControl-wrapper):has(+ * + .tp-row-count-between) > button {
+    position: relative;
+    inset-inline-start: -22px;
+}
+/* The column before ends earlier, in every row, so that the columns stay lined up. */
+.tp-row-counts [role="gridcell"]:has(+ .main-trackList-rowSectionEnd > :is(.queueControl-wrapper, .likeControl-wrapper)) {
+    box-sizing: border-box;
+    padding-inline-end: 12px;
+}
+/* With both extensions there is less room, so the two buttons also move closer together. */
+.queueControl-wrapper + .likeControl-wrapper:has(+ * + .tp-row-count-between) > button,
+.likeControl-wrapper + .queueControl-wrapper:has(+ * + .tp-row-count-between) > button { inset-inline-start: -20px; }
+:is(.queueControl-wrapper, .likeControl-wrapper):has(+ :is(.queueControl-wrapper, .likeControl-wrapper) + * + .tp-row-count-between) > button {
+    position: relative;
+    inset-inline-start: -14px;
+}
+.tp-row-count:hover, .tp-row-count:focus-visible { opacity: 1; background: var(--tpa-bright); color: var(--tpa-on, #ffefd9); }
+.tp-lock-mark { display: inline-flex; vertical-align: -3px; margin-inline-start: 7px; padding: 2px; border: 0; border-radius: 5px; background: none; color: inherit; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+.tp-lock-mark svg { width: 14px; height: 14px; }
+.tp-lock-mark:hover, .tp-lock-mark:focus-visible { background: var(--tpa-bright); color: var(--tpa-on, #ffefd9); }
+.tp-np-btn[data-mode="loading"] .tp-np-text { font-size: 11px; font-weight: 600; }

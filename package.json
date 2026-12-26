@@ -1,0 +1,17 @@
+{
+    "name": "who-added-this",
+    "private": true,
+    "license": "MIT",
+    "scripts": {
+        "build": "node scripts/build.cjs",
+        "check": "node scripts/build.cjs --check",
+        "test": "node scripts/build.cjs --check && node --test",
+        "test:browser": "node scripts/smoke.cjs"
+    },
+    "devDependencies": {
+        "esbuild": "0.28.2",
+        "playwright": "1.66.1",
+        "react": "18.3.1",
+        "react-dom": "18.3.1"
+    }
+}

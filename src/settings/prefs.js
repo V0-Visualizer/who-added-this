@@ -1,0 +1,86 @@
+import { MAX_YEARS, PREFS_STORAGE_KEY } from "../constants.js";
+import { LANGUAGE_NAMES } from "../i18n/languages.js";
+import { ACCENTS, DEFAULT_ACCENT } from "./accents.js";
+
+const LIST_SORTS = ["name", "own", "spotify", "played", "added", "size"];
+
+export const clampYears = (count) => Math.max(1, Math.min(MAX_YEARS, Math.round(count) || 1));
+
+function loadPrefs() {
+    let saved = null;
+    try {
+        saved = JSON.parse(localStorage.getItem(PREFS_STORAGE_KEY));
+    } catch {
+        // Fall back to the defaults
+    }
+    return readPrefs(saved);
+}
+
+// Without anything saved these are the defaults.
+export function readPrefs(saved) {
+    const guards = saved?.protectedPlaylists;
+    return {
+        addDiagnostics: saved?.addDiagnostics !== false, // to a problem that is reported
+        includeLikedInCount: saved?.includeLikedInCount !== false,
+        showRowCounts: saved?.showRowCounts !== false,
+        showLockMark: saved?.showLockMark !== false,
+        checkUpdates: saved?.checkUpdates !== false,
+        playlistView: saved?.playlistView === "list" ? "list" : "grid",
+        ticksView: saved?.ticksView === "grid" ? "grid" : "list",
+        ticksRecent: saved?.ticksRecent !== false, // is "Recently used" open
+        listSort: LIST_SORTS.includes(saved?.listSort) ? saved.listSort : "name",
+        listReverse: saved?.listReverse === true,
+        // The order you dragged the playlists into: uris (or LIKED_KEY)
+        listOrder: Array.isArray(saved?.listOrder)
+            ? saved.listOrder.filter((key) => typeof key === "string")
+            : [],
+        skipAfterRemove: saved?.skipAfterRemove === true,
+        findVersions: saved?.findVersions !== false,
+        sharedOff: saved?.sharedOff === true,
+        // May Duplicates and Compare remove tracks there?
+        cleanShared: saved?.cleanShared === true, // your own that others are in
+        cleanJoined: saved?.cleanJoined === true, // the ones of someone else
+        forgottenYears: clampYears(saved?.forgottenYears ?? 3),
+        // A calendar year instead, like 2024. null: go by the number of years.
+        forgottenIn: Number.isInteger(saved?.forgottenIn) ? saved.forgottenIn : null,
+        shortcut: typeof saved?.shortcut === "string" ? saved.shortcut : "t", // "": off
+        shortcutPower:
+            typeof saved?.shortcutPower === "string" ? saved.shortcutPower : "ctrl+space",
+        shortcutAdd: typeof saved?.shortcutAdd === "string" ? saved.shortcutAdd : "shift+t",
+        accent: ACCENTS.some(({ id }) => id === saved?.accent) ? saved.accent : DEFAULT_ACCENT,
+        language: Object.hasOwn(LANGUAGE_NAMES, saved?.language) ? saved.language : "", // "": like Spotify
+        // uri (or LIKED_KEY) -> { name, imageUrl }: never ticked on their own
+        protectedPlaylists:
+            guards && typeof guards === "object" && !Array.isArray(guards) ? guards : {},
+    };
+}
+
+export let userPrefs = loadPrefs();
+export const prefsListeners = new Set();
+
+export function updatePrefs(patch) {
+    userPrefs = { ...userPrefs, ...patch };
+    try {
+        localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(userPrefs));
+    } catch {
+        // ignore
+    }
+    for (const fn of prefsListeners) {
+        try {
+            fn(userPrefs, patch);
+        } catch {
+            // ignore
+        }
+    }
+}
+
+export function isProtected(key) {
+    return Object.hasOwn(userPrefs.protectedPlaylists, key);
+}
+
+export function setProtected(key, info) {
+    const next = { ...userPrefs.protectedPlaylists };
+    if (info) next[key] = { name: info.name, imageUrl: info.imageUrl || "" };
+    else delete next[key];
+    updatePrefs({ protectedPlaylists: next });
+}

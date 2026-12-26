@@ -1,0 +1,71 @@
+/* Skin tokens */
+.tp-skin-piano, .tp-skin-tactile, .tp-skin-glass, .tp-skin-native {
+    --tp-on-cut: var(--tpa-on, #ffffff);
+    --tp-lit: var(--tp-ink);
+    --tp-switch: var(--tp-cut);
+    --tp-on-keep: #07170c;
+    --tp-cut: var(--tpa-bright);
+    --tp-cut-hover: color-mix(in srgb, var(--tpa-bright) 86%, #ffffff);
+    --tp-cut-soft: color-mix(in srgb, var(--tpa-bright) 55%, #ffffff);
+    --tp-keep: var(--tpa-keep, var(--spice-button, #1ed760));
+    --tp-ink: #f6f4f2;
+    --tp-dim: #a3a1a6;
+    --tp-line: color-mix(in srgb, var(--tp-ink) 8%, transparent);
+    --tp-hover: color-mix(in srgb, var(--tp-ink) 9%, transparent);
+    --tp-btn-shadow: none;
+    --tp-btn-radius: 9px;
+}
+.tp-skin-piano {
+    --tp-bg: #0a0a0b;
+    --tp-rail: #050506;
+    --tp-foot: #060607;
+    --tp-row: #131315;
+    --tp-row-hover: #1b1b1e;
+    --tp-row-line: rgba(255, 255, 255, 0.05);
+    --tp-field: #040405;
+    --tp-edge: rgba(255, 255, 255, 0.1);
+    --tp-radius: 14px;
+    --tp-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 24px 60px rgba(0, 0, 0, 0.8);
+}
+.tp-skin-tactile {
+    --tp-bg: linear-gradient(180deg, #2b2b2d 0%, #1a1a1b 100%);
+    --tp-rail: rgba(0, 0, 0, 0.26);
+    --tp-foot: rgba(0, 0, 0, 0.18);
+    --tp-row: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025));
+    --tp-row-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+    --tp-row-line: rgba(255, 255, 255, 0.06);
+    --tp-field: rgba(0, 0, 0, 0.38);
+    --tp-edge: rgba(255, 255, 255, 0.1);
+    --tp-radius: 14px;
+    --tp-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 22px 54px rgba(0, 0, 0, 0.7);
+    --tp-btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.tp-skin-glass {
+    --tp-dim: #c3c2c9;
+    --tp-bg: linear-gradient(155deg, rgba(34, 35, 42, 0.62), rgba(16, 17, 21, 0.76));
+    --tp-rail: rgba(255, 255, 255, 0.035);
+    --tp-foot: rgba(255, 255, 255, 0.03);
+    --tp-row: rgba(255, 255, 255, 0.055);
+    --tp-row-hover: rgba(255, 255, 255, 0.11);
+    --tp-row-line: rgba(255, 255, 255, 0.08);
+    --tp-field: rgba(255, 255, 255, 0.08);
+    --tp-edge: rgba(255, 255, 255, 0.17);
+    --tp-radius: 16px;
+    --tp-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+.tp-skin-native {
+    --tp-ink: var(--spice-text, #ffffff);
+    --tp-dim: var(--spice-subtext, #b3b3b3);
+    --tp-bg: var(--spice-card, #282828);
+    --tp-rail: color-mix(in srgb, var(--tp-ink) 4%, transparent);
+    --tp-foot: transparent;
+    --tp-row: transparent;
+    --tp-row-hover: color-mix(in srgb, var(--tp-ink) 9%, transparent);
+    --tp-row-line: transparent;
+    --tp-field: color-mix(in srgb, var(--tp-ink) 10%, transparent);
+    --tp-edge: color-mix(in srgb, var(--tp-ink) 9%, transparent);
+    --tp-radius: 10px;
+    --tp-btn-radius: 99px;
+    --tp-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+    --tp-cut-soft: color-mix(in srgb, var(--tpa-bright) 60%, var(--tp-ink));
+}
