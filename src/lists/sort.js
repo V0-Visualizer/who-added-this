@@ -1,7 +1,7 @@
 import { LIKED_KEY } from "../constants.js";
 import { activeLocaleTag, t } from "../i18n/index.js";
+import { lastAddTo } from "./last-added.js";
 import { lastPlayed } from "./last-played.js";
-import { lastAddTo } from "./recent.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { updatePrefs, userPrefs } from "../settings/prefs.js";
 import { formatDate } from "../spotify/tracks.js";

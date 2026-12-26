@@ -3,12 +3,12 @@ import { ICONS } from "../../icons.js";
 import { compat } from "../../reports/compat.js";
 import { describeState } from "../../reports/diagnostics.js";
 import {
-    describeSetup,
     FEEDBACK_MAX,
     feedbackDraft,
     keepFeedbackDraft,
     sendFeedback,
 } from "../../reports/feedback.js";
+import { describeSetup } from "../../reports/setup.js";
 import { updatePrefs } from "../../settings/prefs.js";
 import { copyText } from "../../spotify/open.js";
 import { ReportButton } from "../guard.js";

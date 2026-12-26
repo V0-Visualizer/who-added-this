@@ -1,11 +1,10 @@
-import { cleanupCounts } from "../cleanup/counts.js";
-import { digests } from "../cleanup/digests.js";
 import { EVENT_SYNC_DELAY_MS, RECHECK_AGE_MS, SCAN_CONCURRENCY } from "../constants.js";
 import { activeLocaleTag, t } from "../i18n/index.js";
-import { updateNowPlayingButton } from "../in-spotify/now-playing.js";
 import { people } from "../people.js";
 import { checkedUntil, fingerprint, indexStore } from "./store.js";
+import { nameSources } from "../reports/names.js";
 import { problems } from "../reports/problems.js";
+import { badgeChanged, indexSynced, playlistEdited } from "../signals.js";
 import { getAllEditablePlaylists, getPlaylistItems } from "../spotify/playlists.js";
 import { getIdFromUri, normalizeImageUrl } from "../spotify/tracks.js";
 
@@ -45,7 +44,7 @@ export const playlistIndex = {
             this.loadedIn = Date.now() - started;
             if (this.playlists.size > 0) {
                 this.initialized = true;
-                updateNowPlayingButton();
+                badgeChanged();
             }
         });
         return this.hydratePromise;
@@ -73,7 +72,7 @@ export const playlistIndex = {
         this.initialized = false;
         this.checkedAt = null;
         await indexStore.clear();
-        updateNowPlayingButton();
+        badgeChanged();
     },
 
     // Spotify has no revision number here, only a track count. A swap made on
@@ -105,7 +104,7 @@ export const playlistIndex = {
             }
         } finally {
             this.rechecking = false;
-            updateNowPlayingButton();
+            badgeChanged();
         }
     },
 
@@ -214,8 +213,7 @@ export const playlistIndex = {
         const pl = this.playlists.get(playlistUri);
         if (!pl) return;
         this.revision++;
-        digests.delete(pl);
-        indexStore.sizes.delete(pl);
+        playlistEdited(pl);
         pl.print = null;
         const gone = this.findOccurrences(playlistUri, trackIds).length;
         pl.totalLength = Math.max(0, pl.totalLength - gone);
@@ -227,7 +225,7 @@ export const playlistIndex = {
                 if (set.size === 0) this.trackToPlaylists.delete(trackId);
             }
         }
-        updateNowPlayingButton();
+        badgeChanged();
         // Read it once more, in case an older read was still on its way.
         this.markDirty(playlistUri);
         this.scheduleSync();
@@ -350,8 +348,8 @@ export const playlistIndex = {
         } finally {
             this.activeSyncPromise = null;
             if (onProgress) this.progressListeners.delete(onProgress);
-            updateNowPlayingButton();
-            cleanupCounts.prepare();
+            badgeChanged();
+            indexSynced();
         }
     },
 
@@ -395,3 +393,5 @@ export const playlistIndex = {
         return matches;
     },
 };
+
+nameSources.add(() => Array.from(playlistIndex.playlists.values(), (pl) => pl.name));

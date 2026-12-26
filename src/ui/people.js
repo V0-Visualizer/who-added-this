@@ -1,5 +1,6 @@
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
+import { peopleLookup } from "../people-lookup.js";
 import { formatDay, people } from "../people.js";
 import { svgNode } from "./parts.js";
 import { h, useEffect, useState } from "./react.js";
@@ -10,9 +11,9 @@ export function usePeople(uris) {
     const key = [...new Set(uris)].join();
     useEffect(() => {
         const listener = () => setVersion((n) => n + 1);
-        people.listeners.add(listener);
-        people.want(key.split(","));
-        return () => people.listeners.delete(listener);
+        peopleLookup.listeners.add(listener);
+        peopleLookup.want(key.split(","));
+        return () => peopleLookup.listeners.delete(listener);
     }, [key]);
     return version;
 }

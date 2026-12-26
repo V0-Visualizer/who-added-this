@@ -1,12 +1,14 @@
-import { entriesOf } from "./duplicates.js";
+import { entriesOf } from "./entries.js";
 import { kept } from "./kept.js";
 import { markRecordings } from "./songs.js";
 import { cleanupGroup, copiesIn, openPlaylists, versionsIn } from "./versions.js";
 import { indexStore } from "../playlist-index/store.js";
+import { playlistEdited } from "../signals.js";
 
 // What the cleanup needs to know about a playlist. Worked out once for each time it
 // is read, because a large library takes a while.
 export const digests = new WeakMap();
+playlistEdited.on((pl) => digests.delete(pl));
 
 export const isByOther = ({ addedBy }) =>
     Boolean(addedBy && indexStore.userUri && addedBy !== indexStore.userUri);

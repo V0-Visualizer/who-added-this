@@ -1,21 +1,26 @@
 import { notifyRestored, restoreEntry } from "../../changes/restore.js";
-import { crowdPref, findDuplicates, isHeld, purgeDuplicates } from "../../cleanup/duplicates.js";
+import {
+    crowdPref,
+    findDuplicates,
+    isHeld,
+    purgeDuplicates,
+} from "../../cleanup/duplicates.js";
 import { t } from "../../i18n/index.js";
 import { ICONS } from "../../icons.js";
 import { updateOverlay } from "../../overlay/state.js";
-import { isShared, learnShared } from "../../people.js";
 import { playlistIndex } from "../../playlist-index/index.js";
 import { problems } from "../../reports/problems.js";
 import { setProtected, updatePrefs, userPrefs } from "../../settings/prefs.js";
 import { countOfEntry } from "../../settings/stats.js";
 import { supportNote } from "../../settings/support.js";
+import { isShared, learnShared } from "../../shared.js";
 import { CleanupPills } from "./pills.js";
+import { Header } from "../header.js";
 import {
     CloseButton,
     EmptyState,
     focusRow,
     Footer,
-    Header,
     MasterTick,
     SupportCue,
     svgNode,

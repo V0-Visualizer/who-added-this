@@ -1,4 +1,4 @@
-import { likeRecorded } from "./add.js";
+import { likeRecorded } from "./like.js";
 import { purgeTrack } from "./purge.js";
 import { addRecorded, createEntry } from "./record.js";
 import { LIKED_KEY } from "../constants.js";

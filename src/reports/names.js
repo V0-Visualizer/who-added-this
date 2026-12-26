@@ -1,6 +1,5 @@
-import { people } from "../people.js";
-import { playlistIndex } from "../playlist-index/index.js";
-import { indexStore } from "../playlist-index/store.js";
+// Functions that list the names to take out. The modules that know names add theirs.
+export const nameSources = new Set();
 
 // Takes out what says something about the person: names, IDs, addresses, folders.
 export function withoutNames(text, name) {
@@ -11,9 +10,8 @@ export function withoutNames(text, name) {
         .replace(/https?:\/\/([^\s/"',)]+)[^\s"',)]*/g, "https://$1/…")
         .replace(/[^\s@"'<]+@[^\s@"'>]+/g, "…")
         .replace(/\b[A-Za-z0-9]{22}\b/g, "…");
-    const names = [name, indexStore.userUri?.split(":").pop()];
-    for (const pl of playlistIndex.playlists.values()) names.push(pl.name);
-    for (const [uri, person] of people.load()) names.push(person.name, uri.split(":").pop());
+    const names = [name];
+    for (const list of nameSources) names.push(...list());
     // The longest first, in case one is a part of another.
     const found = names.filter((item) => item && plain.includes(item));
     for (const item of found.sort((a, b) => b.length - a.length)) {

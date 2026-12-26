@@ -127,7 +127,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
     vm.runInNewContext(
         source.replace(
             end,
-            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, findKept, findOthers, findIn, yearsAdded, problems, compat, withoutNames, describeError };\n})();"
+            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, peopleLookup, findKept, findOthers, findIn, yearsAdded, problems, compat, withoutNames, describeError };\n})();"
         ),
         context
     );
@@ -1127,7 +1127,7 @@ test("names come from the profile, else from the members of the playlist", async
         }
     );
     await app.playlistIndex.sync();
-    await app.people.want(["spotify:user:ada", "spotify:user:bob"]);
+    await app.peopleLookup.want(["spotify:user:ada", "spotify:user:bob"]);
     assert.deepEqual(plain(app.people.get("spotify:user:ada")), {
         name: "Ada",
         image: "https://i.scdn.co/ada",

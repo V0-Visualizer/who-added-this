@@ -1,6 +1,7 @@
 import { CHECKED_STORAGE_KEY, INDEX_DB_NAME } from "../constants.js";
-import { playlistIndex } from "./index.js";
+import { nameSources } from "../reports/names.js";
 import { problems } from "../reports/problems.js";
+import { playlistEdited } from "../signals.js";
 import { getCurrentUserUri } from "../spotify/tracks.js";
 
 // Saved Index (IndexedDB: localStorage is too small and shared with Spotify)
@@ -148,15 +149,15 @@ export const indexStore = {
     // About what it takes up on disk, in bytes. Each playlist is only measured again
     // after a change.
     sizes: new WeakMap(),
-    async size() {
+    async size({ playlists, trackMeta }) {
         const plain = (_, value) => (value instanceof Map ? [...value] : value);
         let sum = 0;
         let since = Date.now();
-        for (const pl of [...playlistIndex.playlists.values()]) {
+        for (const pl of [...playlists.values()]) {
             if (!this.sizes.has(pl)) {
                 const meta = [...pl.tracksById.keys()].map((id) => [
                     id,
-                    playlistIndex.trackMeta.get(id),
+                    trackMeta.get(id),
                 ]);
                 this.sizes.set(pl, new Blob([JSON.stringify([pl, meta], plain)]).size);
                 if (Date.now() - since > 12) {
@@ -169,3 +170,6 @@ export const indexStore = {
         return sum;
     },
 };
+
+nameSources.add(() => [indexStore.userUri?.split(":").pop()]);
+playlistEdited.on((pl) => indexStore.sizes.delete(pl));

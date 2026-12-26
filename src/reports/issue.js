@@ -1,7 +1,7 @@
 import { MIN_REPORT_LINES, REPO_URL, REPORT_URL_MAX } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { describeState } from "./diagnostics.js";
-import { describeSetup } from "./feedback.js";
+import { describeSetup } from "./setup.js";
 import { copyText, openPage } from "../spotify/open.js";
 
 // The marks that may stay as they are save a lot of room in an address.

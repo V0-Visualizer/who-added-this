@@ -1,5 +1,3 @@
-import { VERSION } from "../constants.js";
-import { activeLocaleTag } from "../i18n/index.js";
 import { openIssue } from "./issue.js";
 import { userPrefs } from "../settings/prefs.js";
 
@@ -8,19 +6,6 @@ export const FEEDBACK_MAX = 700; // Longer, and GitHub refuses the address in so
 // Kept while Spotify runs, so closing the panel does not lose the text.
 export let feedbackDraft = { kind: "problem", text: "" };
 export const keepFeedbackDraft = (draft) => (feedbackDraft = draft);
-
-export function describeSetup() {
-    const { version: spotify, PlatformData } = Spicetify.Platform;
-    return [
-        `Who Added This?! ${VERSION}`,
-        spotify && `Spotify ${spotify}`,
-        Spicetify.Config?.version && `Spicetify ${Spicetify.Config.version}`,
-        PlatformData?.os_name,
-        activeLocaleTag,
-    ]
-        .filter(Boolean)
-        .join(", ");
-}
 
 export function sendFeedback({ kind, text }) {
     const message = text.trim();

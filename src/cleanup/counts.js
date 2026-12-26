@@ -13,6 +13,7 @@ import { openPlaylists } from "./versions.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { userPrefs } from "../settings/prefs.js";
 import { dayKey } from "../settings/stats.js";
+import { indexSynced } from "../signals.js";
 
 export const countTracks = (groups) => groups.reduce((sum, { tracks }) => sum + tracks.length, 0);
 
@@ -77,3 +78,5 @@ export const cleanupCounts = {
         return this.value;
     },
 };
+
+indexSynced.on(() => cleanupCounts.prepare());

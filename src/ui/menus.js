@@ -4,7 +4,7 @@ import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { people } from "../people.js";
 import { clampYears } from "../settings/prefs.js";
-import { formatYears } from "./cleanup/tidy-view.js";
+import { formatYears } from "./format.js";
 import { svgNode } from "./parts.js";
 import { Face } from "./people.js";
 import { h, useEffect, useRef, useState } from "./react.js";
