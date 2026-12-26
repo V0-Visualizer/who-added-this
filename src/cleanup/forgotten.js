@@ -1,5 +1,5 @@
 import { digestOf, playlistsOf } from "./digests.js";
-import { entriesOf } from "./duplicates.js";
+import { entriesOf } from "./entries.js";
 import { kept } from "./kept.js";
 import { cleanupGroup } from "./versions.js";
 import { userPrefs } from "../settings/prefs.js";

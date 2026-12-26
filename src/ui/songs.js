@@ -1,8 +1,9 @@
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { playlistIndex } from "../playlist-index/index.js";
+import { getTrackMetadata } from "../playlist-index/track-details.js";
 import { chunks } from "../spotify/liked.js";
-import { getIdFromUri, getTrackMetadata } from "../spotify/tracks.js";
+import { getIdFromUri } from "../spotify/tracks.js";
 import { svgNode } from "./parts.js";
 import { h, React, useEffect, useRef, useState } from "./react.js";
 

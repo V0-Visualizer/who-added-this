@@ -3,10 +3,11 @@ import { restoreToPlaylist } from "./runs.js";
 import { LIKED_KEY } from "../constants.js";
 import { loadHistory, updateHistoryEntry } from "../history.js";
 import { t } from "../i18n/index.js";
-import { markCurrentLiked, updateNowPlayingButton } from "../in-spotify/now-playing.js";
+import { markCurrentLiked } from "../in-spotify/current-liked.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { steps } from "../reports/steps.js";
 import { stats } from "../settings/stats.js";
+import { badgeChanged } from "../signals.js";
 import { addToLiked, chunks, LIKED_CHUNK, removeFromLiked } from "../spotify/liked.js";
 
 // The other half of an undo: what was added goes again. Returns the places that failed.
@@ -19,7 +20,7 @@ async function undoAdded(entry) {
                 markCurrentLiked(part, false);
             }
             updateHistoryEntry(entry.id, { addedLikedUndone: true });
-            updateNowPlayingButton();
+            badgeChanged();
         } catch (err) {
             console.error("[WhoAddedThis] Failed to take out of Liked Songs:", err);
             failures.push(t("likedSongs"));
@@ -62,7 +63,7 @@ export async function restoreEntry(source, onProgress = () => {}) {
                 updateHistoryEntry(entry.id, { likedRestored: true });
                 stats.undo(entry, LIKED_KEY, entry.likedCounted);
                 markCurrentLiked(uris, true);
-                updateNowPlayingButton();
+                badgeChanged();
             } catch (err) {
                 console.error("[WhoAddedThis] Failed to restore to Liked Songs:", err);
                 failures.push(t("likedSongs"));

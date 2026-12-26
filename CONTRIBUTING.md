@@ -50,6 +50,7 @@ For changes to removing or restoring, also test in Spotify Desktop: a track save
 | `src/overlay/`, `src/ui/` | Opening the panel; its pages |
 | `src/styles/` | The CSS. The order in `index.js` counts |
 
+- Modules never import each other in a circle, and the tests check this. When a lower one has to tell a higher one something, it uses a signal from `src/signals.js`.
 - Only the module that owns a variable changes it. Others call one of its functions.
 - Spotify's React is there only after the start. Import it from `src/ui/react.js`, and wrap what needs it earlier in `whenReact`.
 

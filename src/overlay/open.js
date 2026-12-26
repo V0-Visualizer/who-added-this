@@ -1,15 +1,13 @@
 import { SCAN_CONCURRENCY } from "../constants.js";
 import { t } from "../i18n/index.js";
-import {
-    npLoadingText,
-    setCurrentLiked,
-    updateNowPlayingButton,
-} from "../in-spotify/now-playing.js";
-import { setTriggerLoading, updateOverlay } from "./state.js";
-import { learnShared } from "../people.js";
+import { setCurrentLiked } from "../in-spotify/current-liked.js";
+import { loadingText, setTriggerLoading, updateOverlay } from "./state.js";
 import { playlistIndex } from "../playlist-index/index.js";
+import { getTrackMetadata } from "../playlist-index/track-details.js";
+import { learnShared } from "../shared.js";
+import { badgeChanged } from "../signals.js";
 import { filterLiked } from "../spotify/liked.js";
-import { getIdFromUri, getTrackMetadata, isTrackUri } from "../spotify/tracks.js";
+import { getIdFromUri, isTrackUri } from "../spotify/tracks.js";
 
 let isBusyLookup = false;
 
@@ -79,7 +77,7 @@ export async function startScanAndOpenPurge(trackUris, { force = false, openIfEm
         const currentUri = Spicetify.Player.data?.item?.uri;
         if (uris.includes(currentUri)) {
             setCurrentLiked(currentUri, likedUris.includes(currentUri));
-            updateNowPlayingButton();
+            badgeChanged();
         }
 
         const playlists = playlistIndex.lookup(...uris);
@@ -146,7 +144,7 @@ export async function openTicks(trackUris, { back = false } = {}) {
         Spicetify.showNotification(t("scanError"), true);
     } finally {
         isBusyLookup = false;
-        if (npLoadingText) setTriggerLoading(false);
+        if (loadingText) setTriggerLoading(false);
     }
 }
 

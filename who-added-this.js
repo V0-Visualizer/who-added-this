@@ -4590,292 +4590,12 @@
     }
   };
 
-  // src/people.js
-  var people = {
-    known: null,
-    // uri: { name, image }
-    asked: /* @__PURE__ */ new Set(),
-    listeners: /* @__PURE__ */ new Set(),
-    load() {
-      if (this.known) return this.known;
-      let saved = null;
-      try {
-        saved = JSON.parse(localStorage.getItem(PEOPLE_STORAGE_KEY));
-      } catch {
-      }
-      const all = saved && typeof saved === "object" ? Object.entries(saved) : [];
-      this.known = new Map(all.filter(([, person]) => typeof person?.name === "string"));
-      return this.known;
-    },
-    get(uri) {
-      return this.load().get(uri) || { name: t("someone"), image: "" };
-    },
-    // Without a picture the one from before stays.
-    set(uri, name, image) {
-      if (!name) return;
-      const old = this.load().get(uri);
-      const url = normalizeImageUrl(image);
-      const next = { name, image: /^https:/.test(url) ? url : old?.image };
-      if (old && old.name === next.name && old.image === next.image) return;
-      this.known.set(uri, next);
-      try {
-        localStorage.setItem(
-          PEOPLE_STORAGE_KEY,
-          JSON.stringify(Object.fromEntries(this.known))
-        );
-      } catch {
-      }
-    },
-    async ask(uri) {
-      const id = encodeURIComponent(getIdFromUri(uri));
-      const get = (url) => Promise.race([
-        Promise.resolve(Spicetify.CosmosAsync.get(url)).catch(() => null),
-        new Promise((resolve) => setTimeout(resolve, 8e3, null))
-      ]);
-      const profile = await get(
-        `https://spclient.wg.spotify.com/user-profile-view/v3/profile/${id}`
-      );
-      if (profile?.name) return [profile.name, profile.image_url];
-      await this.askPlaylist(uri);
-      if (this.load().has(uri)) return [];
-      const user = await get(`https://api.spotify.com/v1/users/${id}`);
-      return [user?.display_name, user?.images?.[0]?.url];
-    },
-    // A playlist knows the names of everyone who is in it.
-    async askPlaylist(uri) {
-      const api = Spicetify.Platform.PlaylistAPI;
-      if (typeof api.getMetadata !== "function") return;
-      const pl = [...playlistIndex.playlists.values()].find(
-        (one) => digestOf(one).others.some((entry) => entry.addedBy === uri)
-      );
-      if (!pl || this.asked.has(pl.uri)) return;
-      this.asked.add(pl.uri);
-      try {
-        this.learn(await api.getMetadata(pl.uri));
-      } catch {
-      }
-    },
-    learn(metadata) {
-      for (const member of metadata?.collaborators?.items || []) {
-        const user = member?.user;
-        if (user?.uri) {
-          this.set(user.uri, user.displayName || user.name, user.images?.[0]?.url);
-        }
-      }
-    },
-    // Looks up names and pictures that are missing, each person once per start.
-    async want(uris) {
-      const missing = [...new Set(uris)].filter(
-        (uri) => uri && !this.load().get(uri)?.image && !this.asked.has(uri)
-      );
-      for (const uri of missing) this.asked.add(uri);
-      const next = async () => {
-        while (missing.length > 0) {
-          const uri = missing.shift();
-          this.set(uri, ...await this.ask(uri));
-          for (const fn of this.listeners) fn();
-        }
-      };
-      await Promise.all([next(), next(), next()]);
-    }
-  };
-  var dayFormats = /* @__PURE__ */ new Map();
-  function formatDay(ts) {
-    const locale = activeLocaleTag || "en";
-    if (!dayFormats.has(locale)) {
-      dayFormats.set(
-        locale,
-        new Intl.DateTimeFormat(locale, {
-          day: "numeric",
-          month: "short",
-          year: "numeric"
-        })
-      );
-    }
-    return dayFormats.get(locale).format(new Date(ts));
-  }
-  var guests = /* @__PURE__ */ new Map();
-  async function learnShared(playlists) {
-    const api = Spicetify.Platform.PlaylistAPI;
-    if (typeof api.getMetadata !== "function") return;
-    const asking = playlists.filter(({ uri }) => !guests.has(uri)).map(async ({ uri }) => {
-      try {
-        const metadata = await api.getMetadata(uri);
-        people.learn(metadata);
-        const count = metadata?.collaborators?.count;
-        if (typeof count === "number") {
-          guests.set(uri, count > 1);
-          playlistIndex.revision++;
-        }
-      } catch {
-      }
-    });
-    if (asking.length > 0) {
-      await Promise.race([
-        Promise.all(asking),
-        new Promise((resolve) => setTimeout(resolve, 1e3))
-      ]);
-    }
-  }
-  function isShared(playlistUri) {
-    const pl = playlistIndex.playlists.get(playlistUri);
-    if (!pl) return false;
-    return Boolean(pl.open) || (guests.get(playlistUri) ?? Boolean(pl.mixed));
-  }
-
-  // src/playlist-index/store.js
-  var INDEX_PART = 25;
-  var pause = () => new Promise((resolve) => setTimeout(resolve, 0));
-  function fingerprint(items) {
-    let a = 3735928559;
-    let b = 1103547991;
-    for (const item of items) {
-      const text = [
-        item?.uri,
-        item?.uid,
-        item?.linkedFrom?.uri,
-        item?.addedAt,
-        item?.addedBy?.uri,
-        item?.isPlayable,
-        item?.name,
-        (item?.artists || []).map(({ name }) => name),
-        item?.album?.name,
-        item?.album?.images?.[0]?.url,
-        item?.duration?.milliseconds,
-        item?.isExplicit
-      ].join("\n");
-      for (let i = 0; i < text.length; i++) {
-        const code = text.charCodeAt(i);
-        a = Math.imul(a ^ code, 2654435761);
-        b = Math.imul(b ^ code, 1597334677);
-      }
-      a = Math.imul(a ^ a >>> 16, 2246822507);
-      b = Math.imul(b ^ b >>> 13, 3266489909);
-    }
-    return `${items.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
-  }
-  var checkedUntil = {
-    all() {
-      try {
-        return JSON.parse(localStorage.getItem(CHECKED_STORAGE_KEY)) || {};
-      } catch {
-        return {};
-      }
-    },
-    read: () => Number(checkedUntil.all()[indexStore.userUri]) || 0,
-    write(time) {
-      try {
-        const all = { ...this.all(), [indexStore.userUri]: time };
-        localStorage.setItem(CHECKED_STORAGE_KEY, JSON.stringify(all));
-      } catch {
-      }
-    }
-  };
-  var indexStore = {
-    dbPromise: null,
-    userUri: null,
-    open() {
-      this.dbPromise ??= new Promise((resolve) => {
-        const timer = setTimeout(() => resolve(null), 3e3);
-        const finish = (db) => {
-          clearTimeout(timer);
-          resolve(db);
-        };
-        try {
-          const request = indexedDB.open(INDEX_DB_NAME, 4);
-          request.onupgradeneeded = () => {
-            if (request.result.objectStoreNames.contains("playlists")) {
-              request.result.deleteObjectStore("playlists");
-            }
-            request.result.createObjectStore("playlists", { keyPath: "key" });
-          };
-          request.onsuccess = () => finish(request.result);
-          request.onerror = () => finish(null);
-        } catch {
-          finish(null);
-        }
-      });
-      return this.dbPromise;
-    },
-    // Accounts on the same computer are kept apart.
-    key(playlistUri) {
-      return `${this.userUri}|${playlistUri}`;
-    },
-    // Hands over the saved playlists in parts, so a very large index never holds up
-    // Spotify.
-    async load(onPart) {
-      this.userUri = await getCurrentUserUri();
-      const db = this.userUri && await this.open();
-      if (!db) return;
-      const end = this.key("￿");
-      let after = this.key("");
-      while (true) {
-        const records = await new Promise((resolve) => {
-          try {
-            const request = db.transaction("playlists").objectStore("playlists").getAll(IDBKeyRange.bound(after, end, true), INDEX_PART);
-            request.onsuccess = () => resolve(request.result);
-            request.onerror = () => resolve([]);
-          } catch {
-            resolve([]);
-          }
-        });
-        onPart(records);
-        if (records.length < INDEX_PART) return;
-        after = records.at(-1).key;
-        await pause();
-      }
-    },
-    async write(change) {
-      const db = this.userUri && await this.open();
-      if (!db) return;
-      try {
-        change(db.transaction("playlists", "readwrite").objectStore("playlists"));
-      } catch (err) {
-        problems.add("Could not save the index", err);
-      }
-    },
-    save(entry, meta) {
-      return this.write((store) => store.put({ ...entry, meta, key: this.key(entry.uri) }));
-    },
-    remove(playlistUri) {
-      return this.write((store) => store.delete(this.key(playlistUri)));
-    },
-    clear() {
-      return this.write(
-        (store) => store.delete(IDBKeyRange.bound(this.key(""), this.key("￿")))
-      );
-    },
-    // About what it takes up on disk, in bytes. Each playlist is only measured again
-    // after a change.
-    sizes: /* @__PURE__ */ new WeakMap(),
-    async size() {
-      const plain = (_, value) => value instanceof Map ? [...value] : value;
-      let sum = 0;
-      let since = Date.now();
-      for (const pl of [...playlistIndex.playlists.values()]) {
-        if (!this.sizes.has(pl)) {
-          const meta = [...pl.tracksById.keys()].map((id) => [
-            id,
-            playlistIndex.trackMeta.get(id)
-          ]);
-          this.sizes.set(pl, new Blob([JSON.stringify([pl, meta], plain)]).size);
-          if (Date.now() - since > 12) {
-            await pause();
-            since = Date.now();
-          }
-        }
-        sum += this.sizes.get(pl);
-      }
-      return sum;
-    }
-  };
-
   // src/reports/names.js
+  var nameSources = /* @__PURE__ */ new Set();
   function withoutNames(text, name) {
     let plain = String(text).replace(/(?:[a-z]:)?[/\\]+(?:Users|home)[/\\](?:(?!: )[^"'\n)<>|])*/gi, "…").replace(/spotify:(\w+):[^\s"',)<]+/g, "spotify:$1:…").replace(/https?:\/\/([^\s/"',)]+)[^\s"',)]*/g, "https://$1/…").replace(/[^\s@"'<]+@[^\s@"'>]+/g, "…").replace(/\b[A-Za-z0-9]{22}\b/g, "…");
-    const names = [name, indexStore.userUri?.split(":").pop()];
-    for (const pl of playlistIndex.playlists.values()) names.push(pl.name);
-    for (const [uri, person] of people.load()) names.push(person.name, uri.split(":").pop());
+    const names = [name];
+    for (const list of nameSources) names.push(...list());
     const found = names.filter((item) => item && plain.includes(item));
     for (const item of found.sort((a, b) => b.length - a.length)) {
       const safe = item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -4943,1835 +4663,6 @@
     });
   }
 
-  // src/spotify/liked.js
-  var LIKED_CHUNK = 50;
-  function chunks(list, size) {
-    return Array.from(
-      { length: Math.ceil(list.length / size) },
-      (_, i) => list.slice(i * size, (i + 1) * size)
-    );
-  }
-  var joinIds = (uris) => encodeURIComponent(uris.map(getIdFromUri).join(","));
-  async function filterLiked(uris) {
-    if (uris.length === 1) return await isTrackLiked(uris[0]) ? uris : [];
-    const liked = [];
-    for (const part of chunks(uris, LIKED_CHUNK)) {
-      let answers = null;
-      try {
-        answers = await Spicetify.Platform.LibraryAPI.contains(...part);
-      } catch {
-      }
-      if (!Array.isArray(answers)) {
-        answers = await Spicetify.CosmosAsync.get(
-          `https://api.spotify.com/v1/me/tracks/contains?ids=${joinIds(part)}`
-        ).catch(() => []);
-      }
-      liked.push(...part.filter((_, i) => Array.isArray(answers) && answers[i]));
-    }
-    return liked;
-  }
-  async function removeFromLiked(uris) {
-    try {
-      await Spicetify.Platform.LibraryAPI.remove({ uris });
-      return;
-    } catch (err) {
-      problems.add("LibraryAPI.remove fallback", err);
-    }
-    assertOk(
-      await Spicetify.CosmosAsync.del(
-        `https://api.spotify.com/v1/me/tracks?ids=${joinIds(uris)}`
-      )
-    );
-  }
-  async function addToLiked(uris) {
-    try {
-      await Spicetify.Platform.LibraryAPI.add({ uris });
-      return;
-    } catch (err) {
-      problems.add("LibraryAPI.add fallback", err);
-    }
-    assertOk(
-      await Spicetify.CosmosAsync.put(
-        `https://api.spotify.com/v1/me/tracks?ids=${joinIds(uris)}`
-      )
-    );
-  }
-
-  // src/spotify/playlists.js
-  function collectEditablePlaylists(items, userUri, seen, out) {
-    if (!Array.isArray(items)) return;
-    for (const item of items) {
-      if (!item) continue;
-      if (item.type === "folder" && Array.isArray(item.items)) {
-        collectEditablePlaylists(item.items, userUri, seen, out);
-      } else if (item.type === "playlist" && item.uri && !seen.has(item.uri)) {
-        const isEditable = item.isOwnedBySelf === true || item.canAdd === true || item.collaborative === true || userUri && item.owner?.uri === userUri;
-        if (isEditable) {
-          const isOwn = item.isOwnedBySelf === true || userUri && item.owner?.uri === userUri;
-          seen.add(item.uri);
-          const rawImg = item.images?.[0]?.url || item.image?.url || "";
-          out.push({
-            uri: item.uri,
-            id: getIdFromUri(item.uri),
-            name: item.name || t("untitledPlaylist"),
-            imageUrl: normalizeImageUrl(rawImg),
-            totalLength: typeof item.totalLength === "number" ? item.totalLength : null,
-            // Editable without being yours, or open to everyone with the link.
-            open: item.collaborative === true || !isOwn,
-            own: Boolean(isOwn)
-          });
-        }
-      }
-    }
-  }
-  async function getAllEditablePlaylists() {
-    const userUri = await getCurrentUserUri();
-    const root = await Spicetify.Platform.RootlistAPI.getContents();
-    const playlists = [];
-    const seen = /* @__PURE__ */ new Set();
-    collectEditablePlaylists(root?.items || [], userUri, seen, playlists);
-    return playlists;
-  }
-  async function getPlaylistItems(playlistUri) {
-    const allItems = [];
-    const limit = 1e3;
-    let offset = 0;
-    while (true) {
-      const page = await Spicetify.Platform.PlaylistAPI.getContents(playlistUri, {
-        offset,
-        limit
-      });
-      const items = page?.items || [];
-      allItems.push(...items);
-      const total = page?.totalLength ?? items.length;
-      offset += items.length;
-      if (items.length === 0 || offset >= total || items.length < limit) {
-        break;
-      }
-    }
-    return allItems;
-  }
-  async function removeFromPlaylist(playlist, occurrences, trackUris) {
-    try {
-      const payload = occurrences.map(
-        (occ) => (
-          // Spotify reads uid.length, so it has to be a string.
-          { uri: occ.uri, uid: occ.uid || "" }
-        )
-      );
-      await Spicetify.Platform.PlaylistAPI.remove(playlist.uri, payload);
-      return;
-    } catch (err) {
-      problems.add("PlaylistAPI.remove fallback", err, playlist.name);
-    }
-    const uniqueUris = Array.from(new Set(occurrences.map((o) => o.uri).concat(trackUris)));
-    for (const part of chunks(uniqueUris, 100)) {
-      assertOk(
-        await Spicetify.CosmosAsync.del(
-          `https://api.spotify.com/v1/playlists/${playlist.id}/tracks`,
-          { tracks: part.map((uri) => ({ uri })) }
-        )
-      );
-    }
-  }
-  async function addToPlaylist(playlist, trackUris, items, index, hasLanded) {
-    let position = { after: "end" };
-    if (index === 0) position = { before: "start" };
-    else if (index !== null && items[index - 1]?.uid) {
-      position = { after: { uri: items[index - 1].uri, uid: items[index - 1].uid } };
-    }
-    try {
-      await Spicetify.Platform.PlaylistAPI.add(playlist.uri, trackUris, position);
-      return;
-    } catch (err) {
-      problems.add("PlaylistAPI.add fallback", err, playlist.name);
-      if (await hasLanded()) return;
-    }
-    assertOk(
-      await Spicetify.CosmosAsync.post(
-        `https://api.spotify.com/v1/playlists/${playlist.id}/tracks`,
-        index === null ? { uris: trackUris } : { uris: trackUris, position: index }
-      )
-    );
-  }
-  var urisOf = (track) => track.uris || [track.uri];
-
-  // src/changes/runs.js
-  function describeRuns(items, matches) {
-    const runs = [];
-    let run = null;
-    items.forEach((item, index) => {
-      if (matches(item)) {
-        if (!run) {
-          run = {
-            index,
-            afterUid: items[index - 1]?.uid || null,
-            beforeUid: null,
-            uris: [],
-            uids: []
-          };
-          runs.push(run);
-        }
-        run.uris.push(item.uri);
-        run.uids.push(item.uid || null);
-      } else if (run) {
-        run.beforeUid = item?.uid || null;
-        run = null;
-      }
-    });
-    return runs;
-  }
-  function findRunIndex(items, run) {
-    const after = run.afterUid ? items.findIndex((item) => item.uid === run.afterUid) : -1;
-    if (after !== -1) return after + 1;
-    const before = run.beforeUid ? items.findIndex((item) => item.uid === run.beforeUid) : -1;
-    if (before !== -1) return before;
-    return Math.min(run.index, items.length);
-  }
-  async function getFreshOccurrences(pl, track) {
-    const ids = new Set(urisOf(track).map(getIdFromUri));
-    try {
-      const items = await getPlaylistItems(pl.uri);
-      playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
-      return {
-        occurrences: playlistIndex.findOccurrences(pl.uri, ids),
-        runs: describeRuns(
-          items,
-          (item) => ids.has(getIdFromUri(item?.uri)) || ids.has(getIdFromUri(item?.linkedFrom?.uri))
-        )
-      };
-    } catch (err) {
-      problems.add("Using indexed entries", err, pl.name);
-      return {
-        occurrences: pl.occurrences,
-        runs: [{ uris: pl.occurrences.map((occ) => occ.uri) }]
-      };
-    }
-  }
-  var countOf = (items, uris) => {
-    const wanted = new Set(uris);
-    return items.filter((item) => wanted.has(item?.uri)).length;
-  };
-  async function restoreToPlaylist(pl, runs, save) {
-    let items = null;
-    const read = async () => {
-      items = await getPlaylistItems(pl.uri);
-    };
-    if (pl.pending) {
-      await read();
-      const present = new Set(items.map((item) => item?.uid));
-      for (const run of runs) {
-        if (!run.uids) continue;
-        const gone = run.uids.map((uid) => !uid || !present.has(uid));
-        run.uris = run.uris.filter((_, i) => gone[i]);
-        run.uids = run.uids.filter((_, i) => gone[i]);
-      }
-      pl.pending = false;
-      save();
-    }
-    for (const run of runs) {
-      if (run.restored) continue;
-      const known = Number.isInteger(run.index);
-      while ((run.done || 0) < run.uris.length) {
-        const done = run.done || 0;
-        const part = run.uris.slice(done, done + ADD_CHUNK);
-        const unsure = Number.isInteger(run.before);
-        if (unsure) await read();
-        else if (known && !items) {
-          try {
-            await read();
-          } catch (err) {
-            problems.add("Position unknown", err, pl.name);
-          }
-        }
-        if (!unsure || countOf(items, part) < run.before + part.length) {
-          const spot = () => {
-            const after = items.findIndex((item) => item.uid === run.afterUid);
-            const at = findRunIndex(items, run);
-            const behind = !(run.afterUid && after !== -1) && run.beforeUid && items.some((item) => item.uid === run.beforeUid);
-            return Math.min(behind ? at : at + done, items.length);
-          };
-          let index = known && items ? spot() : null;
-          if (index > 0 && !items[index - 1].uid) {
-            await read();
-            index = spot();
-          }
-          run.before = items ? countOf(items, part) : null;
-          save();
-          await addToPlaylist(pl, part, items, index, async () => {
-            if (run.before === null) return false;
-            await read();
-            return countOf(items, part) >= run.before + part.length;
-          });
-          if (index !== null) items.splice(index, 0, ...part.map((uri) => ({ uri })));
-        }
-        run.before = null;
-        run.done = done + part.length;
-        save();
-      }
-      run.restored = true;
-      save();
-    }
-  }
-
-  // src/icons.js
-  var MARK_PATH = "M2.5 1.75H10L8.8 4.75H2.5a1.5 1.5 0 0 1 0-3zM12.4 1.75h1.1a1.5 1.5 0 0 1 0 3h-2.3zM2.5 6.5h5.6L6.9 9.5H2.5a1.5 1.5 0 0 1 0-3zM10.5 6.5h3a1.5 1.5 0 0 1 0 3H9.3zM2.5 11.25h3.7L5 14.25H2.5a1.5 1.5 0 0 1 0-3zM8.6 11.25h4.9a1.5 1.5 0 0 1 0 3H7.4z";
-  function markIcon(size) {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="${MARK_PATH}"/></svg>`;
-  }
-  function lineIcon(size, body) {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-  }
-  var V0_PATH = "M219.9 65.2C223.1 69.4 225.3 74.3 226.9 79.5C228.6 85 229.6 90.6 229.9 96.3C230.3 102.5 230 108.6 229 114.7C228.1 120.8 226.5 126.7 224.4 132.5C222.2 138.4 219.5 144 216.2 149.4C212.9 154.9 209.1 160.1 204.9 164.9C200.9 169.6 196.6 174 191.9 178C187 182.1 181.7 185.7 176.1 188.9C170.6 192.2 164.9 195.1 158.9 197.4C153.2 199.7 147.3 201.4 141.2 202.5C135.4 203.5 129.6 203.9 123.7 203.5C118.1 203.1 112.6 202 107.3 200C102.2 198.1 97.4 195.4 93.2 192C88.8 188.5 85 184.3 81.8 179.7C78.3 174.6 75.5 168.9 72.7 163.3C69.8 157.2 67 151.2 63.6 145.4C60.5 140.2 57 135.2 52.7 131.2C48.6 127.4 43.9 124.5 39.1 121.4C35.2 118.8 31.4 116 28.9 112.1C27 109.1 25.9 105.3 26.1 101.7C26.2 98 27.6 94.4 29.9 91.5C32.2 88.5 35.4 86.2 39 84.9C43 83.5 47.4 83.3 51.5 84.2C55.8 85 59.7 87.1 63.1 89.9C66.7 92.8 69.6 96.5 71.8 100.6C74.5 105.6 76.2 111.2 77.3 116.8C78.6 123.4 79.3 129.9 80 136.7C80.5 141.5 81 146.4 83.8 150.4C85.2 152.5 87.3 154.4 89.6 155C92.4 155.7 95.5 154.6 98.2 153.2C103 150.7 106.7 147.1 110.1 143.2C114.2 138.6 117.9 133.5 121.4 128.2C125.2 122.2 128.7 116.1 132.3 109.9C135.9 103.7 139.8 97.5 143.5 91.4C147.2 85.5 150.8 79.6 154.8 73.8C158 69.4 161.5 65 165.8 61.8C170.1 58.6 175.3 56.5 180.6 54.9C185.4 53.3 190.4 52.2 195.4 52.4C200.1 52.5 204.9 53.8 209.1 56C213.3 58.2 217 61.4 219.9 65.2ZM156.1 107C152.6 111.5 149.6 116.2 146.8 121.2C144.1 126.1 141.7 131.2 139.7 136.5C137.7 141.8 136.1 147.2 134.9 152.6C133.9 157.9 133.3 163.3 133 168.8C132.9 173.1 132.9 177.5 134.8 181.6C135.9 183.9 137.5 186.2 139.7 187.1C142.2 188.2 145.5 187.6 148.4 186.5C153.2 184.8 157 181.9 160.7 178.9C164.8 175.4 168.8 171.6 172.3 167.4C175.9 163.1 179.1 158.5 182 153.7C185 148.9 187.6 143.8 189.8 138.5C192 133.5 193.8 128.4 195.1 123.1C196.3 118 197 112.7 196.9 107.4C196.8 103.3 196.3 99.2 194.3 95.6C192.9 92.9 190.6 90.5 187.9 89.4C185 88.2 181.6 88.5 178.4 89.3C174.1 90.5 170.3 92.8 166.9 95.5C162.8 98.8 159.3 102.8 156.1 107Z";
-  var V0_CARDS = [
-    { id: "overtone", name: "Overtone", number: "01", rarity: "Mythic", print: "Holo" },
-    { id: "ghost-note", name: "Ghost Note", number: "11", rarity: "Rare", print: "Live" },
-    { id: "red-crown", name: "Red Crown", number: "24", rarity: "Common", print: "Foil" },
-    { id: "black-hole", name: "Black Hole", number: "07", rarity: "Epic", print: "Live" },
-    { id: "moonwake", name: "Moonwake", number: "22", rarity: "Uncommon", print: "Live" },
-    { id: "petal-waltz", name: "Petal Waltz", number: "15", rarity: "Rare", print: "Holo" }
-  ];
-  var ICONS = {
-    logo: markIcon(16),
-    slide: `<svg class="tp-icon-slide" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l5 5-5 5M12 6l5 5-5 5"/></svg>`,
-    logoLarge: markIcon(26),
-    emptyHistory: lineIcon(
-      38,
-      `<path d="M2.6 5.6A6 6 0 1 1 2 8.4"/><path d="M2.2 2.6v3.2h3.2"/><path d="M8 5v3.2l2.2 1.4"/>`
-    ),
-    emptySearch: lineIcon(
-      38,
-      `<circle cx="7" cy="7" r="4.75"/><path d="M10.6 10.6 14 14M5.4 5.4l3.2 3.2M8.6 5.4 5.4 8.6"/>`
-    ),
-    emptyTrack: lineIcon(
-      38,
-      `<circle cx="5" cy="12" r="2.25"/><path d="M7.25 12V7.4M7.25 4.4V2.5l5.5 2v3M2 2l12 12"/>`
-    ),
-    out: lineIcon(14, `<path d="M5.5 10.5l5-5M6.25 5.25h4.5v4.5"/>`),
-    info: lineIcon(13, `<circle cx="8" cy="8" r="6.25"/><path d="M8 7.5v3.6M8 4.9v.1"/>`),
-    stats: lineIcon(16, `<path d="M3.25 13V9M8 13V3M12.75 13V6.5"/>`),
-    filter: lineIcon(16, `<path d="M2.25 4h11.5M4.5 8h7M6.75 12h2.5"/>`),
-    sort: lineIcon(16, `<path d="M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5"/>`),
-    library: lineIcon(16, `<path d="M3 2.75v10.5M6.5 2.75v10.5M9.75 3.1l3.4 9.9"/>`),
-    note: lineIcon(
-      12,
-      `<circle cx="4.75" cy="12" r="1.9"/><path d="M6.65 12V3.2l6-1.2v8.4"/><circle cx="10.75" cy="10.6" r="1.9"/>`
-    ),
-    grid: lineIcon(
-      15,
-      `<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>`
-    ),
-    list: lineIcon(15, `<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>`),
-    play: lineIcon(12, `<path d="M4.5 2.8v10.4L13 8z"/>`),
-    grip: lineIcon(
-      16,
-      `<path stroke-width="2.4" stroke-linecap="round" d="M5.5 3.5v.01M10.5 3.5v.01M5.5 8v.01M10.5 8v.01M5.5 12.5v.01M10.5 12.5v.01"/>`
-    ),
-    people: lineIcon(
-      16,
-      '<circle cx="6" cy="5.5" r="2.5"/><path d="M1.75 13.25c.3-2.6 2-4 4.25-4s3.95 1.4 4.25 4M10.75 3.2a2.5 2.5 0 0 1 0 4.6M12 9.6c1.35.55 2.1 1.8 2.3 3.65"/>'
-    ),
-    versions: lineIcon(
-      16,
-      '<circle cx="6" cy="8" r="4"/><path d="M8.6 3.9a4.6 4.6 0 0 1 0 8.2M11.4 3.5a5.6 5.6 0 0 1 0 9"/>'
-    ),
-    blocked: lineIcon(16, '<circle cx="8" cy="8" r="5.75"/><path d="M4 4l8 8"/>'),
-    clock: lineIcon(16, '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/>'),
-    compare: lineIcon(
-      16,
-      '<circle cx="5.9" cy="8" r="4.1"/><circle cx="10.1" cy="8" r="4.1"/>'
-    ),
-    news: lineIcon(
-      16,
-      '<path d="M8 2.2 9.4 6l3.9 1.4-3.9 1.4L8 12.6 6.6 8.8 2.7 7.4 6.6 6z"/><path d="M13 11.3v2.6M11.7 12.6h2.6"/>'
-    ),
-    broom: lineIcon(
-      16,
-      '<path d="M13.3 2.7 8.9 7.1M6.4 6.2l3.4 3.4M6.4 6.2C4.6 7 3.2 8.6 2.5 11l2.5 2.5c2.4-.7 4-2.1 4.8-3.9"/>'
-    ),
-    message: lineIcon(16, '<path d="M2.5 3h11v8H7.2L4.5 13.4V11h-2z"/><path d="M5.3 6h5.4M5.3 8.3h3.4"/>'),
-    shield: lineIcon(
-      16,
-      '<path d="M8 1.9 13 3.7v4c0 3.1-2 5.3-5 6.4-3-1.1-5-3.3-5-6.4v-4z"/><path d="M5.8 7.9l1.6 1.6 2.9-3"/>'
-    ),
-    plus: lineIcon(16, '<path d="M8 3.5v9M3.5 8h9"/>'),
-    swap: lineIcon(16, '<path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/>'),
-    move: lineIcon(
-      16,
-      '<path d="M2.5 4.5h6M2.5 8h4M2.5 11.5h6M9.5 8h4.25M11.5 5.5 14 8l-2.5 2.5"/>'
-    ),
-    copies: lineIcon(
-      16,
-      '<rect x="5.5" y="5.5" width="8" height="8" rx="1.75"/><path d="M2.5 10.25v-6A1.75 1.75 0 0 1 4.25 2.5h6"/>'
-    ),
-    trash: lineIcon(
-      24,
-      `<path d="M2.75 4.25h10.5M6 4.25v-1.5h4v1.5M4 4.25l.6 9h6.8l.6-9M6.75 7v3.75M9.25 7v3.75"/>`
-    ),
-    lockOpen: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="1.75" y="7" width="8.5" height="7" rx="1.75"/><path d="M8 7V4.75a2.75 2.75 0 0 1 5.5 0v1.5"/></svg>`,
-    lockClosed: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7.25" rx="1.75" fill="currentColor"/><path d="M5.25 7V4.75a2.75 2.75 0 0 1 5.5 0V7"/></svg>`,
-    open: lineIcon(16, `<path d="M6 3.5H3.5v9h9V10M9 2.5h4.5V7M13.5 2.5 7.5 8.5"/>`),
-    v0: `<svg width="34" height="34" viewBox="0 0 256 256" fill="currentColor" role="img" aria-label="V0 Visualizer"><path d="${V0_PATH}"/></svg>`,
-    done: lineIcon(18, `<path d="M3 8.5l3.4 3.4L13 4.8"/>`),
-    back: lineIcon(
-      18,
-      `<path d="M5.5 2.5 2.5 5.5l3 3"/><path d="M2.5 5.5h7a4 4 0 0 1 0 8H6"/>`
-    ),
-    warning: lineIcon(18, `<path d="M8 2.2 14.3 13.3H1.7zM8 6.5v3M8 11.4v.1"/>`),
-    bin: `<svg width="62" height="73" viewBox="0 0 88 104" aria-hidden="true"><path d="M17 31h54l-4.6 58a8 8 0 0 1-8 7.4H29.6a8 8 0 0 1-8-7.4z" fill="var(--tp-ink)"/><path d="M34 46l1.7 34M44 46v34M54 46l-1.7 34" fill="none" stroke="var(--tp-bg)" stroke-width="4" stroke-linecap="round"/></svg>`,
-    lid: `<svg width="62" height="73" viewBox="0 0 88 104" overflow="visible" aria-hidden="true"><g><path d="M35 17v-3a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v3" fill="none" stroke="var(--tp-ink)" stroke-width="5"/><rect x="11" y="16" width="66" height="10" rx="5" fill="var(--tp-ink)"/></g></svg>`,
-    purge: markIcon(14),
-    menu: markIcon(16),
-    spinner: `<svg class="tp-spin" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-opacity="0.25" stroke-width="2"/>
-            <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>`,
-    track: lineIcon(16, `<circle cx="5" cy="12" r="2.25"/><path d="M7.25 12V2.5l5.5 2v3"/>`),
-    history: lineIcon(
-      16,
-      `<path d="M2.6 5.6A6 6 0 1 1 2 8.4"/><path d="M2.2 2.6v3.2h3.2"/><path d="M8 5v3.2l2.2 1.4"/>`
-    ),
-    refresh: lineIcon(
-      16,
-      `<path d="M13.6 6.4A6 6 0 0 0 2.9 5"/><path d="M2.4 9.6A6 6 0 0 0 13.1 11"/><path d="M2.6 2.2V5h2.8"/><path d="M13.4 13.8V11h-2.8"/>`
-    ),
-    settings: lineIcon(
-      16,
-      `<path d="M2 4.75h6M12.5 4.75H14M2 11.25h1.5M8 11.25h6"/><circle cx="10.25" cy="4.75" r="2"/><circle cx="5.75" cy="11.25" r="2"/>`
-    ),
-    skin: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg>`,
-    close: lineIcon(14, `<path d="M4 4l8 8M12 4l-8 8"/>`),
-    heart: `<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M8 14.2 2.3 8.4a3.7 3.7 0 0 1 0-5.2 3.6 3.6 0 0 1 5.1 0l.6.6.6-.6a3.6 3.6 0 0 1 5.1 0 3.7 3.7 0 0 1 0 5.2z"/>
-        </svg>`,
-    playlist: lineIcon(14, `<path d="M2.5 4h11M2.5 8h11M2.5 12h6"/>`),
-    minus: `<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9"/></svg>`,
-    chevron: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>`,
-    check: `<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.4 3.4L13 4.8"/></svg>`,
-    search: lineIcon(14, `<circle cx="7" cy="7" r="4.75"/><path d="M10.6 10.6 14 14"/>`),
-    undo: lineIcon(
-      13,
-      `<path d="M5.5 2.5 2.5 5.5l3 3"/><path d="M2.5 5.5h7a4 4 0 0 1 0 8H6"/>`
-    ),
-    undoLarge: lineIcon(
-      26,
-      `<path d="M5.5 2.5 2.5 5.5l3 3"/><path d="M2.5 5.5h7a4 4 0 0 1 0 8H6"/>`
-    ),
-    download: lineIcon(13, `<path d="M8 2v7.5M4.8 6.6 8 9.8l3.2-3.2M2.5 13.5h11"/>`),
-    upload: lineIcon(13, `<path d="M8 10V2.6M4.8 5.7 8 2.5l3.2 3.2M2.5 13.5h11"/>`),
-    support: lineIcon(
-      16,
-      `<path d="M2.5 6h9v4a3.5 3.5 0 0 1-3.5 3.5H6A3.5 3.5 0 0 1 2.5 10z"/><path d="M11.5 7h.75a1.75 1.75 0 0 1 0 3.5h-.8"/><path d="M5.5 1.75v1.5M8.5 1.75v1.5"/>`
-    )
-  };
-
-  // src/settings/stats.js
-  var dayKey = (time) => {
-    const date = new Date(time);
-    const two = (n) => String(n).padStart(2, "0");
-    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-  };
-  var weekStart = (time, weeks = 0) => {
-    const date = new Date(time);
-    date.setHours(12, 0, 0, 0);
-    date.setDate(date.getDate() - (date.getDay() + 6) % 7 + weeks * 7);
-    return date.getTime();
-  };
-  var stats = {
-    load() {
-      let saved = null;
-      try {
-        saved = JSON.parse(localStorage.getItem(STATS_STORAGE_KEY));
-      } catch {
-      }
-      const state = {
-        since: Date.now(),
-        actions: 0,
-        total: 0,
-        songs: 0,
-        copies: 0,
-        playlists: {},
-        // uri or LIKED_KEY: { name, count }
-        days: {},
-        // "2026-01-31": count, for ten weeks
-        activeDays: 0,
-        lastUndo: 0,
-        ...saved && typeof saved === "object" ? saved : null
-      };
-      state.activeDays = Math.max(state.activeDays, Object.keys(state.days).length);
-      return state;
-    },
-    save(state) {
-      try {
-        localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(state));
-      } catch {
-      }
-    },
-    // The first start takes over what is in the history.
-    init() {
-      try {
-        if (localStorage.getItem(STATS_STORAGE_KEY)) return;
-      } catch {
-        return;
-      }
-      this.save(this.load());
-      const history = loadHistory();
-      for (const entry of history) if (!entry.restored) this.record(entry);
-      if (history.length > 0) saveHistory(history);
-    },
-    // Marks what it counts, so an undo takes back exactly that.
-    record(entry) {
-      const state = this.load();
-      const isCopies = !entry.track?.uri && !entry.track?.uris;
-      let count = 0;
-      const add = (key, name, n) => {
-        count += n;
-        state.playlists[key] = { name, count: (state.playlists[key]?.count || 0) + n };
-      };
-      if (entry.removedFromLiked && !entry.likedRestored) {
-        entry.likedCounted = entry.likedUris?.length || 1;
-        add(LIKED_KEY, "", entry.likedCounted);
-      }
-      for (const pl of entry.removedFromPlaylists || []) {
-        if (pl.pending || pl.restored) continue;
-        pl.counted = pl.count || 1;
-        add(pl.uri, pl.name, pl.counted);
-      }
-      if (count === 0) return 0;
-      if (isCopies) state.copies += count;
-      else state.songs += entry.songsCounted = urisOf(entry.track).length;
-      state.total += count;
-      state.actions += 1;
-      state.since = Math.min(state.since, entry.timestamp);
-      const day = dayKey(entry.timestamp);
-      if (!(day in state.days)) state.activeDays += 1;
-      state.days[day] = (state.days[day] || 0) + count;
-      const oldest = dayKey(Date.now() - 70 * DAY_MS);
-      for (const key of Object.keys(state.days)) if (key < oldest) delete state.days[key];
-      this.save(state);
-      return count;
-    },
-    // One place is back.
-    undo(entry, key, count) {
-      if (!count) return;
-      const state = this.load();
-      const less = (from) => Math.max(0, (from || 0) - count);
-      state.total = less(state.total);
-      if (!entry.songsCounted) state.copies = less(state.copies);
-      const place = state.playlists[key];
-      if (place) place.count = less(place.count);
-      if (!place?.count) delete state.playlists[key];
-      const day = dayKey(entry.timestamp);
-      if (state.days[day]) state.days[day] = less(state.days[day]);
-      state.lastUndo = Date.now();
-      this.save(state);
-    },
-    // The whole entry is back.
-    undoSongs(entry) {
-      if (!entry.songsCounted) return;
-      const state = this.load();
-      state.songs = Math.max(0, state.songs - entry.songsCounted);
-      this.save(state);
-    }
-  };
-  var countOfEntry = (entry) => (entry.likedCounted || 0) + entry.removedFromPlaylists.reduce((sum, pl) => sum + (pl.counted || 0), 0);
-
-  // src/settings/support.js
-  var supportNote = {
-    milestones: [25, 50, 100, 250, 500, 1e3, 2500, 5e3, 1e4, 25e3],
-    load() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(SUPPORT_STORAGE_KEY));
-        if (saved && typeof saved === "object") return saved;
-      } catch {
-      }
-      return { quietUntil: 0, closed: 0, over: false };
-    },
-    save(state) {
-      try {
-        localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify(state));
-      } catch {
-      }
-    },
-    isQuiet() {
-      const { over, quietUntil } = this.load();
-      return over || Date.now() < quietUntil;
-    },
-    // count: what the last cleanup removed
-    isGoodMoment(count) {
-      const { total, actions, activeDays, lastUndo } = stats.load();
-      const reached = this.milestones.some((at) => total >= at && total - count < at);
-      return !this.isQuiet() && (count >= 10 || reached) && total >= 15 && actions >= 3 && activeDays >= 2 && Date.now() - lastUndo > DAY_MS;
-    },
-    opened() {
-      const now = Date.now();
-      this.save({
-        ...this.load(),
-        quietUntil: now + 14 * DAY_MS,
-        recapAt: now + 2 * DAY_MS
-      });
-    },
-    // On the way to the statistics. Says yes once a week, and never to a supporter.
-    takeWeekly() {
-      const state = this.load();
-      const now = Date.now();
-      const week = dayKey(weekStart(now));
-      if (state.over || state.week === week || now < (state.recapAt || 0)) return false;
-      if (stats.load().total === 0) return false;
-      const quietUntil = Math.max(state.quietUntil, now + DAY_MS);
-      this.save({ ...state, quietUntil, week });
-      return true;
-    },
-    close() {
-      const state = this.load();
-      state.closed += 1;
-      state.over = state.over || state.closed >= 3;
-      state.quietUntil = Date.now() + state.closed * 30 * DAY_MS;
-      this.save(state);
-    }
-  };
-
-  // src/overlay/state.js
-  var overlayListener = null;
-  var setOverlayListener = (listener) => overlayListener = listener;
-  var overlayState = {
-    open: false,
-    tab: "purge",
-    // "purge" | "ticks" | "playlists" | "copies" | "history" | "stats" | "settings"
-    purgeData: null,
-    // { track, scanResult, refreshedAt }
-    ticks: null,
-    // { track, back, openedAt }: the tracks whose playlists are ticked
-    kind: "copies",
-    // "copies" | "versions" | "unplayable" | "forgotten" | "compare"
-    copiesOf: null,
-    // the one playlist whose duplicates are shown
-    playlist: null,
-    // the one that is open in the Playlists tab
-    undo: null,
-    // the entry that History undoes as soon as it opens
-    power: false,
-    // the search bar in the middle of the window
-    news: null,
-    // { from }: what is new, over the panel
-    guide: null,
-    // "first" on the first start, "again" from the settings
-    support: null
-    // the support screen: "moment" when it opened by itself, "weekly" or "asked"
-  };
-  function updateOverlay(patch) {
-    overlayState = { ...overlayState, ...patch };
-    steps.look(overlayState);
-    if (overlayListener) overlayListener(overlayState);
-    updateNowPlayingButton();
-  }
-  function openStats() {
-    if (overlayState.tab === "stats") return;
-    updateOverlay({ tab: "stats", support: supportNote.takeWeekly() ? "weekly" : null });
-  }
-  function closeOverlay() {
-    if (overlayState.support === "moment") supportNote.close();
-    updateOverlay({ open: false, guide: null, news: null, support: null });
-  }
-  function setTriggerLoading(loading, text = "...") {
-    setNowPlayingText(loading ? text : null);
-  }
-
-  // src/overlay/open.js
-  var isBusyLookup = false;
-  async function describeTracks(uris, likedUris) {
-    const first = await getTrackMetadata(uris[0]);
-    if (uris.length === 1) return first;
-    const names = uris.map((uri) => playlistIndex.trackMeta.get(getIdFromUri(uri))?.name);
-    names[0] = first.name;
-    return {
-      ...first,
-      first: first.name,
-      name: `${first.name} +${uris.length - 1}`,
-      artists: names.filter(Boolean).slice(0, 20).join(", "),
-      uris,
-      likedUris
-    };
-  }
-  async function startScanAndOpenPurge(trackUris, { force = false, openIfEmpty = false } = {}) {
-    const uris = [...new Set([trackUris].flat())].filter(isTrackUri);
-    if (uris.length === 0) {
-      if (openIfEmpty) {
-        updateOverlay({ open: true, tab: "history" });
-      } else {
-        Spicetify.showNotification(t("invalidTrack"), true);
-      }
-      return;
-    }
-    if (isBusyLookup) {
-      Spicetify.showNotification(t("scanningAlready"));
-      return;
-    }
-    isBusyLookup = true;
-    let loaderShown = false;
-    const loaderTimer = setTimeout(() => {
-      if (isBusyLookup) {
-        loaderShown = true;
-        setTriggerLoading(true, "...");
-      }
-    }, 120);
-    try {
-      const [likedUris] = await Promise.all([
-        filterLiked(uris),
-        playlistIndex.sync({
-          force,
-          concurrency: SCAN_CONCURRENCY,
-          onProgress: (done, total) => {
-            if (total > 0) {
-              clearTimeout(loaderTimer);
-              loaderShown = true;
-              setTriggerLoading(true, `${done}/${total}`);
-            }
-          }
-        })
-      ]);
-      const track = await describeTracks(uris, likedUris);
-      clearTimeout(loaderTimer);
-      if (loaderShown) setTriggerLoading(false);
-      isBusyLookup = false;
-      const currentUri = Spicetify.Player.data?.item?.uri;
-      if (uris.includes(currentUri)) {
-        setCurrentLiked(currentUri, likedUris.includes(currentUri));
-        updateNowPlayingButton();
-      }
-      const playlists = playlistIndex.lookup(...uris);
-      await learnShared(playlists);
-      const scanResult = {
-        liked: likedUris.length > 0,
-        playlists,
-        unreadable: playlistIndex.failedPlaylists.size
-      };
-      const foundAnywhere = scanResult.liked || scanResult.playlists.length > 0;
-      if (!foundAnywhere && !scanResult.unreadable && !openIfEmpty) {
-        Spicetify.showNotification(t("notFound", { name: track.name }));
-        return;
-      }
-      updateOverlay({
-        open: true,
-        tab: "purge",
-        purgeData: { track, scanResult, refreshedAt: Date.now() }
-      });
-    } catch (err) {
-      clearTimeout(loaderTimer);
-      if (loaderShown) setTriggerLoading(false);
-      isBusyLookup = false;
-      console.error("[WhoAddedThis] Scan error:", err);
-      Spicetify.showNotification(t("scanError"), true);
-    }
-  }
-  async function openTicks(trackUris, { back = false } = {}) {
-    const uris = [...new Set([trackUris].flat())].filter(isTrackUri);
-    if (uris.length === 0) {
-      Spicetify.showNotification(t("invalidTrack"), true);
-      return;
-    }
-    if (isBusyLookup) {
-      Spicetify.showNotification(t("scanningAlready"));
-      return;
-    }
-    isBusyLookup = true;
-    try {
-      await playlistIndex.hydrate();
-      if (!playlistIndex.initialized) {
-        setTriggerLoading(true, "...");
-        await playlistIndex.sync({
-          onProgress: (done, total) => {
-            if (total > 0) setTriggerLoading(true, `${done}/${total}`);
-          }
-        });
-      }
-      const likedUris = await filterLiked(uris);
-      const track = { ...await describeTracks(uris, likedUris), likedUris };
-      updateOverlay({
-        open: true,
-        tab: "ticks",
-        ticks: { track, back, openedAt: Date.now() }
-      });
-    } catch (err) {
-      console.error("[WhoAddedThis] Scan error:", err);
-      Spicetify.showNotification(t("scanError"), true);
-    } finally {
-      isBusyLookup = false;
-      if (npLoadingText) setTriggerLoading(false);
-    }
-  }
-  function openPanelForCurrentTrack() {
-    const currentUri = Spicetify.Player.data?.item?.uri;
-    if (currentUri && isTrackUri(currentUri)) {
-      startScanAndOpenPurge(currentUri, { openIfEmpty: true });
-    } else {
-      updateOverlay({ open: true, tab: "history" });
-    }
-  }
-
-  // src/in-spotify/track-rows.js
-  var ROW_SELECTOR = '.main-trackList-trackListRow, [data-testid="tracklist-row"]';
-  var NOT_FOREIGN = ":not(.queueControl-wrapper *, .likeControl-wrapper *)";
-  var ROW_ADD_SELECTOR = `.main-trackList-rowAddToPlaylistButton${NOT_FOREIGN}`;
-  var ROW_ADD_FALLBACK = `[data-testid="add-button"]${NOT_FOREIGN}, button[aria-checked]${NOT_FOREIGN}`;
-  var rowLiked = /* @__PURE__ */ new Map();
-  var rowLikedAsked = /* @__PURE__ */ new Set();
-  var rowCountsQueued = false;
-  function getRowTrackUri(row, add) {
-    const key = Object.keys(add).find((name) => name.startsWith("__reactFiber$"));
-    let fiber = key && add[key];
-    for (let depth = 0; fiber && depth < 30; depth++) {
-      const uri = fiber.memoizedProps?.uri;
-      if (isTrackUri(uri)) return uri;
-      fiber = fiber.return;
-    }
-    const link = row.querySelector('a[href*="/track/"]');
-    const id = link?.getAttribute("href").match(/\/track\/([^/?#]+)/)?.[1];
-    return id ? `spotify:track:${id}` : null;
-  }
-  async function askRowLiked(uris) {
-    for (const uri of uris) rowLikedAsked.add(uri);
-    try {
-      const answers = await Spicetify.Platform.LibraryAPI.contains(...uris);
-      uris.forEach((uri, i) => rowLiked.set(uri, Boolean(answers[i])));
-      queueRowCounts();
-    } catch {
-    }
-  }
-  function createRowCount() {
-    const el = document.createElement("button");
-    el.type = "button";
-    el.className = "tp-row-count";
-    el.tabIndex = -1;
-    for (const type of ["mousedown", "pointerdown", "dblclick"]) {
-      el.addEventListener(type, (e) => e.stopPropagation());
-    }
-    el.addEventListener("click", (e) => {
-      e.stopPropagation();
-      startScanAndOpenPurge(el.dataset.uri, { openIfEmpty: true });
-    });
-    return el;
-  }
-  function updateRowCounts() {
-    rowCountsQueued = false;
-    const show = userPrefs.showRowCounts && playlistIndex.initialized;
-    document.documentElement.classList.toggle("tp-row-counts", Boolean(show));
-    const unknown = /* @__PURE__ */ new Set();
-    for (const row of document.querySelectorAll(ROW_SELECTOR)) {
-      let el = row.querySelector(".tp-row-count");
-      const add = row.querySelector(ROW_ADD_SELECTOR) || row.querySelector(ROW_ADD_FALLBACK);
-      const uri = show && add ? getRowTrackUri(row, add) : null;
-      let count = uri ? playlistIndex.getPlaylistCount(uri) : 0;
-      if (count > 0 && userPrefs.includeLikedInCount) {
-        if (!rowLikedAsked.has(uri)) unknown.add(uri);
-        if (rowLiked.get(uri)) count++;
-      }
-      if (count < 2) {
-        el?.remove();
-        continue;
-      }
-      const cell = add?.closest('.main-trackList-rowSectionEnd, [role="gridcell"]');
-      if (!cell) {
-        el?.remove();
-        continue;
-      }
-      let item = add;
-      while (item.parentElement !== cell) item = item.parentElement;
-      el ||= createRowCount();
-      const previous = item.previousElementSibling;
-      const crowded = Boolean(previous && (previous !== el || el.previousElementSibling));
-      el.classList.toggle("tp-row-count-between", crowded);
-      const before = crowded ? item.nextElementSibling : item;
-      const placed = el === before || el.nextElementSibling === before;
-      if (el.parentElement !== cell || !placed) cell.insertBefore(el, before);
-      if (el.dataset.uri !== uri || el.textContent !== String(count)) {
-        el.dataset.uri = uri;
-        el.textContent = String(count);
-        el.title = t("rowCountTooltip", { count });
-        el.setAttribute("aria-label", el.title);
-      }
-    }
-    if (unknown.size > 0) askRowLiked([...unknown]);
-  }
-  function queueRowCounts() {
-    if (rowCountsQueued) return;
-    rowCountsQueued = true;
-    requestAnimationFrame(updateRowCounts);
-  }
-
-  // src/in-spotify/now-playing.js
-  var npButtonEl = null;
-  var npLoadingText = null;
-  function setNowPlayingText(text) {
-    npLoadingText = text;
-    updateNowPlayingButton();
-  }
-  var currentLikedUri = null;
-  var currentLikedValue = false;
-  function setCurrentLiked(uri, liked) {
-    currentLikedUri = uri;
-    currentLikedValue = liked;
-  }
-  function markCurrentLiked(uris, liked) {
-    if (uris.includes(currentLikedUri)) currentLikedValue = liked;
-  }
-  async function refreshCurrentTrackLiked() {
-    const uri = Spicetify.Player.data?.item?.uri;
-    if (!isTrackUri(uri)) {
-      currentLikedUri = null;
-      currentLikedValue = false;
-      updateNowPlayingButton();
-      return;
-    }
-    if (currentLikedUri !== uri) currentLikedValue = false;
-    currentLikedUri = uri;
-    try {
-      const liked = await isTrackLiked(uri);
-      if (currentLikedUri === uri) {
-        currentLikedValue = Boolean(liked);
-        updateNowPlayingButton();
-      }
-    } catch {
-    }
-  }
-  function createNowPlayingButton() {
-    const btn = document.createElement("button");
-    btn.id = NP_BTN_ID;
-    btn.type = "button";
-    btn.className = "tp-np-btn";
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (overlayState.open) {
-        closeOverlay();
-        return;
-      }
-      openPanelForCurrentTrack();
-    });
-    return btn;
-  }
-  function findLeftNowPlayingContainer() {
-    const selectors = [
-      '[data-testid="now-playing-widget"]',
-      ".main-nowPlayingWidget-nowPlaying",
-      ".main-nowPlayingBar-left",
-      'footer[data-testid="now-playing-bar"] > div > div:first-child',
-      'aside[data-testid="now-playing-bar"] > div > div:first-child'
-    ];
-    for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (el) return el;
-    }
-    const playBtn = document.querySelector('[data-testid="control-button-playpause"]');
-    const footer = playBtn?.closest("footer");
-    if (footer) {
-      const left = footer.querySelector(":scope > div > div:first-child");
-      if (left) return left;
-    }
-    return null;
-  }
-  function findAddButtonInLeftBar(container) {
-    if (!container) return null;
-    const direct = container.querySelector('button[data-testid="add-button"]') || container.querySelector(".main-addButton-button") || container.querySelector('button[aria-checked="true"]') || container.querySelector('button[aria-checked="false"]');
-    if (direct) return direct;
-    const buttons = Array.from(container.querySelectorAll("button")).filter(
-      (b) => b.id !== NP_BTN_ID
-    );
-    for (const btn of buttons) {
-      const label = (btn.getAttribute("aria-label") || "").toLowerCase();
-      if (label.includes("liked") || label.includes("playlist") || label.includes("library") || label.includes("beğen") || label.includes("çalma") || label.includes("kitaplığ") || label.includes("save") || label.includes("kaydet")) {
-        return btn;
-      }
-    }
-    if (buttons.length > 0) {
-      return buttons[buttons.length - 1];
-    }
-    return null;
-  }
-  function mountNowPlayingButton() {
-    const container = findLeftNowPlayingContainer();
-    if (!container) return false;
-    if (!npButtonEl) {
-      npButtonEl = document.getElementById(NP_BTN_ID) || createNowPlayingButton();
-    }
-    const addBtn = findAddButtonInLeftBar(container);
-    if (addBtn && addBtn.parentNode) {
-      if (addBtn.nextElementSibling !== npButtonEl) {
-        addBtn.insertAdjacentElement("afterend", npButtonEl);
-      }
-    } else if (!container.contains(npButtonEl)) {
-      container.appendChild(npButtonEl);
-    }
-    updateNowPlayingButton();
-    return true;
-  }
-  function alignNowPlayingButton() {
-    const icon = findAddButtonInLeftBar(findLeftNowPlayingContainer())?.querySelector("svg");
-    if (!icon) return;
-    const from = icon.getBoundingClientRect();
-    const to = npButtonEl.getBoundingClientRect();
-    if (!from.width || !to.width) return;
-    const down = from.top + from.height / 2 - (to.top + to.height / 2);
-    const gap = document.dir === "rtl" ? from.left - to.right : to.left - from.right;
-    const nudge = (property, by) => {
-      if (Math.abs(by) < 0.5) return;
-      const now = parseFloat(getComputedStyle(npButtonEl)[property]) || 0;
-      npButtonEl.style[property] = `${Math.round((now + by) * 2) / 2}px`;
-    };
-    nudge("top", down);
-    nudge("marginInlineStart", NP_GAP - gap);
-  }
-  function setNpContent(mode, icon, text) {
-    if (npButtonEl.dataset.mode !== mode) {
-      npButtonEl.dataset.mode = mode;
-      npButtonEl.innerHTML = `${icon}<span class="tp-np-text"></span>`;
-    }
-    const label = npButtonEl.lastElementChild;
-    if (label.textContent !== text) label.textContent = text;
-  }
-  function setNpLabel(label) {
-    npButtonEl.title = label;
-    npButtonEl.setAttribute("aria-label", label);
-  }
-  function updateNowPlayingButton() {
-    queueRowCounts();
-    if (!npButtonEl || !npButtonEl.isConnected) return;
-    const currentUri = Spicetify.Player.data?.item?.uri;
-    const hasTrack = isTrackUri(currentUri);
-    if (hasTrack && currentLikedUri !== currentUri) refreshCurrentTrackLiked();
-    const playlistCount = hasTrack && playlistIndex.initialized ? playlistIndex.getPlaylistCount(currentUri) : null;
-    const likedBonus = hasTrack && userPrefs.includeLikedInCount && currentLikedUri === currentUri && currentLikedValue ? 1 : 0;
-    const count = playlistCount !== null ? playlistCount + likedBonus : likedBonus > 0 ? likedBonus : null;
-    npButtonEl.classList.toggle("tp-np-active", overlayState.open);
-    npButtonEl.classList.toggle("tp-np-has-count", Boolean(count && count > 0));
-    if (npLoadingText !== null) {
-      setNpContent("loading", ICONS.spinner, npLoadingText);
-      setNpLabel(
-        npLoadingText !== "..." ? t("scanningProgress", { progress: npLoadingText }) : t("scanning")
-      );
-    } else if (count !== null && count > 0) {
-      setNpContent("count", ICONS.purge, String(count));
-      setNpLabel(count === 1 ? t("playbarTooltipOne") : t("playbarTooltipCount", { count }));
-    } else {
-      setNpContent("idle", ICONS.purge, "");
-      setNpLabel(t("contextRemove"));
-    }
-    alignNowPlayingButton();
-  }
-
-  // src/changes/purge.js
-  async function purgeTrack(track, { liked, playlists, target = null, entry = createEntry(track) }, onStep = () => {
-  }) {
-    const uris = urisOf(track);
-    const failures = [];
-    let removed = 0;
-    if (target) {
-      try {
-        await addMoved(entry, target);
-      } catch (err) {
-        console.error(`[WhoAddedThis] Failed to add to ${target.name}:`, err);
-        return { entry: null, removed, failures: [target.name], target, moveFailed: true };
-      }
-    }
-    if (liked) {
-      onStep(LIKED_KEY, "working");
-      try {
-        for (const part of chunks(track.likedUris || uris, LIKED_CHUNK)) {
-          const old = { likedUris: entry.likedUris, first: !entry.removedFromLiked };
-          const isNew = !loadHistory().some((item) => item.id === entry.id);
-          entry.likedUris = [...entry.likedUris || [], ...part];
-          entry.removedFromLiked = true;
-          const undoNote = () => {
-            entry.likedUris = old.likedUris;
-            entry.removedFromLiked = !old.first;
-            if (isNew) deleteHistoryEntry(entry.id);
-            else updateHistoryEntry(entry.id, entry);
-          };
-          const saved = isNew ? addHistoryEntry(entry) : updateHistoryEntry(entry.id, entry);
-          try {
-            if (!saved) throw new Error("history could not be saved");
-            await removeFromLiked(part);
-          } catch (err) {
-            undoNote();
-            throw err;
-          }
-          if (old.first) removed++;
-          markCurrentLiked(part, false);
-        }
-        updateNowPlayingButton();
-        onStep(LIKED_KEY, "done");
-      } catch (err) {
-        console.error("[WhoAddedThis] Failed to remove from Liked Songs:", err);
-        failures.push(t("likedSongs"));
-        onStep(LIKED_KEY, "failed");
-      }
-    }
-    for (const pl of playlists) {
-      onStep(pl.uri, "working");
-      try {
-        const { occurrences, runs } = await getFreshOccurrences(pl, track);
-        if (occurrences.length > 0) {
-          const record = {
-            uri: pl.uri,
-            id: pl.id,
-            name: pl.name,
-            count: occurrences.length,
-            runs
-          };
-          await removeRecorded(
-            entry,
-            record,
-            () => removeFromPlaylist(pl, occurrences, uris)
-          );
-          removed++;
-        }
-        playlistIndex.onLocalRemove(pl.uri, uris.map(getIdFromUri));
-        onStep(pl.uri, "done");
-      } catch (err) {
-        console.error(`[WhoAddedThis] Failed to remove from ${pl.name}:`, err);
-        failures.push(pl.name);
-        onStep(pl.uri, "failed");
-      }
-    }
-    const any = entry.removedFromLiked || entry.removedFromPlaylists.length > 0 || entry.movedTo?.uris.length > 0 || entry.addedToLiked?.length > 0 || entry.addedTo?.some((record) => record.uris.length > 0);
-    if (!any) deleteHistoryEntry(entry.id);
-    if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
-    return { entry: any ? entry : null, removed, failures, target };
-  }
-  async function purgeGroups(groups, cleanup, pick, describe, onStep, target = null) {
-    const entry = { ...createEntry({ name: "", artists: "" }), cleanup };
-    const failures = [];
-    const gone = [];
-    if (target) {
-      groups = groups.filter(({ uri }) => uri !== target.uri && !isProtected(uri));
-      entry.track = describe(groups.flatMap(({ tracks }) => tracks));
-      try {
-        if (groups.length > 0) await addMoved(entry, target);
-      } catch (err) {
-        console.error(`[WhoAddedThis] Failed to add to ${target.name}:`, err);
-        return { entry: null, removed: 0, failures: [target.name], target, moveFailed: true };
-      }
-    }
-    for (const group of groups) {
-      if (isProtected(group.uri)) continue;
-      const { track } = entry;
-      try {
-        const items = await getPlaylistItems(group.uri);
-        const pl = playlistIndex.playlists.get(group.uri) || group;
-        playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
-        const extras = /* @__PURE__ */ new Map();
-        for (const { uri, uid } of pick(group, items)) {
-          if (!uid) throw new Error("entry without uid");
-          extras.set(uid, { uri, uid });
-        }
-        if (extras.size === 0) continue;
-        const isExtra = (item) => extras.has(item?.uid);
-        const record = {
-          uri: group.uri,
-          id: group.id,
-          name: group.name,
-          count: extras.size,
-          runs: describeRuns(items, isExtra)
-        };
-        const leaving = [...gone, ...extras.values()];
-        entry.track = describe(leaving);
-        await removeRecorded(entry, record, async () => {
-          for (const part of chunks([...extras.values()], 100)) {
-            await Spicetify.Platform.PlaylistAPI.remove(group.uri, part);
-          }
-        });
-        gone.push(...extras.values());
-        onStep(group.uri, true);
-        const rest = items.filter((item) => !isExtra(item));
-        playlistIndex.storePlaylistContents({ ...pl, totalLength: rest.length }, rest);
-        playlistIndex.markDirty(group.uri);
-        playlistIndex.scheduleSync();
-      } catch (err) {
-        console.error(`[WhoAddedThis] Failed to clean up ${group.name}:`, err);
-        failures.push(group.name);
-        onStep(group.uri, false);
-        const cutOff = entry.removedFromPlaylists.at(-1)?.uri === group.uri;
-        if (cutOff) {
-          playlistIndex.markDirty(group.uri);
-          playlistIndex.scheduleSync();
-        } else {
-          entry.track = track;
-          updateHistoryEntry(entry.id, entry);
-        }
-      }
-    }
-    const any = entry.removedFromPlaylists.length > 0 || entry.movedTo?.uris.length > 0;
-    if (!any && target) deleteHistoryEntry(entry.id);
-    if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
-    const result = { entry: any ? entry : null, removed: gone.length, failures };
-    return target ? { ...result, target } : result;
-  }
-  function purgePicked(groups, cleanup, target = null, onStep = () => {
-  }) {
-    return purgeGroups(
-      groups,
-      cleanup,
-      (group, items) => group.tracks.map((track) => {
-        const same = items.filter((item2) => item2?.uri === track.uri);
-        const item = same.find(({ uid }) => uid && uid === track.uid) || same.find((other) => other === items[track.index]) || (same.length === 1 ? same[0] : null);
-        if (!item) throw new Error("the playlist has changed");
-        return item;
-      }),
-      (gone) => {
-        const uris = [...new Set(gone.map(({ uri }) => uri))];
-        const names = uris.map((uri) => playlistIndex.trackMeta.get(getIdFromUri(uri)));
-        return {
-          name: t("tracksFound", { count: gone.length }),
-          artists: names.map((meta) => meta?.name).filter(Boolean).slice(0, 20).join(", "),
-          uris
-        };
-      },
-      onStep,
-      target
-    );
-  }
-
-  // src/cleanup/duplicates.js
-  function crowdOf(playlistUri) {
-    const pl = playlistIndex.playlists.get(playlistUri);
-    if (!pl) return null;
-    if (!pl.own) return "joined";
-    return isShared(playlistUri) ? "shared" : null;
-  }
-  var crowdPref = (crowd) => crowd === "joined" ? "cleanJoined" : "cleanShared";
-  var isHeld = (playlistUri) => {
-    const crowd = crowdOf(playlistUri);
-    return Boolean(crowd) && !userPrefs[crowdPref(crowd)];
-  };
-  function findDuplicates() {
-    return [...playlistIndex.playlists.values()].map((pl) => ({
-      uri: pl.uri,
-      id: pl.id,
-      name: pl.name,
-      imageUrl: pl.imageUrl,
-      locked: isProtected(pl.uri),
-      crowd: crowdOf(pl.uri),
-      held: isHeld(pl.uri),
-      tracks: digestOf(pl).copies
-    })).filter((group) => group.tracks.length > 0).sort((a, b) => a.name.localeCompare(b.name, activeLocaleTag || "en"));
-  }
-  function purgeDuplicates(groups, onStep = () => {
-  }) {
-    return purgeGroups(
-      groups,
-      { kind: "copies" },
-      (group) => {
-        const ticked = new Set(
-          group.tracks.flatMap(({ copies }) => copies.map(({ uri }) => uri))
-        );
-        return digestOf(playlistIndex.playlists.get(group.uri)).copies.filter(({ copies }) => copies.some(({ uri }) => ticked.has(uri))).flatMap(({ copies }) => copies.slice(1));
-      },
-      (gone) => ({ name: t("copiesCount", { count: gone.length }), artists: "" }),
-      onStep
-    );
-  }
-  function entriesOf(pl, wanted = () => true) {
-    const roots = /* @__PURE__ */ new Map();
-    for (const [id, occurrences] of pl.tracksById) {
-      const known = occurrences.find((occ) => roots.has(occ));
-      const root = known ? roots.get(known) : id;
-      for (const occ of occurrences) if (!roots.has(occ)) roots.set(occ, root);
-    }
-    return [...roots].filter(([occ]) => occ.uri.startsWith("spotify:track:") && wanted(occ)).sort(([a], [b]) => a.index - b.index).map(([occ, root]) => ({
-      name: t("unknownTrack"),
-      artists: "",
-      ...playlistIndex.trackMeta.get(getIdFromUri(occ.uri)),
-      ...occ,
-      root,
-      key: `${pl.uri}|${occ.uid || occ.index}`,
-      playlist: pl.uri
-    }));
-  }
-
-  // src/cleanup/kept.js
-  var kept = {
-    load() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(KEPT_STORAGE_KEY));
-        return new Set(Array.isArray(saved) ? saved : []);
-      } catch {
-        return /* @__PURE__ */ new Set();
-      }
-    },
-    key: (entry) => `${entry.playlist}|${entry.root}`,
-    set(entry, on) {
-      const all = this.load();
-      if (on) all.add(this.key(entry));
-      else all.delete(this.key(entry));
-      try {
-        localStorage.setItem(KEPT_STORAGE_KEY, JSON.stringify([...all]));
-      } catch {
-      }
-    }
-  };
-  function findKept() {
-    const keep = kept.load();
-    const lists = new Set([...keep].map((key) => key.split("|")[0]));
-    const found = /* @__PURE__ */ new Map();
-    for (const uri of lists) {
-      const pl = playlistIndex.playlists.get(uri);
-      for (const entry of pl ? entriesOf(pl) : []) {
-        const key = kept.key(entry);
-        if (keep.has(key) && !found.has(key)) found.set(key, entry);
-      }
-    }
-    return [...found.values()].sort(
-      (a, b) => a.name.localeCompare(b.name, activeLocaleTag || "en")
-    );
-  }
-
-  // src/cleanup/songs.js
-  var RELEASE_WORDS = /\b(re-?master(ed)?|(single|album|original|mono|stereo|lp|ep|explicit|clean|radio) (version|edit|mix)|deluxe|bonus track|anniversary|mono|stereo|explicit|feat\.?|ft\.?|featuring)(?!\w)/;
-  var OTHER_RECORDING = /\b(live|remix|acoustic|instrumental|karaoke|demo|cover|sped|slowed|orchestral|session|unplugged)\b/;
-  function songKey({ name, artists }) {
-    const plain = (text) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-    const drop = (whole, inner) => RELEASE_WORDS.test(inner) && !OTHER_RECORDING.test(inner) ? " " : whole;
-    const title = plain(name).replace(/[([]([^)\]]*)[)\]]/g, drop).replace(/\s[-–—]\s(.*)$/, drop).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const artist = plain(artists.split(", ")[0]).trim();
-    return title && artist ? `${artist}|${title}` : null;
-  }
-  var recordingKey = ({ name, artists, album, duration, explicit }) => duration && name && album ? [name, artists, album, Boolean(explicit)].join("|").toLowerCase() : null;
-  function markRecordings(entries) {
-    const links = /* @__PURE__ */ new Map();
-    const rootOf = (id) => {
-      while (links.has(id)) id = links.get(id);
-      return id;
-    };
-    const recordings = /* @__PURE__ */ new Map();
-    for (const entry of entries) {
-      const key = recordingKey(entry);
-      if (!key) continue;
-      if (!recordings.has(key)) recordings.set(key, []);
-      recordings.get(key).push(entry);
-    }
-    for (const same of recordings.values()) {
-      if (same.length < 2) continue;
-      let [first] = same.sort((a, b) => a.duration - b.duration);
-      for (const entry of same) {
-        if (entry.duration - first.duration > COPY_GAP_MS) first = entry;
-        const [a, b] = [rootOf(first.root), rootOf(entry.root)];
-        if (a !== b) links.set(b, a);
-      }
-    }
-    for (const entry of entries) entry.recording = rootOf(entry.root);
-  }
-
-  // src/cleanup/versions.js
-  function copiesIn(pl, entries) {
-    const recordings = /* @__PURE__ */ new Map();
-    for (const entry of entries) {
-      if (!recordings.has(entry.recording)) recordings.set(entry.recording, []);
-      recordings.get(entry.recording).push(entry);
-    }
-    return [...recordings.values()].filter((copies) => copies.length > 1).map((all) => {
-      const stays = all.find((entry) => !entry.unplayable) || all[0];
-      const copies = [stays, ...all.filter((entry) => entry !== stays)];
-      const id = getIdFromUri(stays.uri);
-      return {
-        ...stays,
-        id,
-        key: `${pl.uri}|${id}`,
-        copies,
-        indexes: copies.map((entry) => entry.index),
-        extra: copies.length - 1
-      };
-    }).sort((a, b) => a.index - b.index);
-  }
-  var cleanupGroup = (pl, tracks) => ({
-    uri: pl.uri,
-    id: pl.id,
-    name: pl.name,
-    imageUrl: pl.imageUrl,
-    tracks
-  });
-  var openPlaylists = () => [...playlistIndex.playlists.values()].filter((pl) => !isProtected(pl.uri)).sort((a, b) => a.name.localeCompare(b.name, activeLocaleTag || "en"));
-  function versionsIn(pl, entries) {
-    const songs = /* @__PURE__ */ new Map();
-    for (const entry of entries) {
-      const key = entry.duration ? songKey(entry) : null;
-      if (!key) continue;
-      if (!songs.has(key)) songs.set(key, []);
-      songs.get(key).push(entry);
-    }
-    const tracks = [];
-    for (const [key, same] of songs) {
-      if (same.length < 2) continue;
-      const byLength = same.sort((a, b) => a.duration - b.duration);
-      while (byLength.length > 0) {
-        const { duration } = byLength[0];
-        const end = byLength.findIndex((e) => e.duration - duration > VERSION_GAP_MS);
-        const set = byLength.splice(0, end === -1 ? byLength.length : end);
-        if (new Set(set.map((entry) => entry.recording)).size < 2) continue;
-        set.sort((a, b) => a.index - b.index);
-        const song = `${pl.uri}|${key}|${duration}`;
-        tracks.push(...set.map((entry) => ({ ...entry, song })));
-      }
-    }
-    return tracks;
-  }
-
-  // src/cleanup/digests.js
-  var digests = /* @__PURE__ */ new WeakMap();
-  var isByOther = ({ addedBy }) => Boolean(addedBy && indexStore.userUri && addedBy !== indexStore.userUri);
-  function digestOf(pl) {
-    if (!digests.has(pl)) {
-      const entries = entriesOf(pl);
-      markRecordings(entries);
-      digests.set(pl, {
-        copies: copiesIn(pl, entries),
-        unplayable: entries.filter((entry) => entry.unplayable),
-        dated: entries.filter((entry) => entry.addedAt).map((entry) => ({ addedAt: entry.addedAt, key: kept.key(entry) })),
-        versions: versionsIn(pl, entries),
-        others: entries.filter(isByOther)
-      });
-    }
-    return digests.get(pl);
-  }
-  var playlistsOf = (joined = false) => openPlaylists().filter((pl) => pl.own === !joined);
-  var digestGroups = (kind, joined) => playlistsOf(joined).map((pl) => cleanupGroup(pl, digestOf(pl)[kind])).filter((group) => group.tracks.length > 0);
-  var findVersions = (joined) => digestGroups("versions", joined);
-  var findUnplayable = (joined) => digestGroups("unplayable", joined);
-  var findOthers = (joined) => digestGroups("others", joined);
-  var isByMe = ({ addedBy }) => Boolean(addedBy) && addedBy === indexStore.userUri;
-  var findMine = (joined) => playlistsOf(joined).map((pl) => cleanupGroup(pl, entriesOf(pl, isByMe))).filter((group) => group.tracks.length > 0);
-
-  // src/cleanup/forgotten.js
-  function forgottenTest() {
-    const { forgottenYears, forgottenIn } = userPrefs;
-    if (forgottenIn !== null) {
-      const [from, to] = [0, 1].map((n) => new Date(forgottenIn + n, 0, 1).getTime());
-      return (time) => time >= from && time < to;
-    }
-    const limit = /* @__PURE__ */ new Date();
-    limit.setFullYear(limit.getFullYear() - forgottenYears);
-    return (time) => time < limit.getTime();
-  }
-  function yearsAdded(joined) {
-    const years = /* @__PURE__ */ new Set();
-    for (const pl of playlistsOf(joined)) {
-      for (const { addedAt } of digestOf(pl).dated) years.add(new Date(addedAt).getFullYear());
-    }
-    return [...years].sort((a, b) => b - a);
-  }
-  function findForgotten(joined) {
-    const matches = forgottenTest();
-    const keep = kept.load();
-    return playlistsOf(joined).map(
-      (pl) => cleanupGroup(
-        pl,
-        entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
-          (entry) => !keep.has(kept.key(entry))
-        )
-      )
-    ).filter((group) => group.tracks.length > 0);
-  }
-
-  // src/cleanup/counts.js
-  var countTracks = (groups) => groups.reduce((sum, { tracks }) => sum + tracks.length, 0);
-  var cleanupCounts = {
-    stamp: null,
-    value: null,
-    preparing: null,
-    isReady: () => openPlaylists().every((pl) => digests.has(pl)),
-    // Reads the playlists in small steps, so Spotify never stops for it.
-    prepare() {
-      this.preparing ??= (async () => {
-        let since = Date.now();
-        for (const pl of openPlaylists()) {
-          digestOf(pl);
-          if (Date.now() - since < 12) continue;
-          await new Promise((resolve) => setTimeout(resolve, 0));
-          since = Date.now();
-        }
-      })().finally(() => this.preparing = null);
-      return this.preparing;
-    },
-    read() {
-      const { protectedPlaylists, findVersions: on } = userPrefs;
-      const stamp = [
-        playlistIndex.revision,
-        Object.keys(protectedPlaylists).join(),
-        on,
-        userPrefs.forgottenYears,
-        userPrefs.forgottenIn,
-        userPrefs.cleanShared,
-        userPrefs.cleanJoined,
-        kept.load().size,
-        dayKey(Date.now())
-      ].join("|");
-      if (this.stamp !== stamp) {
-        this.stamp = stamp;
-        const matches = forgottenTest();
-        const keep = kept.load();
-        const songs = on ? findVersions().flatMap((group) => group.tracks) : [];
-        this.value = {
-          copies: findDuplicates().filter((group) => !group.locked && !group.held).flatMap((group) => group.tracks).reduce((sum, track) => sum + track.extra, 0),
-          versions: new Set(songs.map((track) => track.song)).size,
-          unplayable: countTracks(findUnplayable()),
-          others: countTracks(findOthers()),
-          forgotten: playlistsOf().reduce(
-            (sum, pl) => sum + digestOf(pl).dated.filter(
-              ({ addedAt, key }) => matches(addedAt) && !keep.has(key)
-            ).length,
-            0
-          )
-        };
-      }
-      return this.value;
-    }
-  };
-
-  // src/playlist-index/index.js
-  var playlistIndex = {
-    places: /* @__PURE__ */ new Map(),
-    // the order in Spotify: uri -> place
-    playlists: /* @__PURE__ */ new Map(),
-    trackToPlaylists: /* @__PURE__ */ new Map(),
-    trackMeta: /* @__PURE__ */ new Map(),
-    dirtyPlaylists: /* @__PURE__ */ new Set(),
-    failedPlaylists: /* @__PURE__ */ new Set(),
-    syncTimer: null,
-    activeSyncPromise: null,
-    progressListeners: /* @__PURE__ */ new Set(),
-    initialized: false,
-    revision: 0,
-    // goes up with every change
-    checkedAt: null,
-    // when the last sync ended
-    hydratePromise: null,
-    loadedIn: null,
-    // ms it took to load the saved index
-    lastRead: null,
-    // the last time playlists were read: { count, ms }
-    rechecking: false,
-    // Loads the index saved in an earlier session.
-    hydrate() {
-      const store = (records) => {
-        const checked = checkedUntil.read();
-        for (const { key, meta, ...entry } of records) {
-          if (this.playlists.has(entry.uri)) continue;
-          entry.fetchedAt = Math.max(entry.fetchedAt, checked);
-          this.playlists.set(entry.uri, entry);
-          for (const id of entry.tracksById.keys()) this.linkTrack(id, entry.uri);
-          for (const [id, details] of meta) this.trackMeta.set(id, details);
-        }
-      };
-      const started = Date.now();
-      this.hydratePromise ??= indexStore.load(store).then(() => {
-        this.loadedIn = Date.now() - started;
-        if (this.playlists.size > 0) {
-          this.initialized = true;
-          updateNowPlayingButton();
-        }
-      });
-      return this.hydratePromise;
-    },
-    linkTrack(trackId, playlistUri) {
-      this.revision++;
-      if (!this.trackToPlaylists.has(trackId)) this.trackToPlaylists.set(trackId, /* @__PURE__ */ new Set());
-      this.trackToPlaylists.get(trackId).add(playlistUri);
-    },
-    // Forgets everything, also on disk. The next scan starts from nothing.
-    async clear() {
-      clearTimeout(this.syncTimer);
-      while (this.activeSyncPromise) await this.activeSyncPromise.catch(() => {
-      });
-      await this.hydrate();
-      for (const list of [
-        this.playlists,
-        this.trackToPlaylists,
-        this.trackMeta,
-        this.dirtyPlaylists,
-        this.failedPlaylists
-      ])
-        list.clear();
-      this.initialized = false;
-      this.checkedAt = null;
-      await indexStore.clear();
-      updateNowPlayingButton();
-    },
-    // Spotify has no revision number here, only a track count. A swap made on
-    // another device keeps the count, so old entries are read again, one by
-    // one and without a loading state.
-    async recheckOld() {
-      if (this.rechecking) return;
-      this.rechecking = true;
-      try {
-        const old = Array.from(this.playlists.values()).filter((pl) => Date.now() - pl.fetchedAt > RECHECK_AGE_MS).sort((a, b) => a.fetchedAt - b.fetchedAt);
-        for (const pl of old) {
-          try {
-            const items = await getPlaylistItems(pl.uri);
-            if (this.playlists.get(pl.uri) !== pl || this.dirtyPlaylists.has(pl.uri))
-              continue;
-            if (pl.print && pl.print === fingerprint(items)) pl.fetchedAt = Date.now();
-            else this.storePlaylistContents(pl, items);
-          } catch {
-          }
-        }
-        if (old.length > 0) {
-          const times = Array.from(this.playlists.values(), (pl) => pl.fetchedAt);
-          checkedUntil.write(times.reduce((a, b) => Math.min(a, b), Date.now()));
-        }
-      } finally {
-        this.rechecking = false;
-        updateNowPlayingButton();
-      }
-    },
-    removePlaylistFromReverseIndex(playlistUri) {
-      this.revision++;
-      const existing = this.playlists.get(playlistUri);
-      if (!existing) return;
-      for (const trackId of existing.tracksById.keys()) {
-        const set = this.trackToPlaylists.get(trackId);
-        if (set) {
-          set.delete(playlistUri);
-          if (set.size === 0) this.trackToPlaylists.delete(trackId);
-        }
-      }
-      this.playlists.delete(playlistUri);
-    },
-    storePlaylistContents(plMeta, items) {
-      this.removePlaylistFromReverseIndex(plMeta.uri);
-      const tracksById = /* @__PURE__ */ new Map();
-      const savedMeta = /* @__PURE__ */ new Map();
-      let mixed = false;
-      for (const [index, item] of items.entries()) {
-        if (!item || !item.uri) continue;
-        const ids = /* @__PURE__ */ new Set();
-        const primaryId = getIdFromUri(item.uri);
-        if (primaryId) ids.add(primaryId);
-        if (item.linkedFrom?.uri) {
-          const linkedId = getIdFromUri(item.linkedFrom.uri);
-          if (linkedId) ids.add(linkedId);
-        }
-        const occ = { uri: item.uri, uid: item.uid || null, index };
-        const addedAt = item.addedAt ? new Date(item.addedAt).getTime() : 0;
-        if (addedAt > 0) occ.addedAt = addedAt;
-        const adder = item.addedBy?.uri;
-        if (adder) {
-          occ.addedBy = adder;
-          people.set(
-            adder,
-            item.addedBy.displayName,
-            item.addedBy.images?.[0]?.url
-          );
-          if (indexStore.userUri && adder !== indexStore.userUri) mixed = true;
-        }
-        if (item.isPlayable === false) occ.unplayable = true;
-        const meta = item.name ? {
-          name: item.name,
-          artists: (item.artists || []).map((a) => a.name).join(", ") || t("unknownArtist"),
-          album: item.album?.name || "",
-          imageUrl: normalizeImageUrl(item.album?.images?.[0]?.url || ""),
-          duration: item.duration?.milliseconds || 0,
-          explicit: item.isExplicit === true
-        } : null;
-        for (const id of ids) {
-          if (!tracksById.has(id)) tracksById.set(id, []);
-          tracksById.get(id).push(occ);
-          if (meta) {
-            this.trackMeta.set(id, meta);
-            savedMeta.set(id, meta);
-          }
-          this.linkTrack(id, plMeta.uri);
-        }
-      }
-      const entry = {
-        uri: plMeta.uri,
-        id: plMeta.id,
-        name: plMeta.name,
-        imageUrl: plMeta.imageUrl || "",
-        totalLength: typeof plMeta.totalLength === "number" ? plMeta.totalLength : items.length,
-        fetchedAt: Date.now(),
-        print: fingerprint(items),
-        open: Boolean(plMeta.open),
-        own: Boolean(plMeta.own),
-        mixed,
-        tracksById
-      };
-      this.playlists.set(plMeta.uri, entry);
-      indexStore.save(entry, savedMeta);
-      this.failedPlaylists.delete(plMeta.uri);
-    },
-    hasPendingChanges() {
-      return Array.from(this.dirtyPlaylists).some((uri) => this.playlists.has(uri));
-    },
-    // Spotify sends one event per edit; wait for the burst to end.
-    scheduleSync() {
-      clearTimeout(this.syncTimer);
-      this.syncTimer = setTimeout(() => {
-        this.sync({ concurrency: 2 }).catch(() => {
-        });
-      }, EVENT_SYNC_DELAY_MS);
-    },
-    markDirty(playlistUri) {
-      this.dirtyPlaylists.add(playlistUri);
-    },
-    onLocalRemove(playlistUri, trackIds) {
-      const pl = this.playlists.get(playlistUri);
-      if (!pl) return;
-      this.revision++;
-      digests.delete(pl);
-      indexStore.sizes.delete(pl);
-      pl.print = null;
-      const gone = this.findOccurrences(playlistUri, trackIds).length;
-      pl.totalLength = Math.max(0, pl.totalLength - gone);
-      for (const trackId of trackIds) {
-        pl.tracksById.delete(trackId);
-        const set = this.trackToPlaylists.get(trackId);
-        if (set) {
-          set.delete(playlistUri);
-          if (set.size === 0) this.trackToPlaylists.delete(trackId);
-        }
-      }
-      updateNowPlayingButton();
-      this.markDirty(playlistUri);
-      this.scheduleSync();
-    },
-    onLocalRestore(playlistUri) {
-      this.markDirty(playlistUri);
-      this.scheduleSync();
-    },
-    emitProgress(done, total) {
-      for (const fn of this.progressListeners) {
-        try {
-          fn(done, total);
-        } catch {
-        }
-      }
-    },
-    async sync({ force = false, concurrency = SCAN_CONCURRENCY, onProgress = null } = {}) {
-      if (onProgress) this.progressListeners.add(onProgress);
-      let waited = false;
-      while (this.activeSyncPromise) {
-        waited = true;
-        try {
-          await this.activeSyncPromise;
-        } catch {
-        }
-      }
-      if (waited && !force && this.initialized && !this.hasPendingChanges()) {
-        if (onProgress) this.progressListeners.delete(onProgress);
-        return;
-      }
-      const run = async () => {
-        await this.hydrate();
-        const currentPlaylists = await getAllEditablePlaylists();
-        this.places = new Map(currentPlaylists.map(({ uri }, i) => [uri, i]));
-        const currentUris = new Set(currentPlaylists.map((p) => p.uri));
-        for (const existingUri of Array.from(this.playlists.keys())) {
-          if (!currentUris.has(existingUri)) {
-            this.removePlaylistFromReverseIndex(existingUri);
-            indexStore.remove(existingUri);
-          }
-        }
-        for (const uri of this.failedPlaylists) {
-          if (!currentUris.has(uri)) this.failedPlaylists.delete(uri);
-        }
-        const toFetch = [];
-        for (const pl of currentPlaylists) {
-          const cached = this.playlists.get(pl.uri);
-          if (!cached) {
-            toFetch.push(pl);
-            continue;
-          }
-          cached.name = pl.name;
-          cached.open = pl.open;
-          if (cached.own !== pl.own) {
-            cached.own = pl.own;
-            this.revision++;
-          }
-          if (pl.imageUrl) cached.imageUrl = pl.imageUrl;
-          const lengthChanged = typeof pl.totalLength === "number" && cached.totalLength !== pl.totalLength;
-          const isDirty = this.dirtyPlaylists.has(pl.uri);
-          if (force || lengthChanged || isDirty) {
-            toFetch.push(pl);
-          }
-        }
-        if (toFetch.length === 0) {
-          this.initialized = true;
-          return;
-        }
-        let completed = 0;
-        const total = toFetch.length;
-        const started = Date.now();
-        this.emitProgress(0, total);
-        let idx = 0;
-        const worker = async () => {
-          while (idx < toFetch.length) {
-            const pl = toFetch[idx++];
-            this.dirtyPlaylists.delete(pl.uri);
-            try {
-              const items = await getPlaylistItems(pl.uri);
-              this.storePlaylistContents(pl, items);
-            } catch (err) {
-              problems.add("Failed to index a playlist", err, pl.name);
-              this.dirtyPlaylists.add(pl.uri);
-              this.failedPlaylists.add(pl.uri);
-            } finally {
-              completed++;
-              this.emitProgress(completed, total);
-            }
-          }
-        };
-        const workerCount = Math.min(concurrency, Math.max(1, toFetch.length));
-        await Promise.all(Array.from({ length: workerCount }, () => worker()));
-        this.lastRead = { count: total, ms: Date.now() - started };
-        this.initialized = true;
-      };
-      this.activeSyncPromise = run();
-      try {
-        await this.activeSyncPromise;
-        this.checkedAt = Date.now();
-      } finally {
-        this.activeSyncPromise = null;
-        if (onProgress) this.progressListeners.delete(onProgress);
-        updateNowPlayingButton();
-        cleanupCounts.prepare();
-      }
-    },
-    getPlaylistCount(trackUri) {
-      if (!trackUri) return 0;
-      const trackId = getIdFromUri(trackUri);
-      const uris = this.trackToPlaylists.get(trackId);
-      return uris ? uris.size : 0;
-    },
-    // The entries of one or more tracks in a playlist, in order and each only once.
-    findOccurrences(playlistUri, trackIds) {
-      const { tracksById } = this.playlists.get(playlistUri);
-      const found = /* @__PURE__ */ new Set();
-      for (const id of trackIds) for (const occ of tracksById.get(id) || []) found.add(occ);
-      return [...found].sort((a, b) => a.index - b.index);
-    },
-    lookup(...trackUris) {
-      const ids = trackUris.map(getIdFromUri);
-      const uris = new Set(ids.flatMap((id) => [...this.trackToPlaylists.get(id) || []]));
-      const matches = [];
-      for (const uri of uris) {
-        const pl = this.playlists.get(uri);
-        if (!pl) continue;
-        const occurrences = this.findOccurrences(uri, ids);
-        if (occurrences.length > 0) {
-          matches.push({
-            uri: pl.uri,
-            id: pl.id,
-            name: pl.name,
-            imageUrl: pl.imageUrl || "",
-            occurrences,
-            totalLength: pl.totalLength,
-            count: occurrences.length
-          });
-        }
-      }
-      matches.sort((a, b) => a.name.localeCompare(b.name, activeLocaleTag || "en"));
-      return matches;
-    }
-  };
-
   // src/spotify/tracks.js
   function isTrackUri(uri) {
     if (!uri || typeof uri !== "string") return false;
@@ -6818,48 +4709,6 @@
       return me?.uri || null;
     } catch {
       return null;
-    }
-  }
-  async function getTrackMetadata(trackUri) {
-    const trackId = getIdFromUri(trackUri);
-    const currentItem = Spicetify.Player.data?.item;
-    if (currentItem && currentItem.uri === trackUri) {
-      const meta = currentItem.metadata || {};
-      const artists = Array.isArray(currentItem.artists) ? currentItem.artists.map((a) => a.name).join(", ") : meta.artist_name || t("unknownArtist");
-      const imageUrl = currentItem.album?.images?.[0]?.url || meta.image_url || "";
-      return {
-        uri: trackUri,
-        id: trackId,
-        name: currentItem.name || meta.title || t("unknownTrack"),
-        artists,
-        album: currentItem.album?.name || meta.album_title || "",
-        imageUrl: normalizeImageUrl(imageUrl)
-      };
-    }
-    const indexed = playlistIndex.trackMeta.get(trackId);
-    if (indexed) return { uri: trackUri, id: trackId, ...indexed };
-    try {
-      const data = await Spicetify.CosmosAsync.get(
-        `https://api.spotify.com/v1/tracks/${trackId}`
-      );
-      return {
-        uri: trackUri,
-        id: trackId,
-        name: data?.name || t("unknownTrack"),
-        artists: (data?.artists || []).map((a) => a.name).join(", ") || t("unknownArtist"),
-        album: data?.album?.name || "",
-        imageUrl: data?.album?.images?.[1]?.url || data?.album?.images?.[0]?.url || ""
-      };
-    } catch (err) {
-      problems.add("Track metadata fetch failed", err);
-      return {
-        uri: trackUri,
-        id: trackId,
-        name: trackId || trackUri,
-        artists: t("unknownArtist"),
-        album: "",
-        imageUrl: ""
-      };
     }
   }
   function assertOk(res) {
@@ -7036,6 +4885,730 @@
     return saveHistory(all) ? room.length : null;
   }
 
+  // src/people.js
+  var people = {
+    known: null,
+    // uri: { name, image }
+    load() {
+      if (this.known) return this.known;
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(PEOPLE_STORAGE_KEY));
+      } catch {
+      }
+      const all = saved && typeof saved === "object" ? Object.entries(saved) : [];
+      this.known = new Map(all.filter(([, person]) => typeof person?.name === "string"));
+      return this.known;
+    },
+    get(uri) {
+      return this.load().get(uri) || { name: t("someone"), image: "" };
+    },
+    // Without a picture the one from before stays.
+    set(uri, name, image) {
+      if (!name) return;
+      const old = this.load().get(uri);
+      const url = normalizeImageUrl(image);
+      const next = { name, image: /^https:/.test(url) ? url : old?.image };
+      if (old && old.name === next.name && old.image === next.image) return;
+      this.known.set(uri, next);
+      try {
+        localStorage.setItem(
+          PEOPLE_STORAGE_KEY,
+          JSON.stringify(Object.fromEntries(this.known))
+        );
+      } catch {
+      }
+    },
+    learn(metadata) {
+      for (const member of metadata?.collaborators?.items || []) {
+        const user = member?.user;
+        if (user?.uri) {
+          this.set(user.uri, user.displayName || user.name, user.images?.[0]?.url);
+        }
+      }
+    }
+  };
+  var dayFormats = /* @__PURE__ */ new Map();
+  function formatDay(ts) {
+    const locale = activeLocaleTag || "en";
+    if (!dayFormats.has(locale)) {
+      dayFormats.set(
+        locale,
+        new Intl.DateTimeFormat(locale, {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        })
+      );
+    }
+    return dayFormats.get(locale).format(new Date(ts));
+  }
+  nameSources.add(
+    () => [...people.load()].flatMap(([uri, person]) => [person.name, uri.split(":").pop()])
+  );
+
+  // src/signals.js
+  function signal() {
+    const listeners = /* @__PURE__ */ new Set();
+    const send = (...args) => {
+      for (const listener of listeners) listener(...args);
+    };
+    send.on = (listener) => listeners.add(listener);
+    return send;
+  }
+  var badgeChanged = signal();
+  var indexSynced = signal();
+  var playlistEdited = signal();
+
+  // src/playlist-index/store.js
+  var INDEX_PART = 25;
+  var pause = () => new Promise((resolve) => setTimeout(resolve, 0));
+  function fingerprint(items) {
+    let a = 3735928559;
+    let b = 1103547991;
+    for (const item of items) {
+      const text = [
+        item?.uri,
+        item?.uid,
+        item?.linkedFrom?.uri,
+        item?.addedAt,
+        item?.addedBy?.uri,
+        item?.isPlayable,
+        item?.name,
+        (item?.artists || []).map(({ name }) => name),
+        item?.album?.name,
+        item?.album?.images?.[0]?.url,
+        item?.duration?.milliseconds,
+        item?.isExplicit
+      ].join("\n");
+      for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        a = Math.imul(a ^ code, 2654435761);
+        b = Math.imul(b ^ code, 1597334677);
+      }
+      a = Math.imul(a ^ a >>> 16, 2246822507);
+      b = Math.imul(b ^ b >>> 13, 3266489909);
+    }
+    return `${items.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
+  }
+  var checkedUntil = {
+    all() {
+      try {
+        return JSON.parse(localStorage.getItem(CHECKED_STORAGE_KEY)) || {};
+      } catch {
+        return {};
+      }
+    },
+    read: () => Number(checkedUntil.all()[indexStore.userUri]) || 0,
+    write(time) {
+      try {
+        const all = { ...this.all(), [indexStore.userUri]: time };
+        localStorage.setItem(CHECKED_STORAGE_KEY, JSON.stringify(all));
+      } catch {
+      }
+    }
+  };
+  var indexStore = {
+    dbPromise: null,
+    userUri: null,
+    open() {
+      this.dbPromise ??= new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(null), 3e3);
+        const finish = (db) => {
+          clearTimeout(timer);
+          resolve(db);
+        };
+        try {
+          const request = indexedDB.open(INDEX_DB_NAME, 4);
+          request.onupgradeneeded = () => {
+            if (request.result.objectStoreNames.contains("playlists")) {
+              request.result.deleteObjectStore("playlists");
+            }
+            request.result.createObjectStore("playlists", { keyPath: "key" });
+          };
+          request.onsuccess = () => finish(request.result);
+          request.onerror = () => finish(null);
+        } catch {
+          finish(null);
+        }
+      });
+      return this.dbPromise;
+    },
+    // Accounts on the same computer are kept apart.
+    key(playlistUri) {
+      return `${this.userUri}|${playlistUri}`;
+    },
+    // Hands over the saved playlists in parts, so a very large index never holds up
+    // Spotify.
+    async load(onPart) {
+      this.userUri = await getCurrentUserUri();
+      const db = this.userUri && await this.open();
+      if (!db) return;
+      const end = this.key("￿");
+      let after = this.key("");
+      while (true) {
+        const records = await new Promise((resolve) => {
+          try {
+            const request = db.transaction("playlists").objectStore("playlists").getAll(IDBKeyRange.bound(after, end, true), INDEX_PART);
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => resolve([]);
+          } catch {
+            resolve([]);
+          }
+        });
+        onPart(records);
+        if (records.length < INDEX_PART) return;
+        after = records.at(-1).key;
+        await pause();
+      }
+    },
+    async write(change) {
+      const db = this.userUri && await this.open();
+      if (!db) return;
+      try {
+        change(db.transaction("playlists", "readwrite").objectStore("playlists"));
+      } catch (err) {
+        problems.add("Could not save the index", err);
+      }
+    },
+    save(entry, meta) {
+      return this.write((store) => store.put({ ...entry, meta, key: this.key(entry.uri) }));
+    },
+    remove(playlistUri) {
+      return this.write((store) => store.delete(this.key(playlistUri)));
+    },
+    clear() {
+      return this.write(
+        (store) => store.delete(IDBKeyRange.bound(this.key(""), this.key("￿")))
+      );
+    },
+    // About what it takes up on disk, in bytes. Each playlist is only measured again
+    // after a change.
+    sizes: /* @__PURE__ */ new WeakMap(),
+    async size({ playlists, trackMeta }) {
+      const plain = (_, value) => value instanceof Map ? [...value] : value;
+      let sum = 0;
+      let since = Date.now();
+      for (const pl of [...playlists.values()]) {
+        if (!this.sizes.has(pl)) {
+          const meta = [...pl.tracksById.keys()].map((id) => [
+            id,
+            trackMeta.get(id)
+          ]);
+          this.sizes.set(pl, new Blob([JSON.stringify([pl, meta], plain)]).size);
+          if (Date.now() - since > 12) {
+            await pause();
+            since = Date.now();
+          }
+        }
+        sum += this.sizes.get(pl);
+      }
+      return sum;
+    }
+  };
+  nameSources.add(() => [indexStore.userUri?.split(":").pop()]);
+  playlistEdited.on((pl) => indexStore.sizes.delete(pl));
+
+  // src/spotify/liked.js
+  var LIKED_CHUNK = 50;
+  function chunks(list, size) {
+    return Array.from(
+      { length: Math.ceil(list.length / size) },
+      (_, i) => list.slice(i * size, (i + 1) * size)
+    );
+  }
+  var joinIds = (uris) => encodeURIComponent(uris.map(getIdFromUri).join(","));
+  async function filterLiked(uris) {
+    if (uris.length === 1) return await isTrackLiked(uris[0]) ? uris : [];
+    const liked = [];
+    for (const part of chunks(uris, LIKED_CHUNK)) {
+      let answers = null;
+      try {
+        answers = await Spicetify.Platform.LibraryAPI.contains(...part);
+      } catch {
+      }
+      if (!Array.isArray(answers)) {
+        answers = await Spicetify.CosmosAsync.get(
+          `https://api.spotify.com/v1/me/tracks/contains?ids=${joinIds(part)}`
+        ).catch(() => []);
+      }
+      liked.push(...part.filter((_, i) => Array.isArray(answers) && answers[i]));
+    }
+    return liked;
+  }
+  async function removeFromLiked(uris) {
+    try {
+      await Spicetify.Platform.LibraryAPI.remove({ uris });
+      return;
+    } catch (err) {
+      problems.add("LibraryAPI.remove fallback", err);
+    }
+    assertOk(
+      await Spicetify.CosmosAsync.del(
+        `https://api.spotify.com/v1/me/tracks?ids=${joinIds(uris)}`
+      )
+    );
+  }
+  async function addToLiked(uris) {
+    try {
+      await Spicetify.Platform.LibraryAPI.add({ uris });
+      return;
+    } catch (err) {
+      problems.add("LibraryAPI.add fallback", err);
+    }
+    assertOk(
+      await Spicetify.CosmosAsync.put(
+        `https://api.spotify.com/v1/me/tracks?ids=${joinIds(uris)}`
+      )
+    );
+  }
+
+  // src/spotify/playlists.js
+  function collectEditablePlaylists(items, userUri, seen, out) {
+    if (!Array.isArray(items)) return;
+    for (const item of items) {
+      if (!item) continue;
+      if (item.type === "folder" && Array.isArray(item.items)) {
+        collectEditablePlaylists(item.items, userUri, seen, out);
+      } else if (item.type === "playlist" && item.uri && !seen.has(item.uri)) {
+        const isEditable = item.isOwnedBySelf === true || item.canAdd === true || item.collaborative === true || userUri && item.owner?.uri === userUri;
+        if (isEditable) {
+          const isOwn = item.isOwnedBySelf === true || userUri && item.owner?.uri === userUri;
+          seen.add(item.uri);
+          const rawImg = item.images?.[0]?.url || item.image?.url || "";
+          out.push({
+            uri: item.uri,
+            id: getIdFromUri(item.uri),
+            name: item.name || t("untitledPlaylist"),
+            imageUrl: normalizeImageUrl(rawImg),
+            totalLength: typeof item.totalLength === "number" ? item.totalLength : null,
+            // Editable without being yours, or open to everyone with the link.
+            open: item.collaborative === true || !isOwn,
+            own: Boolean(isOwn)
+          });
+        }
+      }
+    }
+  }
+  async function getAllEditablePlaylists() {
+    const userUri = await getCurrentUserUri();
+    const root = await Spicetify.Platform.RootlistAPI.getContents();
+    const playlists = [];
+    const seen = /* @__PURE__ */ new Set();
+    collectEditablePlaylists(root?.items || [], userUri, seen, playlists);
+    return playlists;
+  }
+  async function getPlaylistItems(playlistUri) {
+    const allItems = [];
+    const limit = 1e3;
+    let offset = 0;
+    while (true) {
+      const page = await Spicetify.Platform.PlaylistAPI.getContents(playlistUri, {
+        offset,
+        limit
+      });
+      const items = page?.items || [];
+      allItems.push(...items);
+      const total = page?.totalLength ?? items.length;
+      offset += items.length;
+      if (items.length === 0 || offset >= total || items.length < limit) {
+        break;
+      }
+    }
+    return allItems;
+  }
+  async function removeFromPlaylist(playlist, occurrences, trackUris) {
+    try {
+      const payload = occurrences.map(
+        (occ) => (
+          // Spotify reads uid.length, so it has to be a string.
+          { uri: occ.uri, uid: occ.uid || "" }
+        )
+      );
+      await Spicetify.Platform.PlaylistAPI.remove(playlist.uri, payload);
+      return;
+    } catch (err) {
+      problems.add("PlaylistAPI.remove fallback", err, playlist.name);
+    }
+    const uniqueUris = Array.from(new Set(occurrences.map((o) => o.uri).concat(trackUris)));
+    for (const part of chunks(uniqueUris, 100)) {
+      assertOk(
+        await Spicetify.CosmosAsync.del(
+          `https://api.spotify.com/v1/playlists/${playlist.id}/tracks`,
+          { tracks: part.map((uri) => ({ uri })) }
+        )
+      );
+    }
+  }
+  async function addToPlaylist(playlist, trackUris, items, index, hasLanded) {
+    let position = { after: "end" };
+    if (index === 0) position = { before: "start" };
+    else if (index !== null && items[index - 1]?.uid) {
+      position = { after: { uri: items[index - 1].uri, uid: items[index - 1].uid } };
+    }
+    try {
+      await Spicetify.Platform.PlaylistAPI.add(playlist.uri, trackUris, position);
+      return;
+    } catch (err) {
+      problems.add("PlaylistAPI.add fallback", err, playlist.name);
+      if (await hasLanded()) return;
+    }
+    assertOk(
+      await Spicetify.CosmosAsync.post(
+        `https://api.spotify.com/v1/playlists/${playlist.id}/tracks`,
+        index === null ? { uris: trackUris } : { uris: trackUris, position: index }
+      )
+    );
+  }
+  var urisOf = (track) => track.uris || [track.uri];
+
+  // src/playlist-index/index.js
+  var playlistIndex = {
+    places: /* @__PURE__ */ new Map(),
+    // the order in Spotify: uri -> place
+    playlists: /* @__PURE__ */ new Map(),
+    trackToPlaylists: /* @__PURE__ */ new Map(),
+    trackMeta: /* @__PURE__ */ new Map(),
+    dirtyPlaylists: /* @__PURE__ */ new Set(),
+    failedPlaylists: /* @__PURE__ */ new Set(),
+    syncTimer: null,
+    activeSyncPromise: null,
+    progressListeners: /* @__PURE__ */ new Set(),
+    initialized: false,
+    revision: 0,
+    // goes up with every change
+    checkedAt: null,
+    // when the last sync ended
+    hydratePromise: null,
+    loadedIn: null,
+    // ms it took to load the saved index
+    lastRead: null,
+    // the last time playlists were read: { count, ms }
+    rechecking: false,
+    // Loads the index saved in an earlier session.
+    hydrate() {
+      const store = (records) => {
+        const checked = checkedUntil.read();
+        for (const { key, meta, ...entry } of records) {
+          if (this.playlists.has(entry.uri)) continue;
+          entry.fetchedAt = Math.max(entry.fetchedAt, checked);
+          this.playlists.set(entry.uri, entry);
+          for (const id of entry.tracksById.keys()) this.linkTrack(id, entry.uri);
+          for (const [id, details] of meta) this.trackMeta.set(id, details);
+        }
+      };
+      const started = Date.now();
+      this.hydratePromise ??= indexStore.load(store).then(() => {
+        this.loadedIn = Date.now() - started;
+        if (this.playlists.size > 0) {
+          this.initialized = true;
+          badgeChanged();
+        }
+      });
+      return this.hydratePromise;
+    },
+    linkTrack(trackId, playlistUri) {
+      this.revision++;
+      if (!this.trackToPlaylists.has(trackId)) this.trackToPlaylists.set(trackId, /* @__PURE__ */ new Set());
+      this.trackToPlaylists.get(trackId).add(playlistUri);
+    },
+    // Forgets everything, also on disk. The next scan starts from nothing.
+    async clear() {
+      clearTimeout(this.syncTimer);
+      while (this.activeSyncPromise) await this.activeSyncPromise.catch(() => {
+      });
+      await this.hydrate();
+      for (const list of [
+        this.playlists,
+        this.trackToPlaylists,
+        this.trackMeta,
+        this.dirtyPlaylists,
+        this.failedPlaylists
+      ])
+        list.clear();
+      this.initialized = false;
+      this.checkedAt = null;
+      await indexStore.clear();
+      badgeChanged();
+    },
+    // Spotify has no revision number here, only a track count. A swap made on
+    // another device keeps the count, so old entries are read again, one by
+    // one and without a loading state.
+    async recheckOld() {
+      if (this.rechecking) return;
+      this.rechecking = true;
+      try {
+        const old = Array.from(this.playlists.values()).filter((pl) => Date.now() - pl.fetchedAt > RECHECK_AGE_MS).sort((a, b) => a.fetchedAt - b.fetchedAt);
+        for (const pl of old) {
+          try {
+            const items = await getPlaylistItems(pl.uri);
+            if (this.playlists.get(pl.uri) !== pl || this.dirtyPlaylists.has(pl.uri))
+              continue;
+            if (pl.print && pl.print === fingerprint(items)) pl.fetchedAt = Date.now();
+            else this.storePlaylistContents(pl, items);
+          } catch {
+          }
+        }
+        if (old.length > 0) {
+          const times = Array.from(this.playlists.values(), (pl) => pl.fetchedAt);
+          checkedUntil.write(times.reduce((a, b) => Math.min(a, b), Date.now()));
+        }
+      } finally {
+        this.rechecking = false;
+        badgeChanged();
+      }
+    },
+    removePlaylistFromReverseIndex(playlistUri) {
+      this.revision++;
+      const existing = this.playlists.get(playlistUri);
+      if (!existing) return;
+      for (const trackId of existing.tracksById.keys()) {
+        const set = this.trackToPlaylists.get(trackId);
+        if (set) {
+          set.delete(playlistUri);
+          if (set.size === 0) this.trackToPlaylists.delete(trackId);
+        }
+      }
+      this.playlists.delete(playlistUri);
+    },
+    storePlaylistContents(plMeta, items) {
+      this.removePlaylistFromReverseIndex(plMeta.uri);
+      const tracksById = /* @__PURE__ */ new Map();
+      const savedMeta = /* @__PURE__ */ new Map();
+      let mixed = false;
+      for (const [index, item] of items.entries()) {
+        if (!item || !item.uri) continue;
+        const ids = /* @__PURE__ */ new Set();
+        const primaryId = getIdFromUri(item.uri);
+        if (primaryId) ids.add(primaryId);
+        if (item.linkedFrom?.uri) {
+          const linkedId = getIdFromUri(item.linkedFrom.uri);
+          if (linkedId) ids.add(linkedId);
+        }
+        const occ = { uri: item.uri, uid: item.uid || null, index };
+        const addedAt = item.addedAt ? new Date(item.addedAt).getTime() : 0;
+        if (addedAt > 0) occ.addedAt = addedAt;
+        const adder = item.addedBy?.uri;
+        if (adder) {
+          occ.addedBy = adder;
+          people.set(
+            adder,
+            item.addedBy.displayName,
+            item.addedBy.images?.[0]?.url
+          );
+          if (indexStore.userUri && adder !== indexStore.userUri) mixed = true;
+        }
+        if (item.isPlayable === false) occ.unplayable = true;
+        const meta = item.name ? {
+          name: item.name,
+          artists: (item.artists || []).map((a) => a.name).join(", ") || t("unknownArtist"),
+          album: item.album?.name || "",
+          imageUrl: normalizeImageUrl(item.album?.images?.[0]?.url || ""),
+          duration: item.duration?.milliseconds || 0,
+          explicit: item.isExplicit === true
+        } : null;
+        for (const id of ids) {
+          if (!tracksById.has(id)) tracksById.set(id, []);
+          tracksById.get(id).push(occ);
+          if (meta) {
+            this.trackMeta.set(id, meta);
+            savedMeta.set(id, meta);
+          }
+          this.linkTrack(id, plMeta.uri);
+        }
+      }
+      const entry = {
+        uri: plMeta.uri,
+        id: plMeta.id,
+        name: plMeta.name,
+        imageUrl: plMeta.imageUrl || "",
+        totalLength: typeof plMeta.totalLength === "number" ? plMeta.totalLength : items.length,
+        fetchedAt: Date.now(),
+        print: fingerprint(items),
+        open: Boolean(plMeta.open),
+        own: Boolean(plMeta.own),
+        mixed,
+        tracksById
+      };
+      this.playlists.set(plMeta.uri, entry);
+      indexStore.save(entry, savedMeta);
+      this.failedPlaylists.delete(plMeta.uri);
+    },
+    hasPendingChanges() {
+      return Array.from(this.dirtyPlaylists).some((uri) => this.playlists.has(uri));
+    },
+    // Spotify sends one event per edit; wait for the burst to end.
+    scheduleSync() {
+      clearTimeout(this.syncTimer);
+      this.syncTimer = setTimeout(() => {
+        this.sync({ concurrency: 2 }).catch(() => {
+        });
+      }, EVENT_SYNC_DELAY_MS);
+    },
+    markDirty(playlistUri) {
+      this.dirtyPlaylists.add(playlistUri);
+    },
+    onLocalRemove(playlistUri, trackIds) {
+      const pl = this.playlists.get(playlistUri);
+      if (!pl) return;
+      this.revision++;
+      playlistEdited(pl);
+      pl.print = null;
+      const gone = this.findOccurrences(playlistUri, trackIds).length;
+      pl.totalLength = Math.max(0, pl.totalLength - gone);
+      for (const trackId of trackIds) {
+        pl.tracksById.delete(trackId);
+        const set = this.trackToPlaylists.get(trackId);
+        if (set) {
+          set.delete(playlistUri);
+          if (set.size === 0) this.trackToPlaylists.delete(trackId);
+        }
+      }
+      badgeChanged();
+      this.markDirty(playlistUri);
+      this.scheduleSync();
+    },
+    onLocalRestore(playlistUri) {
+      this.markDirty(playlistUri);
+      this.scheduleSync();
+    },
+    emitProgress(done, total) {
+      for (const fn of this.progressListeners) {
+        try {
+          fn(done, total);
+        } catch {
+        }
+      }
+    },
+    async sync({ force = false, concurrency = SCAN_CONCURRENCY, onProgress = null } = {}) {
+      if (onProgress) this.progressListeners.add(onProgress);
+      let waited = false;
+      while (this.activeSyncPromise) {
+        waited = true;
+        try {
+          await this.activeSyncPromise;
+        } catch {
+        }
+      }
+      if (waited && !force && this.initialized && !this.hasPendingChanges()) {
+        if (onProgress) this.progressListeners.delete(onProgress);
+        return;
+      }
+      const run = async () => {
+        await this.hydrate();
+        const currentPlaylists = await getAllEditablePlaylists();
+        this.places = new Map(currentPlaylists.map(({ uri }, i) => [uri, i]));
+        const currentUris = new Set(currentPlaylists.map((p) => p.uri));
+        for (const existingUri of Array.from(this.playlists.keys())) {
+          if (!currentUris.has(existingUri)) {
+            this.removePlaylistFromReverseIndex(existingUri);
+            indexStore.remove(existingUri);
+          }
+        }
+        for (const uri of this.failedPlaylists) {
+          if (!currentUris.has(uri)) this.failedPlaylists.delete(uri);
+        }
+        const toFetch = [];
+        for (const pl of currentPlaylists) {
+          const cached = this.playlists.get(pl.uri);
+          if (!cached) {
+            toFetch.push(pl);
+            continue;
+          }
+          cached.name = pl.name;
+          cached.open = pl.open;
+          if (cached.own !== pl.own) {
+            cached.own = pl.own;
+            this.revision++;
+          }
+          if (pl.imageUrl) cached.imageUrl = pl.imageUrl;
+          const lengthChanged = typeof pl.totalLength === "number" && cached.totalLength !== pl.totalLength;
+          const isDirty = this.dirtyPlaylists.has(pl.uri);
+          if (force || lengthChanged || isDirty) {
+            toFetch.push(pl);
+          }
+        }
+        if (toFetch.length === 0) {
+          this.initialized = true;
+          return;
+        }
+        let completed = 0;
+        const total = toFetch.length;
+        const started = Date.now();
+        this.emitProgress(0, total);
+        let idx = 0;
+        const worker = async () => {
+          while (idx < toFetch.length) {
+            const pl = toFetch[idx++];
+            this.dirtyPlaylists.delete(pl.uri);
+            try {
+              const items = await getPlaylistItems(pl.uri);
+              this.storePlaylistContents(pl, items);
+            } catch (err) {
+              problems.add("Failed to index a playlist", err, pl.name);
+              this.dirtyPlaylists.add(pl.uri);
+              this.failedPlaylists.add(pl.uri);
+            } finally {
+              completed++;
+              this.emitProgress(completed, total);
+            }
+          }
+        };
+        const workerCount = Math.min(concurrency, Math.max(1, toFetch.length));
+        await Promise.all(Array.from({ length: workerCount }, () => worker()));
+        this.lastRead = { count: total, ms: Date.now() - started };
+        this.initialized = true;
+      };
+      this.activeSyncPromise = run();
+      try {
+        await this.activeSyncPromise;
+        this.checkedAt = Date.now();
+      } finally {
+        this.activeSyncPromise = null;
+        if (onProgress) this.progressListeners.delete(onProgress);
+        badgeChanged();
+        indexSynced();
+      }
+    },
+    getPlaylistCount(trackUri) {
+      if (!trackUri) return 0;
+      const trackId = getIdFromUri(trackUri);
+      const uris = this.trackToPlaylists.get(trackId);
+      return uris ? uris.size : 0;
+    },
+    // The entries of one or more tracks in a playlist, in order and each only once.
+    findOccurrences(playlistUri, trackIds) {
+      const { tracksById } = this.playlists.get(playlistUri);
+      const found = /* @__PURE__ */ new Set();
+      for (const id of trackIds) for (const occ of tracksById.get(id) || []) found.add(occ);
+      return [...found].sort((a, b) => a.index - b.index);
+    },
+    lookup(...trackUris) {
+      const ids = trackUris.map(getIdFromUri);
+      const uris = new Set(ids.flatMap((id) => [...this.trackToPlaylists.get(id) || []]));
+      const matches = [];
+      for (const uri of uris) {
+        const pl = this.playlists.get(uri);
+        if (!pl) continue;
+        const occurrences = this.findOccurrences(uri, ids);
+        if (occurrences.length > 0) {
+          matches.push({
+            uri: pl.uri,
+            id: pl.id,
+            name: pl.name,
+            imageUrl: pl.imageUrl || "",
+            occurrences,
+            totalLength: pl.totalLength,
+            count: occurrences.length
+          });
+        }
+      }
+      matches.sort((a, b) => a.name.localeCompare(b.name, activeLocaleTag || "en"));
+      return matches;
+    }
+  };
+  nameSources.add(() => Array.from(playlistIndex.playlists.values(), (pl) => pl.name));
+
   // src/changes/record.js
   function createEntry(track) {
     return {
@@ -7160,6 +5733,265 @@
     playlistIndex.onLocalRestore(uri);
   }
 
+  // src/changes/runs.js
+  function describeRuns(items, matches) {
+    const runs = [];
+    let run = null;
+    items.forEach((item, index) => {
+      if (matches(item)) {
+        if (!run) {
+          run = {
+            index,
+            afterUid: items[index - 1]?.uid || null,
+            beforeUid: null,
+            uris: [],
+            uids: []
+          };
+          runs.push(run);
+        }
+        run.uris.push(item.uri);
+        run.uids.push(item.uid || null);
+      } else if (run) {
+        run.beforeUid = item?.uid || null;
+        run = null;
+      }
+    });
+    return runs;
+  }
+  function findRunIndex(items, run) {
+    const after = run.afterUid ? items.findIndex((item) => item.uid === run.afterUid) : -1;
+    if (after !== -1) return after + 1;
+    const before = run.beforeUid ? items.findIndex((item) => item.uid === run.beforeUid) : -1;
+    if (before !== -1) return before;
+    return Math.min(run.index, items.length);
+  }
+  async function getFreshOccurrences(pl, track) {
+    const ids = new Set(urisOf(track).map(getIdFromUri));
+    try {
+      const items = await getPlaylistItems(pl.uri);
+      playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
+      return {
+        occurrences: playlistIndex.findOccurrences(pl.uri, ids),
+        runs: describeRuns(
+          items,
+          (item) => ids.has(getIdFromUri(item?.uri)) || ids.has(getIdFromUri(item?.linkedFrom?.uri))
+        )
+      };
+    } catch (err) {
+      problems.add("Using indexed entries", err, pl.name);
+      return {
+        occurrences: pl.occurrences,
+        runs: [{ uris: pl.occurrences.map((occ) => occ.uri) }]
+      };
+    }
+  }
+  var countOf = (items, uris) => {
+    const wanted = new Set(uris);
+    return items.filter((item) => wanted.has(item?.uri)).length;
+  };
+  async function restoreToPlaylist(pl, runs, save) {
+    let items = null;
+    const read = async () => {
+      items = await getPlaylistItems(pl.uri);
+    };
+    if (pl.pending) {
+      await read();
+      const present = new Set(items.map((item) => item?.uid));
+      for (const run of runs) {
+        if (!run.uids) continue;
+        const gone = run.uids.map((uid) => !uid || !present.has(uid));
+        run.uris = run.uris.filter((_, i) => gone[i]);
+        run.uids = run.uids.filter((_, i) => gone[i]);
+      }
+      pl.pending = false;
+      save();
+    }
+    for (const run of runs) {
+      if (run.restored) continue;
+      const known = Number.isInteger(run.index);
+      while ((run.done || 0) < run.uris.length) {
+        const done = run.done || 0;
+        const part = run.uris.slice(done, done + ADD_CHUNK);
+        const unsure = Number.isInteger(run.before);
+        if (unsure) await read();
+        else if (known && !items) {
+          try {
+            await read();
+          } catch (err) {
+            problems.add("Position unknown", err, pl.name);
+          }
+        }
+        if (!unsure || countOf(items, part) < run.before + part.length) {
+          const spot = () => {
+            const after = items.findIndex((item) => item.uid === run.afterUid);
+            const at = findRunIndex(items, run);
+            const behind = !(run.afterUid && after !== -1) && run.beforeUid && items.some((item) => item.uid === run.beforeUid);
+            return Math.min(behind ? at : at + done, items.length);
+          };
+          let index = known && items ? spot() : null;
+          if (index > 0 && !items[index - 1].uid) {
+            await read();
+            index = spot();
+          }
+          run.before = items ? countOf(items, part) : null;
+          save();
+          await addToPlaylist(pl, part, items, index, async () => {
+            if (run.before === null) return false;
+            await read();
+            return countOf(items, part) >= run.before + part.length;
+          });
+          if (index !== null) items.splice(index, 0, ...part.map((uri) => ({ uri })));
+        }
+        run.before = null;
+        run.done = done + part.length;
+        save();
+      }
+      run.restored = true;
+      save();
+    }
+  }
+
+  // src/in-spotify/current-liked.js
+  var currentLikedUri = null;
+  var currentLikedValue = false;
+  function setCurrentLiked(uri, liked) {
+    currentLikedUri = uri;
+    currentLikedValue = liked;
+  }
+  function markCurrentLiked(uris, liked) {
+    if (uris.includes(currentLikedUri)) currentLikedValue = liked;
+  }
+  async function refreshCurrentTrackLiked() {
+    const uri = Spicetify.Player.data?.item?.uri;
+    if (!isTrackUri(uri)) {
+      currentLikedUri = null;
+      currentLikedValue = false;
+      badgeChanged();
+      return;
+    }
+    if (currentLikedUri !== uri) currentLikedValue = false;
+    currentLikedUri = uri;
+    try {
+      const liked = await isTrackLiked(uri);
+      if (currentLikedUri === uri) {
+        currentLikedValue = Boolean(liked);
+        badgeChanged();
+      }
+    } catch {
+    }
+  }
+
+  // src/settings/stats.js
+  var dayKey = (time) => {
+    const date = new Date(time);
+    const two = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+  };
+  var weekStart = (time, weeks = 0) => {
+    const date = new Date(time);
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() - (date.getDay() + 6) % 7 + weeks * 7);
+    return date.getTime();
+  };
+  var stats = {
+    load() {
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(STATS_STORAGE_KEY));
+      } catch {
+      }
+      const state = {
+        since: Date.now(),
+        actions: 0,
+        total: 0,
+        songs: 0,
+        copies: 0,
+        playlists: {},
+        // uri or LIKED_KEY: { name, count }
+        days: {},
+        // "2026-01-31": count, for ten weeks
+        activeDays: 0,
+        lastUndo: 0,
+        ...saved && typeof saved === "object" ? saved : null
+      };
+      state.activeDays = Math.max(state.activeDays, Object.keys(state.days).length);
+      return state;
+    },
+    save(state) {
+      try {
+        localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(state));
+      } catch {
+      }
+    },
+    // The first start takes over what is in the history.
+    init() {
+      try {
+        if (localStorage.getItem(STATS_STORAGE_KEY)) return;
+      } catch {
+        return;
+      }
+      this.save(this.load());
+      const history = loadHistory();
+      for (const entry of history) if (!entry.restored) this.record(entry);
+      if (history.length > 0) saveHistory(history);
+    },
+    // Marks what it counts, so an undo takes back exactly that.
+    record(entry) {
+      const state = this.load();
+      const isCopies = !entry.track?.uri && !entry.track?.uris;
+      let count = 0;
+      const add = (key, name, n) => {
+        count += n;
+        state.playlists[key] = { name, count: (state.playlists[key]?.count || 0) + n };
+      };
+      if (entry.removedFromLiked && !entry.likedRestored) {
+        entry.likedCounted = entry.likedUris?.length || 1;
+        add(LIKED_KEY, "", entry.likedCounted);
+      }
+      for (const pl of entry.removedFromPlaylists || []) {
+        if (pl.pending || pl.restored) continue;
+        pl.counted = pl.count || 1;
+        add(pl.uri, pl.name, pl.counted);
+      }
+      if (count === 0) return 0;
+      if (isCopies) state.copies += count;
+      else state.songs += entry.songsCounted = urisOf(entry.track).length;
+      state.total += count;
+      state.actions += 1;
+      state.since = Math.min(state.since, entry.timestamp);
+      const day = dayKey(entry.timestamp);
+      if (!(day in state.days)) state.activeDays += 1;
+      state.days[day] = (state.days[day] || 0) + count;
+      const oldest = dayKey(Date.now() - 70 * DAY_MS);
+      for (const key of Object.keys(state.days)) if (key < oldest) delete state.days[key];
+      this.save(state);
+      return count;
+    },
+    // One place is back.
+    undo(entry, key, count) {
+      if (!count) return;
+      const state = this.load();
+      const less = (from) => Math.max(0, (from || 0) - count);
+      state.total = less(state.total);
+      if (!entry.songsCounted) state.copies = less(state.copies);
+      const place = state.playlists[key];
+      if (place) place.count = less(place.count);
+      if (!place?.count) delete state.playlists[key];
+      const day = dayKey(entry.timestamp);
+      if (state.days[day]) state.days[day] = less(state.days[day]);
+      state.lastUndo = Date.now();
+      this.save(state);
+    },
+    // The whole entry is back.
+    undoSongs(entry) {
+      if (!entry.songsCounted) return;
+      const state = this.load();
+      state.songs = Math.max(0, state.songs - entry.songsCounted);
+      this.save(state);
+    }
+  };
+  var countOfEntry = (entry) => (entry.likedCounted || 0) + entry.removedFromPlaylists.reduce((sum, pl) => sum + (pl.counted || 0), 0);
+
   // src/changes/restore.js
   async function undoAdded(entry) {
     const failures = [];
@@ -7170,7 +6002,7 @@
           markCurrentLiked(part, false);
         }
         updateHistoryEntry(entry.id, { addedLikedUndone: true });
-        updateNowPlayingButton();
+        badgeChanged();
       } catch (err) {
         console.error("[WhoAddedThis] Failed to take out of Liked Songs:", err);
         failures.push(t("likedSongs"));
@@ -7207,7 +6039,7 @@
           updateHistoryEntry(entry.id, { likedRestored: true });
           stats.undo(entry, LIKED_KEY, entry.likedCounted);
           markCurrentLiked(uris, true);
-          updateNowPlayingButton();
+          badgeChanged();
         } catch (err) {
           console.error("[WhoAddedThis] Failed to restore to Liked Songs:", err);
           failures.push(t("likedSongs"));
@@ -7272,6 +6104,683 @@
       Spicetify.showNotification(t("restoredPartial", { list: failures.join(", ") }), true);
     }
   }
+
+  // src/icons.js
+  var MARK_PATH = "M2.5 1.75H10L8.8 4.75H2.5a1.5 1.5 0 0 1 0-3zM12.4 1.75h1.1a1.5 1.5 0 0 1 0 3h-2.3zM2.5 6.5h5.6L6.9 9.5H2.5a1.5 1.5 0 0 1 0-3zM10.5 6.5h3a1.5 1.5 0 0 1 0 3H9.3zM2.5 11.25h3.7L5 14.25H2.5a1.5 1.5 0 0 1 0-3zM8.6 11.25h4.9a1.5 1.5 0 0 1 0 3H7.4z";
+  function markIcon(size) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="${MARK_PATH}"/></svg>`;
+  }
+  function lineIcon(size, body) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+  }
+  var V0_PATH = "M219.9 65.2C223.1 69.4 225.3 74.3 226.9 79.5C228.6 85 229.6 90.6 229.9 96.3C230.3 102.5 230 108.6 229 114.7C228.1 120.8 226.5 126.7 224.4 132.5C222.2 138.4 219.5 144 216.2 149.4C212.9 154.9 209.1 160.1 204.9 164.9C200.9 169.6 196.6 174 191.9 178C187 182.1 181.7 185.7 176.1 188.9C170.6 192.2 164.9 195.1 158.9 197.4C153.2 199.7 147.3 201.4 141.2 202.5C135.4 203.5 129.6 203.9 123.7 203.5C118.1 203.1 112.6 202 107.3 200C102.2 198.1 97.4 195.4 93.2 192C88.8 188.5 85 184.3 81.8 179.7C78.3 174.6 75.5 168.9 72.7 163.3C69.8 157.2 67 151.2 63.6 145.4C60.5 140.2 57 135.2 52.7 131.2C48.6 127.4 43.9 124.5 39.1 121.4C35.2 118.8 31.4 116 28.9 112.1C27 109.1 25.9 105.3 26.1 101.7C26.2 98 27.6 94.4 29.9 91.5C32.2 88.5 35.4 86.2 39 84.9C43 83.5 47.4 83.3 51.5 84.2C55.8 85 59.7 87.1 63.1 89.9C66.7 92.8 69.6 96.5 71.8 100.6C74.5 105.6 76.2 111.2 77.3 116.8C78.6 123.4 79.3 129.9 80 136.7C80.5 141.5 81 146.4 83.8 150.4C85.2 152.5 87.3 154.4 89.6 155C92.4 155.7 95.5 154.6 98.2 153.2C103 150.7 106.7 147.1 110.1 143.2C114.2 138.6 117.9 133.5 121.4 128.2C125.2 122.2 128.7 116.1 132.3 109.9C135.9 103.7 139.8 97.5 143.5 91.4C147.2 85.5 150.8 79.6 154.8 73.8C158 69.4 161.5 65 165.8 61.8C170.1 58.6 175.3 56.5 180.6 54.9C185.4 53.3 190.4 52.2 195.4 52.4C200.1 52.5 204.9 53.8 209.1 56C213.3 58.2 217 61.4 219.9 65.2ZM156.1 107C152.6 111.5 149.6 116.2 146.8 121.2C144.1 126.1 141.7 131.2 139.7 136.5C137.7 141.8 136.1 147.2 134.9 152.6C133.9 157.9 133.3 163.3 133 168.8C132.9 173.1 132.9 177.5 134.8 181.6C135.9 183.9 137.5 186.2 139.7 187.1C142.2 188.2 145.5 187.6 148.4 186.5C153.2 184.8 157 181.9 160.7 178.9C164.8 175.4 168.8 171.6 172.3 167.4C175.9 163.1 179.1 158.5 182 153.7C185 148.9 187.6 143.8 189.8 138.5C192 133.5 193.8 128.4 195.1 123.1C196.3 118 197 112.7 196.9 107.4C196.8 103.3 196.3 99.2 194.3 95.6C192.9 92.9 190.6 90.5 187.9 89.4C185 88.2 181.6 88.5 178.4 89.3C174.1 90.5 170.3 92.8 166.9 95.5C162.8 98.8 159.3 102.8 156.1 107Z";
+  var V0_CARDS = [
+    { id: "overtone", name: "Overtone", number: "01", rarity: "Mythic", print: "Holo" },
+    { id: "ghost-note", name: "Ghost Note", number: "11", rarity: "Rare", print: "Live" },
+    { id: "red-crown", name: "Red Crown", number: "24", rarity: "Common", print: "Foil" },
+    { id: "black-hole", name: "Black Hole", number: "07", rarity: "Epic", print: "Live" },
+    { id: "moonwake", name: "Moonwake", number: "22", rarity: "Uncommon", print: "Live" },
+    { id: "petal-waltz", name: "Petal Waltz", number: "15", rarity: "Rare", print: "Holo" }
+  ];
+  var ICONS = {
+    logo: markIcon(16),
+    slide: `<svg class="tp-icon-slide" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l5 5-5 5M12 6l5 5-5 5"/></svg>`,
+    logoLarge: markIcon(26),
+    emptyHistory: lineIcon(
+      38,
+      `<path d="M2.6 5.6A6 6 0 1 1 2 8.4"/><path d="M2.2 2.6v3.2h3.2"/><path d="M8 5v3.2l2.2 1.4"/>`
+    ),
+    emptySearch: lineIcon(
+      38,
+      `<circle cx="7" cy="7" r="4.75"/><path d="M10.6 10.6 14 14M5.4 5.4l3.2 3.2M8.6 5.4 5.4 8.6"/>`
+    ),
+    emptyTrack: lineIcon(
+      38,
+      `<circle cx="5" cy="12" r="2.25"/><path d="M7.25 12V7.4M7.25 4.4V2.5l5.5 2v3M2 2l12 12"/>`
+    ),
+    out: lineIcon(14, `<path d="M5.5 10.5l5-5M6.25 5.25h4.5v4.5"/>`),
+    info: lineIcon(13, `<circle cx="8" cy="8" r="6.25"/><path d="M8 7.5v3.6M8 4.9v.1"/>`),
+    stats: lineIcon(16, `<path d="M3.25 13V9M8 13V3M12.75 13V6.5"/>`),
+    filter: lineIcon(16, `<path d="M2.25 4h11.5M4.5 8h7M6.75 12h2.5"/>`),
+    sort: lineIcon(16, `<path d="M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5"/>`),
+    library: lineIcon(16, `<path d="M3 2.75v10.5M6.5 2.75v10.5M9.75 3.1l3.4 9.9"/>`),
+    note: lineIcon(
+      12,
+      `<circle cx="4.75" cy="12" r="1.9"/><path d="M6.65 12V3.2l6-1.2v8.4"/><circle cx="10.75" cy="10.6" r="1.9"/>`
+    ),
+    grid: lineIcon(
+      15,
+      `<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>`
+    ),
+    list: lineIcon(15, `<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>`),
+    play: lineIcon(12, `<path d="M4.5 2.8v10.4L13 8z"/>`),
+    grip: lineIcon(
+      16,
+      `<path stroke-width="2.4" stroke-linecap="round" d="M5.5 3.5v.01M10.5 3.5v.01M5.5 8v.01M10.5 8v.01M5.5 12.5v.01M10.5 12.5v.01"/>`
+    ),
+    people: lineIcon(
+      16,
+      '<circle cx="6" cy="5.5" r="2.5"/><path d="M1.75 13.25c.3-2.6 2-4 4.25-4s3.95 1.4 4.25 4M10.75 3.2a2.5 2.5 0 0 1 0 4.6M12 9.6c1.35.55 2.1 1.8 2.3 3.65"/>'
+    ),
+    versions: lineIcon(
+      16,
+      '<circle cx="6" cy="8" r="4"/><path d="M8.6 3.9a4.6 4.6 0 0 1 0 8.2M11.4 3.5a5.6 5.6 0 0 1 0 9"/>'
+    ),
+    blocked: lineIcon(16, '<circle cx="8" cy="8" r="5.75"/><path d="M4 4l8 8"/>'),
+    clock: lineIcon(16, '<circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/>'),
+    compare: lineIcon(
+      16,
+      '<circle cx="5.9" cy="8" r="4.1"/><circle cx="10.1" cy="8" r="4.1"/>'
+    ),
+    news: lineIcon(
+      16,
+      '<path d="M8 2.2 9.4 6l3.9 1.4-3.9 1.4L8 12.6 6.6 8.8 2.7 7.4 6.6 6z"/><path d="M13 11.3v2.6M11.7 12.6h2.6"/>'
+    ),
+    broom: lineIcon(
+      16,
+      '<path d="M13.3 2.7 8.9 7.1M6.4 6.2l3.4 3.4M6.4 6.2C4.6 7 3.2 8.6 2.5 11l2.5 2.5c2.4-.7 4-2.1 4.8-3.9"/>'
+    ),
+    message: lineIcon(16, '<path d="M2.5 3h11v8H7.2L4.5 13.4V11h-2z"/><path d="M5.3 6h5.4M5.3 8.3h3.4"/>'),
+    shield: lineIcon(
+      16,
+      '<path d="M8 1.9 13 3.7v4c0 3.1-2 5.3-5 6.4-3-1.1-5-3.3-5-6.4v-4z"/><path d="M5.8 7.9l1.6 1.6 2.9-3"/>'
+    ),
+    plus: lineIcon(16, '<path d="M8 3.5v9M3.5 8h9"/>'),
+    swap: lineIcon(16, '<path d="M5 2.5v11M2.5 11 5 13.5 7.5 11M11 13.5v-11M8.5 5 11 2.5 13.5 5"/>'),
+    move: lineIcon(
+      16,
+      '<path d="M2.5 4.5h6M2.5 8h4M2.5 11.5h6M9.5 8h4.25M11.5 5.5 14 8l-2.5 2.5"/>'
+    ),
+    copies: lineIcon(
+      16,
+      '<rect x="5.5" y="5.5" width="8" height="8" rx="1.75"/><path d="M2.5 10.25v-6A1.75 1.75 0 0 1 4.25 2.5h6"/>'
+    ),
+    trash: lineIcon(
+      24,
+      `<path d="M2.75 4.25h10.5M6 4.25v-1.5h4v1.5M4 4.25l.6 9h6.8l.6-9M6.75 7v3.75M9.25 7v3.75"/>`
+    ),
+    lockOpen: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="1.75" y="7" width="8.5" height="7" rx="1.75"/><path d="M8 7V4.75a2.75 2.75 0 0 1 5.5 0v1.5"/></svg>`,
+    lockClosed: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7.25" rx="1.75" fill="currentColor"/><path d="M5.25 7V4.75a2.75 2.75 0 0 1 5.5 0V7"/></svg>`,
+    open: lineIcon(16, `<path d="M6 3.5H3.5v9h9V10M9 2.5h4.5V7M13.5 2.5 7.5 8.5"/>`),
+    v0: `<svg width="34" height="34" viewBox="0 0 256 256" fill="currentColor" role="img" aria-label="V0 Visualizer"><path d="${V0_PATH}"/></svg>`,
+    done: lineIcon(18, `<path d="M3 8.5l3.4 3.4L13 4.8"/>`),
+    back: lineIcon(
+      18,
+      `<path d="M5.5 2.5 2.5 5.5l3 3"/><path d="M2.5 5.5h7a4 4 0 0 1 0 8H6"/>`
+    ),
+    warning: lineIcon(18, `<path d="M8 2.2 14.3 13.3H1.7zM8 6.5v3M8 11.4v.1"/>`),
+    bin: `<svg width="62" height="73" viewBox="0 0 88 104" aria-hidden="true"><path d="M17 31h54l-4.6 58a8 8 0 0 1-8 7.4H29.6a8 8 0 0 1-8-7.4z" fill="var(--tp-ink)"/><path d="M34 46l1.7 34M44 46v34M54 46l-1.7 34" fill="none" stroke="var(--tp-bg)" stroke-width="4" stroke-linecap="round"/></svg>`,
+    lid: `<svg width="62" height="73" viewBox="0 0 88 104" overflow="visible" aria-hidden="true"><g><path d="M35 17v-3a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v3" fill="none" stroke="var(--tp-ink)" stroke-width="5"/><rect x="11" y="16" width="66" height="10" rx="5" fill="var(--tp-ink)"/></g></svg>`,
+    purge: markIcon(14),
+    menu: markIcon(16),
+    spinner: `<svg class="tp-spin" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-opacity="0.25" stroke-width="2"/>
+            <path d="M14 8a6 6 0 0 0-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>`,
+    track: lineIcon(16, `<circle cx="5" cy="12" r="2.25"/><path d="M7.25 12V2.5l5.5 2v3"/>`),
+    history: lineIcon(
+      16,
+      `<path d="M2.6 5.6A6 6 0 1 1 2 8.4"/><path d="M2.2 2.6v3.2h3.2"/><path d="M8 5v3.2l2.2 1.4"/>`
+    ),
+    refresh: lineIcon(
+      16,
+      `<path d="M13.6 6.4A6 6 0 0 0 2.9 5"/><path d="M2.4 9.6A6 6 0 0 0 13.1 11"/><path d="M2.6 2.2V5h2.8"/><path d="M13.4 13.8V11h-2.8"/>`
+    ),
+    settings: lineIcon(
+      16,
+      `<path d="M2 4.75h6M12.5 4.75H14M2 11.25h1.5M8 11.25h6"/><circle cx="10.25" cy="4.75" r="2"/><circle cx="5.75" cy="11.25" r="2"/>`
+    ),
+    skin: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.5a3.5 3.5 0 0 1 0 7z" fill="currentColor"/></svg>`,
+    close: lineIcon(14, `<path d="M4 4l8 8M12 4l-8 8"/>`),
+    heart: `<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 14.2 2.3 8.4a3.7 3.7 0 0 1 0-5.2 3.6 3.6 0 0 1 5.1 0l.6.6.6-.6a3.6 3.6 0 0 1 5.1 0 3.7 3.7 0 0 1 0 5.2z"/>
+        </svg>`,
+    playlist: lineIcon(14, `<path d="M2.5 4h11M2.5 8h11M2.5 12h6"/>`),
+    minus: `<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 8h9"/></svg>`,
+    chevron: `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>`,
+    check: `<svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.4 3.4L13 4.8"/></svg>`,
+    search: lineIcon(14, `<circle cx="7" cy="7" r="4.75"/><path d="M10.6 10.6 14 14"/>`),
+    undo: lineIcon(
+      13,
+      `<path d="M5.5 2.5 2.5 5.5l3 3"/><path d="M2.5 5.5h7a4 4 0 0 1 0 8H6"/>`
+    ),
+    undoLarge: lineIcon(
+      26,
+      `<path d="M5.5 2.5 2.5 5.5l3 3"/><path d="M2.5 5.5h7a4 4 0 0 1 0 8H6"/>`
+    ),
+    download: lineIcon(13, `<path d="M8 2v7.5M4.8 6.6 8 9.8l3.2-3.2M2.5 13.5h11"/>`),
+    upload: lineIcon(13, `<path d="M8 10V2.6M4.8 5.7 8 2.5l3.2 3.2M2.5 13.5h11"/>`),
+    support: lineIcon(
+      16,
+      `<path d="M2.5 6h9v4a3.5 3.5 0 0 1-3.5 3.5H6A3.5 3.5 0 0 1 2.5 10z"/><path d="M11.5 7h.75a1.75 1.75 0 0 1 0 3.5h-.8"/><path d="M5.5 1.75v1.5M8.5 1.75v1.5"/>`
+    )
+  };
+
+  // src/settings/support.js
+  var supportNote = {
+    milestones: [25, 50, 100, 250, 500, 1e3, 2500, 5e3, 1e4, 25e3],
+    load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SUPPORT_STORAGE_KEY));
+        if (saved && typeof saved === "object") return saved;
+      } catch {
+      }
+      return { quietUntil: 0, closed: 0, over: false };
+    },
+    save(state) {
+      try {
+        localStorage.setItem(SUPPORT_STORAGE_KEY, JSON.stringify(state));
+      } catch {
+      }
+    },
+    isQuiet() {
+      const { over, quietUntil } = this.load();
+      return over || Date.now() < quietUntil;
+    },
+    // count: what the last cleanup removed
+    isGoodMoment(count) {
+      const { total, actions, activeDays, lastUndo } = stats.load();
+      const reached = this.milestones.some((at) => total >= at && total - count < at);
+      return !this.isQuiet() && (count >= 10 || reached) && total >= 15 && actions >= 3 && activeDays >= 2 && Date.now() - lastUndo > DAY_MS;
+    },
+    opened() {
+      const now = Date.now();
+      this.save({
+        ...this.load(),
+        quietUntil: now + 14 * DAY_MS,
+        recapAt: now + 2 * DAY_MS
+      });
+    },
+    // On the way to the statistics. Says yes once a week, and never to a supporter.
+    takeWeekly() {
+      const state = this.load();
+      const now = Date.now();
+      const week = dayKey(weekStart(now));
+      if (state.over || state.week === week || now < (state.recapAt || 0)) return false;
+      if (stats.load().total === 0) return false;
+      const quietUntil = Math.max(state.quietUntil, now + DAY_MS);
+      this.save({ ...state, quietUntil, week });
+      return true;
+    },
+    close() {
+      const state = this.load();
+      state.closed += 1;
+      state.over = state.over || state.closed >= 3;
+      state.quietUntil = Date.now() + state.closed * 30 * DAY_MS;
+      this.save(state);
+    }
+  };
+
+  // src/overlay/state.js
+  var overlayListener = null;
+  var setOverlayListener = (listener) => overlayListener = listener;
+  var overlayState = {
+    open: false,
+    tab: "purge",
+    // "purge" | "ticks" | "playlists" | "copies" | "history" | "stats" | "settings"
+    purgeData: null,
+    // { track, scanResult, refreshedAt }
+    ticks: null,
+    // { track, back, openedAt }: the tracks whose playlists are ticked
+    kind: "copies",
+    // "copies" | "versions" | "unplayable" | "forgotten" | "compare"
+    copiesOf: null,
+    // the one playlist whose duplicates are shown
+    playlist: null,
+    // the one that is open in the Playlists tab
+    undo: null,
+    // the entry that History undoes as soon as it opens
+    power: false,
+    // the search bar in the middle of the window
+    news: null,
+    // { from }: what is new, over the panel
+    guide: null,
+    // "first" on the first start, "again" from the settings
+    support: null
+    // the support screen: "moment" when it opened by itself, "weekly" or "asked"
+  };
+  function updateOverlay(patch) {
+    overlayState = { ...overlayState, ...patch };
+    steps.look(overlayState);
+    if (overlayListener) overlayListener(overlayState);
+    badgeChanged();
+  }
+  function openStats() {
+    if (overlayState.tab === "stats") return;
+    updateOverlay({ tab: "stats", support: supportNote.takeWeekly() ? "weekly" : null });
+  }
+  function closeOverlay() {
+    if (overlayState.support === "moment") supportNote.close();
+    updateOverlay({ open: false, guide: null, news: null, support: null });
+  }
+  var loadingText = null;
+  function setTriggerLoading(loading, text = "...") {
+    loadingText = loading ? text : null;
+    badgeChanged();
+  }
+
+  // src/playlist-index/track-details.js
+  async function getTrackMetadata(trackUri) {
+    const trackId = getIdFromUri(trackUri);
+    const currentItem = Spicetify.Player.data?.item;
+    if (currentItem && currentItem.uri === trackUri) {
+      const meta = currentItem.metadata || {};
+      const artists = Array.isArray(currentItem.artists) ? currentItem.artists.map((a) => a.name).join(", ") : meta.artist_name || t("unknownArtist");
+      const imageUrl = currentItem.album?.images?.[0]?.url || meta.image_url || "";
+      return {
+        uri: trackUri,
+        id: trackId,
+        name: currentItem.name || meta.title || t("unknownTrack"),
+        artists,
+        album: currentItem.album?.name || meta.album_title || "",
+        imageUrl: normalizeImageUrl(imageUrl)
+      };
+    }
+    const indexed = playlistIndex.trackMeta.get(trackId);
+    if (indexed) return { uri: trackUri, id: trackId, ...indexed };
+    try {
+      const data = await Spicetify.CosmosAsync.get(
+        `https://api.spotify.com/v1/tracks/${trackId}`
+      );
+      return {
+        uri: trackUri,
+        id: trackId,
+        name: data?.name || t("unknownTrack"),
+        artists: (data?.artists || []).map((a) => a.name).join(", ") || t("unknownArtist"),
+        album: data?.album?.name || "",
+        imageUrl: data?.album?.images?.[1]?.url || data?.album?.images?.[0]?.url || ""
+      };
+    } catch (err) {
+      problems.add("Track metadata fetch failed", err);
+      return {
+        uri: trackUri,
+        id: trackId,
+        name: trackId || trackUri,
+        artists: t("unknownArtist"),
+        album: "",
+        imageUrl: ""
+      };
+    }
+  }
+
+  // src/shared.js
+  var guests = /* @__PURE__ */ new Map();
+  async function learnShared(playlists) {
+    const api = Spicetify.Platform.PlaylistAPI;
+    if (typeof api.getMetadata !== "function") return;
+    const asking = playlists.filter(({ uri }) => !guests.has(uri)).map(async ({ uri }) => {
+      try {
+        const metadata = await api.getMetadata(uri);
+        people.learn(metadata);
+        const count = metadata?.collaborators?.count;
+        if (typeof count === "number") {
+          guests.set(uri, count > 1);
+          playlistIndex.revision++;
+        }
+      } catch {
+      }
+    });
+    if (asking.length > 0) {
+      await Promise.race([
+        Promise.all(asking),
+        new Promise((resolve) => setTimeout(resolve, 1e3))
+      ]);
+    }
+  }
+  function isShared(playlistUri) {
+    const pl = playlistIndex.playlists.get(playlistUri);
+    if (!pl) return false;
+    return Boolean(pl.open) || (guests.get(playlistUri) ?? Boolean(pl.mixed));
+  }
+
+  // src/overlay/open.js
+  var isBusyLookup = false;
+  async function describeTracks(uris, likedUris) {
+    const first = await getTrackMetadata(uris[0]);
+    if (uris.length === 1) return first;
+    const names = uris.map((uri) => playlistIndex.trackMeta.get(getIdFromUri(uri))?.name);
+    names[0] = first.name;
+    return {
+      ...first,
+      first: first.name,
+      name: `${first.name} +${uris.length - 1}`,
+      artists: names.filter(Boolean).slice(0, 20).join(", "),
+      uris,
+      likedUris
+    };
+  }
+  async function startScanAndOpenPurge(trackUris, { force = false, openIfEmpty = false } = {}) {
+    const uris = [...new Set([trackUris].flat())].filter(isTrackUri);
+    if (uris.length === 0) {
+      if (openIfEmpty) {
+        updateOverlay({ open: true, tab: "history" });
+      } else {
+        Spicetify.showNotification(t("invalidTrack"), true);
+      }
+      return;
+    }
+    if (isBusyLookup) {
+      Spicetify.showNotification(t("scanningAlready"));
+      return;
+    }
+    isBusyLookup = true;
+    let loaderShown = false;
+    const loaderTimer = setTimeout(() => {
+      if (isBusyLookup) {
+        loaderShown = true;
+        setTriggerLoading(true, "...");
+      }
+    }, 120);
+    try {
+      const [likedUris] = await Promise.all([
+        filterLiked(uris),
+        playlistIndex.sync({
+          force,
+          concurrency: SCAN_CONCURRENCY,
+          onProgress: (done, total) => {
+            if (total > 0) {
+              clearTimeout(loaderTimer);
+              loaderShown = true;
+              setTriggerLoading(true, `${done}/${total}`);
+            }
+          }
+        })
+      ]);
+      const track = await describeTracks(uris, likedUris);
+      clearTimeout(loaderTimer);
+      if (loaderShown) setTriggerLoading(false);
+      isBusyLookup = false;
+      const currentUri = Spicetify.Player.data?.item?.uri;
+      if (uris.includes(currentUri)) {
+        setCurrentLiked(currentUri, likedUris.includes(currentUri));
+        badgeChanged();
+      }
+      const playlists = playlistIndex.lookup(...uris);
+      await learnShared(playlists);
+      const scanResult = {
+        liked: likedUris.length > 0,
+        playlists,
+        unreadable: playlistIndex.failedPlaylists.size
+      };
+      const foundAnywhere = scanResult.liked || scanResult.playlists.length > 0;
+      if (!foundAnywhere && !scanResult.unreadable && !openIfEmpty) {
+        Spicetify.showNotification(t("notFound", { name: track.name }));
+        return;
+      }
+      updateOverlay({
+        open: true,
+        tab: "purge",
+        purgeData: { track, scanResult, refreshedAt: Date.now() }
+      });
+    } catch (err) {
+      clearTimeout(loaderTimer);
+      if (loaderShown) setTriggerLoading(false);
+      isBusyLookup = false;
+      console.error("[WhoAddedThis] Scan error:", err);
+      Spicetify.showNotification(t("scanError"), true);
+    }
+  }
+  async function openTicks(trackUris, { back = false } = {}) {
+    const uris = [...new Set([trackUris].flat())].filter(isTrackUri);
+    if (uris.length === 0) {
+      Spicetify.showNotification(t("invalidTrack"), true);
+      return;
+    }
+    if (isBusyLookup) {
+      Spicetify.showNotification(t("scanningAlready"));
+      return;
+    }
+    isBusyLookup = true;
+    try {
+      await playlistIndex.hydrate();
+      if (!playlistIndex.initialized) {
+        setTriggerLoading(true, "...");
+        await playlistIndex.sync({
+          onProgress: (done, total) => {
+            if (total > 0) setTriggerLoading(true, `${done}/${total}`);
+          }
+        });
+      }
+      const likedUris = await filterLiked(uris);
+      const track = { ...await describeTracks(uris, likedUris), likedUris };
+      updateOverlay({
+        open: true,
+        tab: "ticks",
+        ticks: { track, back, openedAt: Date.now() }
+      });
+    } catch (err) {
+      console.error("[WhoAddedThis] Scan error:", err);
+      Spicetify.showNotification(t("scanError"), true);
+    } finally {
+      isBusyLookup = false;
+      if (loadingText) setTriggerLoading(false);
+    }
+  }
+  function openPanelForCurrentTrack() {
+    const currentUri = Spicetify.Player.data?.item?.uri;
+    if (currentUri && isTrackUri(currentUri)) {
+      startScanAndOpenPurge(currentUri, { openIfEmpty: true });
+    } else {
+      updateOverlay({ open: true, tab: "history" });
+    }
+  }
+
+  // src/in-spotify/track-rows.js
+  var ROW_SELECTOR = '.main-trackList-trackListRow, [data-testid="tracklist-row"]';
+  var NOT_FOREIGN = ":not(.queueControl-wrapper *, .likeControl-wrapper *)";
+  var ROW_ADD_SELECTOR = `.main-trackList-rowAddToPlaylistButton${NOT_FOREIGN}`;
+  var ROW_ADD_FALLBACK = `[data-testid="add-button"]${NOT_FOREIGN}, button[aria-checked]${NOT_FOREIGN}`;
+  var rowLiked = /* @__PURE__ */ new Map();
+  var rowLikedAsked = /* @__PURE__ */ new Set();
+  var rowCountsQueued = false;
+  function getRowTrackUri(row, add) {
+    const key = Object.keys(add).find((name) => name.startsWith("__reactFiber$"));
+    let fiber = key && add[key];
+    for (let depth = 0; fiber && depth < 30; depth++) {
+      const uri = fiber.memoizedProps?.uri;
+      if (isTrackUri(uri)) return uri;
+      fiber = fiber.return;
+    }
+    const link = row.querySelector('a[href*="/track/"]');
+    const id = link?.getAttribute("href").match(/\/track\/([^/?#]+)/)?.[1];
+    return id ? `spotify:track:${id}` : null;
+  }
+  async function askRowLiked(uris) {
+    for (const uri of uris) rowLikedAsked.add(uri);
+    try {
+      const answers = await Spicetify.Platform.LibraryAPI.contains(...uris);
+      uris.forEach((uri, i) => rowLiked.set(uri, Boolean(answers[i])));
+      queueRowCounts();
+    } catch {
+    }
+  }
+  function createRowCount() {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "tp-row-count";
+    el.tabIndex = -1;
+    for (const type of ["mousedown", "pointerdown", "dblclick"]) {
+      el.addEventListener(type, (e) => e.stopPropagation());
+    }
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      startScanAndOpenPurge(el.dataset.uri, { openIfEmpty: true });
+    });
+    return el;
+  }
+  function updateRowCounts() {
+    rowCountsQueued = false;
+    const show = userPrefs.showRowCounts && playlistIndex.initialized;
+    document.documentElement.classList.toggle("tp-row-counts", Boolean(show));
+    const unknown = /* @__PURE__ */ new Set();
+    for (const row of document.querySelectorAll(ROW_SELECTOR)) {
+      let el = row.querySelector(".tp-row-count");
+      const add = row.querySelector(ROW_ADD_SELECTOR) || row.querySelector(ROW_ADD_FALLBACK);
+      const uri = show && add ? getRowTrackUri(row, add) : null;
+      let count = uri ? playlistIndex.getPlaylistCount(uri) : 0;
+      if (count > 0 && userPrefs.includeLikedInCount) {
+        if (!rowLikedAsked.has(uri)) unknown.add(uri);
+        if (rowLiked.get(uri)) count++;
+      }
+      if (count < 2) {
+        el?.remove();
+        continue;
+      }
+      const cell = add?.closest('.main-trackList-rowSectionEnd, [role="gridcell"]');
+      if (!cell) {
+        el?.remove();
+        continue;
+      }
+      let item = add;
+      while (item.parentElement !== cell) item = item.parentElement;
+      el ||= createRowCount();
+      const previous = item.previousElementSibling;
+      const crowded = Boolean(previous && (previous !== el || el.previousElementSibling));
+      el.classList.toggle("tp-row-count-between", crowded);
+      const before = crowded ? item.nextElementSibling : item;
+      const placed = el === before || el.nextElementSibling === before;
+      if (el.parentElement !== cell || !placed) cell.insertBefore(el, before);
+      if (el.dataset.uri !== uri || el.textContent !== String(count)) {
+        el.dataset.uri = uri;
+        el.textContent = String(count);
+        el.title = t("rowCountTooltip", { count });
+        el.setAttribute("aria-label", el.title);
+      }
+    }
+    if (unknown.size > 0) askRowLiked([...unknown]);
+  }
+  function queueRowCounts() {
+    if (rowCountsQueued) return;
+    rowCountsQueued = true;
+    requestAnimationFrame(updateRowCounts);
+  }
+
+  // src/in-spotify/now-playing.js
+  var npButtonEl = null;
+  function createNowPlayingButton() {
+    const btn = document.createElement("button");
+    btn.id = NP_BTN_ID;
+    btn.type = "button";
+    btn.className = "tp-np-btn";
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (overlayState.open) {
+        closeOverlay();
+        return;
+      }
+      openPanelForCurrentTrack();
+    });
+    return btn;
+  }
+  function findLeftNowPlayingContainer() {
+    const selectors = [
+      '[data-testid="now-playing-widget"]',
+      ".main-nowPlayingWidget-nowPlaying",
+      ".main-nowPlayingBar-left",
+      'footer[data-testid="now-playing-bar"] > div > div:first-child',
+      'aside[data-testid="now-playing-bar"] > div > div:first-child'
+    ];
+    for (const sel of selectors) {
+      const el = document.querySelector(sel);
+      if (el) return el;
+    }
+    const playBtn = document.querySelector('[data-testid="control-button-playpause"]');
+    const footer = playBtn?.closest("footer");
+    if (footer) {
+      const left = footer.querySelector(":scope > div > div:first-child");
+      if (left) return left;
+    }
+    return null;
+  }
+  function findAddButtonInLeftBar(container) {
+    if (!container) return null;
+    const direct = container.querySelector('button[data-testid="add-button"]') || container.querySelector(".main-addButton-button") || container.querySelector('button[aria-checked="true"]') || container.querySelector('button[aria-checked="false"]');
+    if (direct) return direct;
+    const buttons = Array.from(container.querySelectorAll("button")).filter(
+      (b) => b.id !== NP_BTN_ID
+    );
+    for (const btn of buttons) {
+      const label = (btn.getAttribute("aria-label") || "").toLowerCase();
+      if (label.includes("liked") || label.includes("playlist") || label.includes("library") || label.includes("beğen") || label.includes("çalma") || label.includes("kitaplığ") || label.includes("save") || label.includes("kaydet")) {
+        return btn;
+      }
+    }
+    if (buttons.length > 0) {
+      return buttons[buttons.length - 1];
+    }
+    return null;
+  }
+  function mountNowPlayingButton() {
+    const container = findLeftNowPlayingContainer();
+    if (!container) return false;
+    if (!npButtonEl) {
+      npButtonEl = document.getElementById(NP_BTN_ID) || createNowPlayingButton();
+    }
+    const addBtn = findAddButtonInLeftBar(container);
+    if (addBtn && addBtn.parentNode) {
+      if (addBtn.nextElementSibling !== npButtonEl) {
+        addBtn.insertAdjacentElement("afterend", npButtonEl);
+      }
+    } else if (!container.contains(npButtonEl)) {
+      container.appendChild(npButtonEl);
+    }
+    updateNowPlayingButton();
+    return true;
+  }
+  function alignNowPlayingButton() {
+    const icon = findAddButtonInLeftBar(findLeftNowPlayingContainer())?.querySelector("svg");
+    if (!icon) return;
+    const from = icon.getBoundingClientRect();
+    const to = npButtonEl.getBoundingClientRect();
+    if (!from.width || !to.width) return;
+    const down = from.top + from.height / 2 - (to.top + to.height / 2);
+    const gap = document.dir === "rtl" ? from.left - to.right : to.left - from.right;
+    const nudge = (property, by) => {
+      if (Math.abs(by) < 0.5) return;
+      const now = parseFloat(getComputedStyle(npButtonEl)[property]) || 0;
+      npButtonEl.style[property] = `${Math.round((now + by) * 2) / 2}px`;
+    };
+    nudge("top", down);
+    nudge("marginInlineStart", NP_GAP - gap);
+  }
+  function setNpContent(mode, icon, text) {
+    if (npButtonEl.dataset.mode !== mode) {
+      npButtonEl.dataset.mode = mode;
+      npButtonEl.innerHTML = `${icon}<span class="tp-np-text"></span>`;
+    }
+    const label = npButtonEl.lastElementChild;
+    if (label.textContent !== text) label.textContent = text;
+  }
+  function setNpLabel(label) {
+    npButtonEl.title = label;
+    npButtonEl.setAttribute("aria-label", label);
+  }
+  function updateNowPlayingButton() {
+    queueRowCounts();
+    if (!npButtonEl || !npButtonEl.isConnected) return;
+    const currentUri = Spicetify.Player.data?.item?.uri;
+    const hasTrack = isTrackUri(currentUri);
+    if (hasTrack && currentLikedUri !== currentUri) refreshCurrentTrackLiked();
+    const playlistCount = hasTrack && playlistIndex.initialized ? playlistIndex.getPlaylistCount(currentUri) : null;
+    const likedBonus = hasTrack && userPrefs.includeLikedInCount && currentLikedUri === currentUri && currentLikedValue ? 1 : 0;
+    const count = playlistCount !== null ? playlistCount + likedBonus : likedBonus > 0 ? likedBonus : null;
+    npButtonEl.classList.toggle("tp-np-active", overlayState.open);
+    npButtonEl.classList.toggle("tp-np-has-count", Boolean(count && count > 0));
+    if (loadingText !== null) {
+      setNpContent("loading", ICONS.spinner, loadingText);
+      setNpLabel(
+        loadingText !== "..." ? t("scanningProgress", { progress: loadingText }) : t("scanning")
+      );
+    } else if (count !== null && count > 0) {
+      setNpContent("count", ICONS.purge, String(count));
+      setNpLabel(count === 1 ? t("playbarTooltipOne") : t("playbarTooltipCount", { count }));
+    } else {
+      setNpContent("idle", ICONS.purge, "");
+      setNpLabel(t("contextRemove"));
+    }
+    alignNowPlayingButton();
+  }
+  badgeChanged.on(updateNowPlayingButton);
 
   // src/in-spotify/playlist-page.js
   function getShownPlaylist() {
@@ -7587,10 +7096,7 @@
     }
   };
 
-  // src/reports/feedback.js
-  var FEEDBACK_MAX = 700;
-  var feedbackDraft = { kind: "problem", text: "" };
-  var keepFeedbackDraft = (draft) => feedbackDraft = draft;
+  // src/reports/setup.js
   function describeSetup() {
     const { version: spotify, PlatformData } = Spicetify.Platform;
     return [
@@ -7600,17 +7106,6 @@
       PlatformData?.os_name,
       activeLocaleTag
     ].filter(Boolean).join(", ");
-  }
-  function sendFeedback({ kind, text }) {
-    const message = text.trim();
-    const [line] = message.split("\n");
-    const letters = Array.from(line);
-    const title = letters.length > 70 ? `${letters.slice(0, 69).join("")}…` : line;
-    return openIssue(
-      `${kind === "idea" ? "Idea" : "Problem"}: ${title}`,
-      message,
-      kind !== "idea" && userPrefs.addDiagnostics
-    );
   }
 
   // src/reports/diagnostics.js
@@ -7649,7 +7144,7 @@
       entries += count;
       largest = Math.max(largest, count);
     }
-    const bytes = await indexStore.size().catch(() => 0);
+    const bytes = await indexStore.size(playlistIndex).catch(() => 0);
     const { checkedAt, lastRead, loadedIn, failedPlaylists } = playlistIndex;
     const missing = compat.missing();
     const optional = compat.missing(false);
@@ -7795,142 +7290,6 @@ ${letters.slice(0, count2).join("")}…`
     for (const make of waiting.splice(0)) make();
   }
 
-  // src/ui/songs.js
-  var SONGS_SHOWN = 100;
-  function Songs({ uris, label }) {
-    const [spot, setSpot] = useState(null);
-    const [limit, setLimit] = useState(SONGS_SHOWN);
-    const [, redraw] = useState(null);
-    const buttonRef = useRef(null);
-    const listRef = useRef(null);
-    const nameOf = (uri) => playlistIndex.trackMeta.get(getIdFromUri(uri));
-    function toggle() {
-      if (spot) return setSpot(null);
-      const panel = buttonRef.current.closest(".tp-panel");
-      const main = buttonRef.current.closest(".tp-main");
-      const [box, page, button] = [panel, main, buttonRef.current].map(
-        (el) => el.getBoundingClientRect()
-      );
-      const room = page.bottom - button.bottom - 14;
-      setLimit(SONGS_SHOWN);
-      setSpot({
-        panel,
-        style: {
-          left: `${page.left - box.left - panel.clientLeft + 8}px`,
-          width: `${page.width - 16}px`,
-          // Low on the page it opens upwards.
-          ...room > 150 ? { top: `${button.bottom - box.top + 6}px`, maxHeight: `${room}px` } : {
-            bottom: `${box.bottom - button.top + 6}px`,
-            maxHeight: `${button.top - page.top - 14}px`
-          }
-        }
-      });
-    }
-    useEffect(() => {
-      if (!spot) return;
-      listRef.current.focus({ preventScroll: true });
-      const onDown = (e) => {
-        const inside = [buttonRef, listRef].some((ref) => ref.current?.contains(e.target));
-        if (!inside) setSpot(null);
-      };
-      window.addEventListener("mousedown", onDown, true);
-      return () => window.removeEventListener("mousedown", onDown, true);
-    }, [spot]);
-    const shown = spot ? uris.slice(0, limit) : [];
-    const missing = shown.filter((uri) => !nameOf(uri)).join();
-    useEffect(() => {
-      if (!missing) return;
-      let alive = true;
-      (async () => {
-        for (const part of chunks(missing.split(","), 5)) {
-          const list = await Promise.all(part.map(getTrackMetadata));
-          if (!alive) return;
-          for (const meta of list) playlistIndex.trackMeta.set(meta.id, meta);
-          redraw({});
-        }
-      })().catch(() => {
-      });
-      return () => {
-        alive = false;
-      };
-    }, [missing]);
-    const text = t("tracksFound", { count: uris.length });
-    return h(
-      React.Fragment,
-      null,
-      h(
-        "button",
-        {
-          ref: buttonRef,
-          type: "button",
-          className: "tp-songs-more",
-          "aria-haspopup": "dialog",
-          "aria-expanded": Boolean(spot),
-          title: text,
-          "aria-label": text,
-          onMouseDown: (e) => e.stopPropagation(),
-          onClick: (e) => {
-            e.stopPropagation();
-            toggle();
-          }
-        },
-        label ? h("span", null, label) : svgNode(ICONS.list),
-        svgNode(ICONS.chevron)
-      ),
-      spot ? Spicetify.ReactDOM.createPortal(
-        h(
-          "div",
-          {
-            ref: listRef,
-            className: "tp-songs",
-            role: "dialog",
-            "aria-label": text,
-            tabIndex: -1,
-            style: spot.style,
-            onScroll: ({ currentTarget: el }) => {
-              const left = el.scrollHeight - el.scrollTop - el.clientHeight;
-              if (left < 400 && limit < uris.length) {
-                setLimit(limit + SONGS_SHOWN);
-              }
-            },
-            onKeyDown: (e) => {
-              if (e.key !== "Escape") return;
-              e.stopPropagation();
-              setSpot(null);
-              buttonRef.current.focus();
-            }
-          },
-          h("div", { className: "tp-songs-count" }, text),
-          h(
-            "ol",
-            null,
-            shown.map((uri, i) => {
-              const meta = nameOf(uri);
-              return h(
-                "li",
-                { key: uri },
-                h("span", { className: "tp-songs-at" }, i + 1),
-                meta?.imageUrl ? h("img", {
-                  src: meta.imageUrl,
-                  alt: "",
-                  loading: "lazy"
-                }) : h("span", { className: "tp-songs-art" }, svgNode(ICONS.track)),
-                h(
-                  "span",
-                  { className: "tp-songs-name" },
-                  h("b", { title: meta?.name }, meta?.name || "…"),
-                  h("small", null, meta?.artists)
-                )
-              );
-            })
-          )
-        ),
-        spot.panel
-      ) : null
-    );
-  }
-  var songsOf = (track) => track?.uris?.length > 1 ? h(Songs, { uris: track.uris, label: track.first ? `+${track.uris.length - 1}` : null }) : null;
-
   // src/ui/parts.js
   function svgNode(svgString) {
     return h("span", {
@@ -7991,31 +7350,6 @@ ${letters.slice(0, count2).join("")}…`
         h("span", { className: "tp-info-bubble", style: spot.style }, text),
         spot.panel
       ) : null
-    );
-  }
-  function Header({ title, tabs, subtitle, info, track, onDragStart }) {
-    return h(
-      "div",
-      { className: "tp-header", onMouseDown: onDragStart },
-      track ? track.imageUrl ? h("img", {
-        className: "tp-cover",
-        src: track.imageUrl,
-        alt: "",
-        draggable: false
-      }) : h("div", { className: "tp-cover" }) : null,
-      h(
-        "div",
-        { className: "tp-title-wrap" },
-        h(
-          "div",
-          { className: "tp-title-line" },
-          tabs || h("div", { className: "tp-title", title }, track?.first || title),
-          songsOf(track),
-          info ? h(Info, { text: info }) : null
-        ),
-        subtitle ? h("div", { className: "tp-subtitle", title: subtitle }, subtitle) : null
-      ),
-      h(CloseButton)
     );
   }
   function Footer({ slim, children }) {
@@ -8216,6 +7550,203 @@ ${letters.slice(0, count2).join("")}…`
     };
   });
 
+  // src/changes/like.js
+  async function likeRecorded(entry) {
+    const known = /* @__PURE__ */ new Set([
+      ...entry.track.likedUris || [],
+      ...await filterLiked(urisOf(entry.track))
+    ]);
+    const uris = urisOf(entry.track).filter((uri) => !known.has(uri));
+    if (uris.length === 0) return;
+    entry.addedToLiked = [];
+    for (const part of chunks(uris, LIKED_CHUNK)) {
+      entry.addedToLiked.push(...part);
+      const saved = saveEntry(entry);
+      try {
+        if (!saved) throw new Error("history could not be saved");
+        await addToLiked(part);
+      } catch (err) {
+        entry.addedToLiked.splice(-part.length);
+        saveEntry(entry);
+        throw err;
+      }
+      markCurrentLiked(part, true);
+    }
+    badgeChanged();
+  }
+
+  // src/changes/purge.js
+  async function purgeTrack(track, { liked, playlists, target = null, entry = createEntry(track) }, onStep = () => {
+  }) {
+    const uris = urisOf(track);
+    const failures = [];
+    let removed = 0;
+    if (target) {
+      try {
+        await addMoved(entry, target);
+      } catch (err) {
+        console.error(`[WhoAddedThis] Failed to add to ${target.name}:`, err);
+        return { entry: null, removed, failures: [target.name], target, moveFailed: true };
+      }
+    }
+    if (liked) {
+      onStep(LIKED_KEY, "working");
+      try {
+        for (const part of chunks(track.likedUris || uris, LIKED_CHUNK)) {
+          const old = { likedUris: entry.likedUris, first: !entry.removedFromLiked };
+          const isNew = !loadHistory().some((item) => item.id === entry.id);
+          entry.likedUris = [...entry.likedUris || [], ...part];
+          entry.removedFromLiked = true;
+          const undoNote = () => {
+            entry.likedUris = old.likedUris;
+            entry.removedFromLiked = !old.first;
+            if (isNew) deleteHistoryEntry(entry.id);
+            else updateHistoryEntry(entry.id, entry);
+          };
+          const saved = isNew ? addHistoryEntry(entry) : updateHistoryEntry(entry.id, entry);
+          try {
+            if (!saved) throw new Error("history could not be saved");
+            await removeFromLiked(part);
+          } catch (err) {
+            undoNote();
+            throw err;
+          }
+          if (old.first) removed++;
+          markCurrentLiked(part, false);
+        }
+        badgeChanged();
+        onStep(LIKED_KEY, "done");
+      } catch (err) {
+        console.error("[WhoAddedThis] Failed to remove from Liked Songs:", err);
+        failures.push(t("likedSongs"));
+        onStep(LIKED_KEY, "failed");
+      }
+    }
+    for (const pl of playlists) {
+      onStep(pl.uri, "working");
+      try {
+        const { occurrences, runs } = await getFreshOccurrences(pl, track);
+        if (occurrences.length > 0) {
+          const record = {
+            uri: pl.uri,
+            id: pl.id,
+            name: pl.name,
+            count: occurrences.length,
+            runs
+          };
+          await removeRecorded(
+            entry,
+            record,
+            () => removeFromPlaylist(pl, occurrences, uris)
+          );
+          removed++;
+        }
+        playlistIndex.onLocalRemove(pl.uri, uris.map(getIdFromUri));
+        onStep(pl.uri, "done");
+      } catch (err) {
+        console.error(`[WhoAddedThis] Failed to remove from ${pl.name}:`, err);
+        failures.push(pl.name);
+        onStep(pl.uri, "failed");
+      }
+    }
+    const any = entry.removedFromLiked || entry.removedFromPlaylists.length > 0 || entry.movedTo?.uris.length > 0 || entry.addedToLiked?.length > 0 || entry.addedTo?.some((record) => record.uris.length > 0);
+    if (!any) deleteHistoryEntry(entry.id);
+    if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
+    return { entry: any ? entry : null, removed, failures, target };
+  }
+  async function purgeGroups(groups, cleanup, pick, describe, onStep, target = null) {
+    const entry = { ...createEntry({ name: "", artists: "" }), cleanup };
+    const failures = [];
+    const gone = [];
+    if (target) {
+      groups = groups.filter(({ uri }) => uri !== target.uri && !isProtected(uri));
+      entry.track = describe(groups.flatMap(({ tracks }) => tracks));
+      try {
+        if (groups.length > 0) await addMoved(entry, target);
+      } catch (err) {
+        console.error(`[WhoAddedThis] Failed to add to ${target.name}:`, err);
+        return { entry: null, removed: 0, failures: [target.name], target, moveFailed: true };
+      }
+    }
+    for (const group of groups) {
+      if (isProtected(group.uri)) continue;
+      const { track } = entry;
+      try {
+        const items = await getPlaylistItems(group.uri);
+        const pl = playlistIndex.playlists.get(group.uri) || group;
+        playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
+        const extras = /* @__PURE__ */ new Map();
+        for (const { uri, uid } of pick(group, items)) {
+          if (!uid) throw new Error("entry without uid");
+          extras.set(uid, { uri, uid });
+        }
+        if (extras.size === 0) continue;
+        const isExtra = (item) => extras.has(item?.uid);
+        const record = {
+          uri: group.uri,
+          id: group.id,
+          name: group.name,
+          count: extras.size,
+          runs: describeRuns(items, isExtra)
+        };
+        const leaving = [...gone, ...extras.values()];
+        entry.track = describe(leaving);
+        await removeRecorded(entry, record, async () => {
+          for (const part of chunks([...extras.values()], 100)) {
+            await Spicetify.Platform.PlaylistAPI.remove(group.uri, part);
+          }
+        });
+        gone.push(...extras.values());
+        onStep(group.uri, true);
+        const rest = items.filter((item) => !isExtra(item));
+        playlistIndex.storePlaylistContents({ ...pl, totalLength: rest.length }, rest);
+        playlistIndex.markDirty(group.uri);
+        playlistIndex.scheduleSync();
+      } catch (err) {
+        console.error(`[WhoAddedThis] Failed to clean up ${group.name}:`, err);
+        failures.push(group.name);
+        onStep(group.uri, false);
+        const cutOff = entry.removedFromPlaylists.at(-1)?.uri === group.uri;
+        if (cutOff) {
+          playlistIndex.markDirty(group.uri);
+          playlistIndex.scheduleSync();
+        } else {
+          entry.track = track;
+          updateHistoryEntry(entry.id, entry);
+        }
+      }
+    }
+    const any = entry.removedFromPlaylists.length > 0 || entry.movedTo?.uris.length > 0;
+    if (!any && target) deleteHistoryEntry(entry.id);
+    if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
+    const result = { entry: any ? entry : null, removed: gone.length, failures };
+    return target ? { ...result, target } : result;
+  }
+  function purgePicked(groups, cleanup, target = null, onStep = () => {
+  }) {
+    return purgeGroups(
+      groups,
+      cleanup,
+      (group, items) => group.tracks.map((track) => {
+        const same = items.filter((item2) => item2?.uri === track.uri);
+        const item = same.find(({ uid }) => uid && uid === track.uid) || same.find((other) => other === items[track.index]) || (same.length === 1 ? same[0] : null);
+        if (!item) throw new Error("the playlist has changed");
+        return item;
+      }),
+      (gone) => {
+        const uris = [...new Set(gone.map(({ uri }) => uri))];
+        const names = uris.map((uri) => playlistIndex.trackMeta.get(getIdFromUri(uri)));
+        return {
+          name: t("tracksFound", { count: gone.length }),
+          artists: names.map((meta) => meta?.name).filter(Boolean).slice(0, 20).join(", "),
+          uris
+        };
+      },
+      onStep,
+      target
+    );
+  }
+
   // src/changes/ticks.js
   function placesOf(track) {
     const uris = urisOf(track);
@@ -8292,29 +7823,305 @@ ${letters.slice(0, count2).join("")}…`
     );
     return !failed;
   }
-  async function likeRecorded(entry) {
-    const known = /* @__PURE__ */ new Set([
-      ...entry.track.likedUris || [],
-      ...await filterLiked(urisOf(entry.track))
-    ]);
-    const uris = urisOf(entry.track).filter((uri) => !known.has(uri));
-    if (uris.length === 0) return;
-    entry.addedToLiked = [];
-    for (const part of chunks(uris, LIKED_CHUNK)) {
-      entry.addedToLiked.push(...part);
-      const saved = saveEntry(entry);
-      try {
-        if (!saved) throw new Error("history could not be saved");
-        await addToLiked(part);
-      } catch (err) {
-        entry.addedToLiked.splice(-part.length);
-        saveEntry(entry);
-        throw err;
-      }
-      markCurrentLiked(part, true);
+
+  // src/cleanup/entries.js
+  function entriesOf(pl, wanted = () => true) {
+    const roots = /* @__PURE__ */ new Map();
+    for (const [id, occurrences] of pl.tracksById) {
+      const known = occurrences.find((occ) => roots.has(occ));
+      const root = known ? roots.get(known) : id;
+      for (const occ of occurrences) if (!roots.has(occ)) roots.set(occ, root);
     }
-    updateNowPlayingButton();
+    return [...roots].filter(([occ]) => occ.uri.startsWith("spotify:track:") && wanted(occ)).sort(([a], [b]) => a.index - b.index).map(([occ, root]) => ({
+      name: t("unknownTrack"),
+      artists: "",
+      ...playlistIndex.trackMeta.get(getIdFromUri(occ.uri)),
+      ...occ,
+      root,
+      key: `${pl.uri}|${occ.uid || occ.index}`,
+      playlist: pl.uri
+    }));
   }
+
+  // src/cleanup/kept.js
+  var kept = {
+    load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(KEPT_STORAGE_KEY));
+        return new Set(Array.isArray(saved) ? saved : []);
+      } catch {
+        return /* @__PURE__ */ new Set();
+      }
+    },
+    key: (entry) => `${entry.playlist}|${entry.root}`,
+    set(entry, on) {
+      const all = this.load();
+      if (on) all.add(this.key(entry));
+      else all.delete(this.key(entry));
+      try {
+        localStorage.setItem(KEPT_STORAGE_KEY, JSON.stringify([...all]));
+      } catch {
+      }
+    }
+  };
+  function findKept() {
+    const keep = kept.load();
+    const lists = new Set([...keep].map((key) => key.split("|")[0]));
+    const found = /* @__PURE__ */ new Map();
+    for (const uri of lists) {
+      const pl = playlistIndex.playlists.get(uri);
+      for (const entry of pl ? entriesOf(pl) : []) {
+        const key = kept.key(entry);
+        if (keep.has(key) && !found.has(key)) found.set(key, entry);
+      }
+    }
+    return [...found.values()].sort(
+      (a, b) => a.name.localeCompare(b.name, activeLocaleTag || "en")
+    );
+  }
+
+  // src/cleanup/songs.js
+  var RELEASE_WORDS = /\b(re-?master(ed)?|(single|album|original|mono|stereo|lp|ep|explicit|clean|radio) (version|edit|mix)|deluxe|bonus track|anniversary|mono|stereo|explicit|feat\.?|ft\.?|featuring)(?!\w)/;
+  var OTHER_RECORDING = /\b(live|remix|acoustic|instrumental|karaoke|demo|cover|sped|slowed|orchestral|session|unplugged)\b/;
+  function songKey({ name, artists }) {
+    const plain = (text) => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
+    const drop = (whole, inner) => RELEASE_WORDS.test(inner) && !OTHER_RECORDING.test(inner) ? " " : whole;
+    const title = plain(name).replace(/[([]([^)\]]*)[)\]]/g, drop).replace(/\s[-–—]\s(.*)$/, drop).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const artist = plain(artists.split(", ")[0]).trim();
+    return title && artist ? `${artist}|${title}` : null;
+  }
+  var recordingKey = ({ name, artists, album, duration, explicit }) => duration && name && album ? [name, artists, album, Boolean(explicit)].join("|").toLowerCase() : null;
+  function markRecordings(entries) {
+    const links = /* @__PURE__ */ new Map();
+    const rootOf = (id) => {
+      while (links.has(id)) id = links.get(id);
+      return id;
+    };
+    const recordings = /* @__PURE__ */ new Map();
+    for (const entry of entries) {
+      const key = recordingKey(entry);
+      if (!key) continue;
+      if (!recordings.has(key)) recordings.set(key, []);
+      recordings.get(key).push(entry);
+    }
+    for (const same of recordings.values()) {
+      if (same.length < 2) continue;
+      let [first] = same.sort((a, b) => a.duration - b.duration);
+      for (const entry of same) {
+        if (entry.duration - first.duration > COPY_GAP_MS) first = entry;
+        const [a, b] = [rootOf(first.root), rootOf(entry.root)];
+        if (a !== b) links.set(b, a);
+      }
+    }
+    for (const entry of entries) entry.recording = rootOf(entry.root);
+  }
+
+  // src/cleanup/versions.js
+  function copiesIn(pl, entries) {
+    const recordings = /* @__PURE__ */ new Map();
+    for (const entry of entries) {
+      if (!recordings.has(entry.recording)) recordings.set(entry.recording, []);
+      recordings.get(entry.recording).push(entry);
+    }
+    return [...recordings.values()].filter((copies) => copies.length > 1).map((all) => {
+      const stays = all.find((entry) => !entry.unplayable) || all[0];
+      const copies = [stays, ...all.filter((entry) => entry !== stays)];
+      const id = getIdFromUri(stays.uri);
+      return {
+        ...stays,
+        id,
+        key: `${pl.uri}|${id}`,
+        copies,
+        indexes: copies.map((entry) => entry.index),
+        extra: copies.length - 1
+      };
+    }).sort((a, b) => a.index - b.index);
+  }
+  var cleanupGroup = (pl, tracks) => ({
+    uri: pl.uri,
+    id: pl.id,
+    name: pl.name,
+    imageUrl: pl.imageUrl,
+    tracks
+  });
+  var openPlaylists = () => [...playlistIndex.playlists.values()].filter((pl) => !isProtected(pl.uri)).sort((a, b) => a.name.localeCompare(b.name, activeLocaleTag || "en"));
+  function versionsIn(pl, entries) {
+    const songs = /* @__PURE__ */ new Map();
+    for (const entry of entries) {
+      const key = entry.duration ? songKey(entry) : null;
+      if (!key) continue;
+      if (!songs.has(key)) songs.set(key, []);
+      songs.get(key).push(entry);
+    }
+    const tracks = [];
+    for (const [key, same] of songs) {
+      if (same.length < 2) continue;
+      const byLength = same.sort((a, b) => a.duration - b.duration);
+      while (byLength.length > 0) {
+        const { duration } = byLength[0];
+        const end = byLength.findIndex((e) => e.duration - duration > VERSION_GAP_MS);
+        const set = byLength.splice(0, end === -1 ? byLength.length : end);
+        if (new Set(set.map((entry) => entry.recording)).size < 2) continue;
+        set.sort((a, b) => a.index - b.index);
+        const song = `${pl.uri}|${key}|${duration}`;
+        tracks.push(...set.map((entry) => ({ ...entry, song })));
+      }
+    }
+    return tracks;
+  }
+
+  // src/cleanup/digests.js
+  var digests = /* @__PURE__ */ new WeakMap();
+  playlistEdited.on((pl) => digests.delete(pl));
+  var isByOther = ({ addedBy }) => Boolean(addedBy && indexStore.userUri && addedBy !== indexStore.userUri);
+  function digestOf(pl) {
+    if (!digests.has(pl)) {
+      const entries = entriesOf(pl);
+      markRecordings(entries);
+      digests.set(pl, {
+        copies: copiesIn(pl, entries),
+        unplayable: entries.filter((entry) => entry.unplayable),
+        dated: entries.filter((entry) => entry.addedAt).map((entry) => ({ addedAt: entry.addedAt, key: kept.key(entry) })),
+        versions: versionsIn(pl, entries),
+        others: entries.filter(isByOther)
+      });
+    }
+    return digests.get(pl);
+  }
+  var playlistsOf = (joined = false) => openPlaylists().filter((pl) => pl.own === !joined);
+  var digestGroups = (kind, joined) => playlistsOf(joined).map((pl) => cleanupGroup(pl, digestOf(pl)[kind])).filter((group) => group.tracks.length > 0);
+  var findVersions = (joined) => digestGroups("versions", joined);
+  var findUnplayable = (joined) => digestGroups("unplayable", joined);
+  var findOthers = (joined) => digestGroups("others", joined);
+  var isByMe = ({ addedBy }) => Boolean(addedBy) && addedBy === indexStore.userUri;
+  var findMine = (joined) => playlistsOf(joined).map((pl) => cleanupGroup(pl, entriesOf(pl, isByMe))).filter((group) => group.tracks.length > 0);
+
+  // src/cleanup/duplicates.js
+  function crowdOf(playlistUri) {
+    const pl = playlistIndex.playlists.get(playlistUri);
+    if (!pl) return null;
+    if (!pl.own) return "joined";
+    return isShared(playlistUri) ? "shared" : null;
+  }
+  var crowdPref = (crowd) => crowd === "joined" ? "cleanJoined" : "cleanShared";
+  var isHeld = (playlistUri) => {
+    const crowd = crowdOf(playlistUri);
+    return Boolean(crowd) && !userPrefs[crowdPref(crowd)];
+  };
+  function findDuplicates() {
+    return [...playlistIndex.playlists.values()].map((pl) => ({
+      uri: pl.uri,
+      id: pl.id,
+      name: pl.name,
+      imageUrl: pl.imageUrl,
+      locked: isProtected(pl.uri),
+      crowd: crowdOf(pl.uri),
+      held: isHeld(pl.uri),
+      tracks: digestOf(pl).copies
+    })).filter((group) => group.tracks.length > 0).sort((a, b) => a.name.localeCompare(b.name, activeLocaleTag || "en"));
+  }
+  function purgeDuplicates(groups, onStep = () => {
+  }) {
+    return purgeGroups(
+      groups,
+      { kind: "copies" },
+      (group) => {
+        const ticked = new Set(
+          group.tracks.flatMap(({ copies }) => copies.map(({ uri }) => uri))
+        );
+        return digestOf(playlistIndex.playlists.get(group.uri)).copies.filter(({ copies }) => copies.some(({ uri }) => ticked.has(uri))).flatMap(({ copies }) => copies.slice(1));
+      },
+      (gone) => ({ name: t("copiesCount", { count: gone.length }), artists: "" }),
+      onStep
+    );
+  }
+
+  // src/cleanup/forgotten.js
+  function forgottenTest() {
+    const { forgottenYears, forgottenIn } = userPrefs;
+    if (forgottenIn !== null) {
+      const [from, to] = [0, 1].map((n) => new Date(forgottenIn + n, 0, 1).getTime());
+      return (time) => time >= from && time < to;
+    }
+    const limit = /* @__PURE__ */ new Date();
+    limit.setFullYear(limit.getFullYear() - forgottenYears);
+    return (time) => time < limit.getTime();
+  }
+  function yearsAdded(joined) {
+    const years = /* @__PURE__ */ new Set();
+    for (const pl of playlistsOf(joined)) {
+      for (const { addedAt } of digestOf(pl).dated) years.add(new Date(addedAt).getFullYear());
+    }
+    return [...years].sort((a, b) => b - a);
+  }
+  function findForgotten(joined) {
+    const matches = forgottenTest();
+    const keep = kept.load();
+    return playlistsOf(joined).map(
+      (pl) => cleanupGroup(
+        pl,
+        entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
+          (entry) => !keep.has(kept.key(entry))
+        )
+      )
+    ).filter((group) => group.tracks.length > 0);
+  }
+
+  // src/cleanup/counts.js
+  var countTracks = (groups) => groups.reduce((sum, { tracks }) => sum + tracks.length, 0);
+  var cleanupCounts = {
+    stamp: null,
+    value: null,
+    preparing: null,
+    isReady: () => openPlaylists().every((pl) => digests.has(pl)),
+    // Reads the playlists in small steps, so Spotify never stops for it.
+    prepare() {
+      this.preparing ??= (async () => {
+        let since = Date.now();
+        for (const pl of openPlaylists()) {
+          digestOf(pl);
+          if (Date.now() - since < 12) continue;
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          since = Date.now();
+        }
+      })().finally(() => this.preparing = null);
+      return this.preparing;
+    },
+    read() {
+      const { protectedPlaylists, findVersions: on } = userPrefs;
+      const stamp = [
+        playlistIndex.revision,
+        Object.keys(protectedPlaylists).join(),
+        on,
+        userPrefs.forgottenYears,
+        userPrefs.forgottenIn,
+        userPrefs.cleanShared,
+        userPrefs.cleanJoined,
+        kept.load().size,
+        dayKey(Date.now())
+      ].join("|");
+      if (this.stamp !== stamp) {
+        this.stamp = stamp;
+        const matches = forgottenTest();
+        const keep = kept.load();
+        const songs = on ? findVersions().flatMap((group) => group.tracks) : [];
+        this.value = {
+          copies: findDuplicates().filter((group) => !group.locked && !group.held).flatMap((group) => group.tracks).reduce((sum, track) => sum + track.extra, 0),
+          versions: new Set(songs.map((track) => track.song)).size,
+          unplayable: countTracks(findUnplayable()),
+          others: countTracks(findOthers()),
+          forgotten: playlistsOf().reduce(
+            (sum, pl) => sum + digestOf(pl).dated.filter(
+              ({ addedAt, key }) => matches(addedAt) && !keep.has(key)
+            ).length,
+            0
+          )
+        };
+      }
+      return this.value;
+    }
+  };
+  indexSynced.on(() => cleanupCounts.prepare());
 
   // src/lists/search.js
   var searchable = (text) => String(text).replace(/[ıİ]/g, "i").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -8722,15 +8529,65 @@ ${letters.slice(0, count2).join("")}…`
     );
   }
 
+  // src/people-lookup.js
+  var peopleLookup = {
+    asked: /* @__PURE__ */ new Set(),
+    listeners: /* @__PURE__ */ new Set(),
+    async ask(uri) {
+      const id = encodeURIComponent(getIdFromUri(uri));
+      const get = (url) => Promise.race([
+        Promise.resolve(Spicetify.CosmosAsync.get(url)).catch(() => null),
+        new Promise((resolve) => setTimeout(resolve, 8e3, null))
+      ]);
+      const profile = await get(
+        `https://spclient.wg.spotify.com/user-profile-view/v3/profile/${id}`
+      );
+      if (profile?.name) return [profile.name, profile.image_url];
+      await this.askPlaylist(uri);
+      if (people.load().has(uri)) return [];
+      const user = await get(`https://api.spotify.com/v1/users/${id}`);
+      return [user?.display_name, user?.images?.[0]?.url];
+    },
+    // A playlist knows the names of everyone who is in it.
+    async askPlaylist(uri) {
+      const api = Spicetify.Platform.PlaylistAPI;
+      if (typeof api.getMetadata !== "function") return;
+      const pl = [...playlistIndex.playlists.values()].find(
+        (one) => digestOf(one).others.some((entry) => entry.addedBy === uri)
+      );
+      if (!pl || this.asked.has(pl.uri)) return;
+      this.asked.add(pl.uri);
+      try {
+        people.learn(await api.getMetadata(pl.uri));
+      } catch {
+      }
+    },
+    // Looks up names and pictures that are missing, each person once per start.
+    async want(uris) {
+      const missing = [...new Set(uris)].filter(
+        (uri) => uri && !people.load().get(uri)?.image && !this.asked.has(uri)
+      );
+      for (const uri of missing) this.asked.add(uri);
+      const next = async () => {
+        while (missing.length > 0) {
+          const uri = missing.shift();
+          people.set(uri, ...await this.ask(uri));
+          for (const fn of this.listeners) fn();
+        }
+      };
+      await Promise.all([next(), next(), next()]);
+    }
+  };
+
   // src/ui/people.js
   function usePeople(uris) {
     const [version, setVersion] = useState(0);
     const key = [...new Set(uris)].join();
     useEffect(() => {
       const listener = () => setVersion((n) => n + 1);
-      people.listeners.add(listener);
-      people.want(key.split(","));
-      return () => people.listeners.delete(listener);
+      peopleLookup.listeners.add(listener);
+      peopleLookup.want(key.split(","));
+      return () => peopleLookup.listeners.delete(listener);
     }, [key]);
     return version;
   }
@@ -9675,6 +9532,186 @@ ${letters.slice(0, count2).join("")}…`
     );
   }
 
+  // src/ui/songs.js
+  var SONGS_SHOWN = 100;
+  function Songs({ uris, label }) {
+    const [spot, setSpot] = useState(null);
+    const [limit, setLimit] = useState(SONGS_SHOWN);
+    const [, redraw] = useState(null);
+    const buttonRef = useRef(null);
+    const listRef = useRef(null);
+    const nameOf = (uri) => playlistIndex.trackMeta.get(getIdFromUri(uri));
+    function toggle() {
+      if (spot) return setSpot(null);
+      const panel = buttonRef.current.closest(".tp-panel");
+      const main = buttonRef.current.closest(".tp-main");
+      const [box, page, button] = [panel, main, buttonRef.current].map(
+        (el) => el.getBoundingClientRect()
+      );
+      const room = page.bottom - button.bottom - 14;
+      setLimit(SONGS_SHOWN);
+      setSpot({
+        panel,
+        style: {
+          left: `${page.left - box.left - panel.clientLeft + 8}px`,
+          width: `${page.width - 16}px`,
+          // Low on the page it opens upwards.
+          ...room > 150 ? { top: `${button.bottom - box.top + 6}px`, maxHeight: `${room}px` } : {
+            bottom: `${box.bottom - button.top + 6}px`,
+            maxHeight: `${button.top - page.top - 14}px`
+          }
+        }
+      });
+    }
+    useEffect(() => {
+      if (!spot) return;
+      listRef.current.focus({ preventScroll: true });
+      const onDown = (e) => {
+        const inside = [buttonRef, listRef].some((ref) => ref.current?.contains(e.target));
+        if (!inside) setSpot(null);
+      };
+      window.addEventListener("mousedown", onDown, true);
+      return () => window.removeEventListener("mousedown", onDown, true);
+    }, [spot]);
+    const shown = spot ? uris.slice(0, limit) : [];
+    const missing = shown.filter((uri) => !nameOf(uri)).join();
+    useEffect(() => {
+      if (!missing) return;
+      let alive = true;
+      (async () => {
+        for (const part of chunks(missing.split(","), 5)) {
+          const list = await Promise.all(part.map(getTrackMetadata));
+          if (!alive) return;
+          for (const meta of list) playlistIndex.trackMeta.set(meta.id, meta);
+          redraw({});
+        }
+      })().catch(() => {
+      });
+      return () => {
+        alive = false;
+      };
+    }, [missing]);
+    const text = t("tracksFound", { count: uris.length });
+    return h(
+      React.Fragment,
+      null,
+      h(
+        "button",
+        {
+          ref: buttonRef,
+          type: "button",
+          className: "tp-songs-more",
+          "aria-haspopup": "dialog",
+          "aria-expanded": Boolean(spot),
+          title: text,
+          "aria-label": text,
+          onMouseDown: (e) => e.stopPropagation(),
+          onClick: (e) => {
+            e.stopPropagation();
+            toggle();
+          }
+        },
+        label ? h("span", null, label) : svgNode(ICONS.list),
+        svgNode(ICONS.chevron)
+      ),
+      spot ? Spicetify.ReactDOM.createPortal(
+        h(
+          "div",
+          {
+            ref: listRef,
+            className: "tp-songs",
+            role: "dialog",
+            "aria-label": text,
+            tabIndex: -1,
+            style: spot.style,
+            onScroll: ({ currentTarget: el }) => {
+              const left = el.scrollHeight - el.scrollTop - el.clientHeight;
+              if (left < 400 && limit < uris.length) {
+                setLimit(limit + SONGS_SHOWN);
+              }
+            },
+            onKeyDown: (e) => {
+              if (e.key !== "Escape") return;
+              e.stopPropagation();
+              setSpot(null);
+              buttonRef.current.focus();
+            }
+          },
+          h("div", { className: "tp-songs-count" }, text),
+          h(
+            "ol",
+            null,
+            shown.map((uri, i) => {
+              const meta = nameOf(uri);
+              return h(
+                "li",
+                { key: uri },
+                h("span", { className: "tp-songs-at" }, i + 1),
+                meta?.imageUrl ? h("img", {
+                  src: meta.imageUrl,
+                  alt: "",
+                  loading: "lazy"
+                }) : h("span", { className: "tp-songs-art" }, svgNode(ICONS.track)),
+                h(
+                  "span",
+                  { className: "tp-songs-name" },
+                  h("b", { title: meta?.name }, meta?.name || "…"),
+                  h("small", null, meta?.artists)
+                )
+              );
+            })
+          )
+        ),
+        spot.panel
+      ) : null
+    );
+  }
+  var songsOf = (track) => track?.uris?.length > 1 ? h(Songs, { uris: track.uris, label: track.first ? `+${track.uris.length - 1}` : null }) : null;
+
+  // src/ui/header.js
+  function Header({ title, tabs, subtitle, info, track, onDragStart }) {
+    return h(
+      "div",
+      { className: "tp-header", onMouseDown: onDragStart },
+      track ? track.imageUrl ? h("img", {
+        className: "tp-cover",
+        src: track.imageUrl,
+        alt: "",
+        draggable: false
+      }) : h("div", { className: "tp-cover" }) : null,
+      h(
+        "div",
+        { className: "tp-title-wrap" },
+        h(
+          "div",
+          { className: "tp-title-line" },
+          tabs || h("div", { className: "tp-title", title }, track?.first || title),
+          songsOf(track),
+          info ? h(Info, { text: info }) : null
+        ),
+        subtitle ? h("div", { className: "tp-subtitle", title: subtitle }, subtitle) : null
+      ),
+      h(CloseButton)
+    );
+  }
+
+  // src/lists/last-added.js
+  var lastAdds = /* @__PURE__ */ new WeakMap();
+  function lastAddsOf(pl) {
+    if (!lastAdds.has(pl)) {
+      const last = { mine: 0, any: 0 };
+      for (const occurrences of pl.tracksById.values()) {
+        for (const occ of occurrences) {
+          if (occ.addedAt > last.any) last.any = occ.addedAt;
+          if (occ.addedAt > last.mine && !isByOther(occ)) last.mine = occ.addedAt;
+        }
+      }
+      lastAdds.set(pl, last);
+    }
+    return lastAdds.get(pl);
+  }
+  var lastAddTo = (pl) => lastAddsOf(pl).any;
+
   // src/lists/last-played.js
   var lastPlayed = {
     times: /* @__PURE__ */ new Map(),
@@ -9698,28 +9735,6 @@ ${letters.slice(0, count2).join("")}…`
       this.times = times;
     }
   };
-
-  // src/lists/recent.js
-  var allLists = () => sortLists([...playlistIndex.playlists.values(), { uri: LIKED_KEY, name: t("likedSongs") }]);
-  var lastAdds = /* @__PURE__ */ new WeakMap();
-  function lastAddsOf(pl) {
-    if (!lastAdds.has(pl)) {
-      const last = { mine: 0, any: 0 };
-      for (const occurrences of pl.tracksById.values()) {
-        for (const occ of occurrences) {
-          if (occ.addedAt > last.any) last.any = occ.addedAt;
-          if (occ.addedAt > last.mine && !isByOther(occ)) last.mine = occ.addedAt;
-        }
-      }
-      lastAdds.set(pl, last);
-    }
-    return lastAdds.get(pl);
-  }
-  var lastAddTo = (pl) => lastAddsOf(pl).any;
-  function recentPlaylists() {
-    const lastAdd = (pl) => lastAddsOf(pl).mine;
-    return [...playlistIndex.playlists.values()].filter((pl) => lastAdd(pl) > 0).sort((a, b) => lastAdd(b) - lastAdd(a)).map((pl) => pl.uri);
-  }
 
   // src/lists/sort.js
   function sortLists(rows, keyOf = ({ uri }) => uri) {
@@ -9782,992 +9797,12 @@ ${letters.slice(0, count2).join("")}…`
     updatePrefs({ listSort: "own", listOrder: [...rest, ...others] });
   }
 
-  // src/cleanup/common.js
-  function findIn(uri, filter = "all") {
-    const pl = playlistIndex.playlists.get(uri);
-    if (!pl) return [];
-    const digest = digestOf(pl);
-    const keep = kept.load();
-    const matches = forgottenTest();
-    const tracks = {
-      all: () => entriesOf(pl),
-      copies: () => digest.copies.flatMap(({ copies }) => copies.slice(1)).sort((a, b) => a.index - b.index),
-      versions: () => digest.versions,
-      unplayable: () => digest.unplayable,
-      forgotten: () => entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
-        (entry) => !keep.has(kept.key(entry))
-      )
-    }[filter]();
-    return tracks.length > 0 ? [cleanupGroup(pl, tracks)] : [];
-  }
-  function findCommon(firstUri, secondUri) {
-    const first = playlistIndex.playlists.get(firstUri);
-    const second = playlistIndex.playlists.get(secondUri);
-    if (!first || !second || first === second || isProtected(secondUri)) return [];
-    const shared = /* @__PURE__ */ new Set();
-    for (const [id, occurrences] of second.tracksById) {
-      if (first.tracksById.has(id)) for (const occ of occurrences) shared.add(occ.index);
-    }
-    const lengths = /* @__PURE__ */ new Map();
-    for (const entry of entriesOf(first)) {
-      const key = recordingKey(entry);
-      if (key) lengths.set(key, [...lengths.get(key) || [], entry.duration]);
-    }
-    const tracks = entriesOf(second).filter(
-      (entry) => shared.has(entry.index) || lengths.get(recordingKey(entry))?.some((length) => Math.abs(length - entry.duration) <= COPY_GAP_MS)
-    );
-    return tracks.length > 0 ? [cleanupGroup(second, tracks)] : [];
-  }
-
-  // src/ui/purge/slide-control.js
-  var SLIDE_DONE = 0.92;
-  function SlideControl({
-    label,
-    count,
-    icon,
-    armedIcon,
-    busy,
-    disabled,
-    reversed,
-    clickRuns,
-    onMove,
-    onDone
-  }) {
-    const trackRef = useRef(null);
-    const knobRef = useRef(null);
-    const trailRef = useRef(null);
-    const drag = useRef({ value: 0, frame: 0 });
-    const fromRight = Boolean(reversed);
-    function place(value, settle) {
-      const [track, knob] = [trackRef.current, knobRef.current];
-      if (!track || !knob) return;
-      const room = track.clientWidth - knob.offsetWidth - 10;
-      const x = fromRight ? room * (1 - value) : room * value;
-      drag.current.value = value;
-      knob.classList.toggle("tps-settle", Boolean(settle));
-      knob.style.transform = `translateX(${x}px)`;
-      track.classList.toggle("tps-armed", !busy && value > SLIDE_DONE);
-      const trail = trailRef.current;
-      trail.classList.toggle("tps-settle", Boolean(settle));
-      trail.style.clipPath = fromRight ? `inset(0 0 0 ${x}px round 10px)` : `inset(0 ${room - x}px 0 0 round 10px)`;
-      onMove?.(value, settle);
-    }
-    React.useLayoutEffect(() => {
-      place(busy ? 1 : 0, false);
-      const observer = new ResizeObserver(() => place(drag.current.value, false));
-      observer.observe(trackRef.current);
-      return () => {
-        observer.disconnect();
-        cancelAnimationFrame(drag.current.frame);
-      };
-    }, [busy, reversed]);
-    function finish() {
-      place(1, true);
-      onDone();
-    }
-    function run() {
-      const start = performance.now();
-      const step = (now) => {
-        const at = Math.min(1, (now - start) / 420);
-        place(at * at * (3 - 2 * at), false);
-        if (at < 1) drag.current.frame = requestAnimationFrame(step);
-        else finish();
-      };
-      drag.current.frame = requestAnimationFrame(step);
-    }
-    function onPointerDown(e) {
-      if (e.button !== 0 || disabled || busy) return;
-      const knob = knobRef.current;
-      const room = trackRef.current.clientWidth - knob.offsetWidth - 10;
-      const startX = e.clientX;
-      let moved = false;
-      knob.setPointerCapture(e.pointerId);
-      const move = (ev) => {
-        const delta = (ev.clientX - startX) * (fromRight ? -1 : 1);
-        if (Math.abs(delta) > 3) moved = true;
-        if (moved) place(Math.max(0, Math.min(1, delta / room)), false);
-      };
-      const end = (ev) => {
-        knob.removeEventListener("pointermove", move);
-        knob.removeEventListener("pointerup", end);
-        knob.removeEventListener("pointercancel", end);
-        drag.current.moved = moved;
-        if (ev.type === "pointerup" && drag.current.value > SLIDE_DONE) finish();
-        else place(0, true);
-      };
-      knob.addEventListener("pointermove", move);
-      knob.addEventListener("pointerup", end);
-      knob.addEventListener("pointercancel", end);
-    }
-    function onClick(e) {
-      if (disabled || busy) return;
-      if (e.detail === 0 || clickRuns && !drag.current.moved) {
-        run();
-        return;
-      }
-      if (drag.current.moved) return;
-      const knob = knobRef.current;
-      knob.classList.remove("tps-nudge");
-      void knob.offsetWidth;
-      knob.classList.add("tps-nudge");
-    }
-    const words = h(
-      "span",
-      { className: "tps-slide-label" },
-      h("b", null, label),
-      count ? h("span", { className: "tps-slide-count" }, count) : null
-    );
-    return h(
-      "div",
-      {
-        ref: trackRef,
-        className: `tps-slide${busy ? " tps-slide-busy" : ""}${reversed ? " tps-slide-back" : ""}${disabled && !busy ? " tps-slide-off" : ""}`,
-        style: { "--dir": fromRight ? -1 : 1 }
-      },
-      words,
-      h("span", { className: "tps-trail", ref: trailRef, "aria-hidden": true }, words),
-      h(
-        "button",
-        {
-          ref: knobRef,
-          type: "button",
-          className: "tps-knob",
-          "data-key": clickRuns ? "undo" : void 0,
-          "aria-label": count ? `${label} (${count})` : label,
-          disabled: disabled || busy,
-          onPointerDown,
-          onClick
-        },
-        busy ? svgNode(ICONS.spinner) : [
-          h("span", { key: "go", className: "tps-knob-go" }, svgNode(icon)),
-          h(
-            "span",
-            { key: "do", className: "tps-knob-do" },
-            svgNode(armedIcon)
-          )
-        ]
-      )
-    );
-  }
-
-  // src/ui/cleanup/tidy-view.js
-  var formatLength = (ms) => {
-    const seconds = Math.round(ms / 1e3);
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-  };
+  // src/ui/format.js
   var formatYears = (count) => new Intl.NumberFormat(activeLocaleTag || "en", {
     style: "unit",
     unit: "year",
     unitDisplay: "long"
   }).format(count);
-  function TidyRow({ track, facts, checked, locked, held, gone, action, onToggle }) {
-    return h(
-      "div",
-      {
-        className: `tps-strip${checked || !onToggle ? "" : " tps-kept"}${held ? " tp-held" : ""}${gone ? " tp-copies-gone" : ""}`,
-        "data-strip": track.key,
-        ...onToggle ? {
-          role: "checkbox",
-          tabIndex: locked ? -1 : 0,
-          "aria-checked": checked,
-          "aria-disabled": locked,
-          onMouseEnter: locked ? void 0 : focusRow,
-          onClick: () => !locked && onToggle(track),
-          onKeyDown: (e) => {
-            if (e.target !== e.currentTarget) return;
-            if (e.key !== " " && e.key !== "Enter") return;
-            e.preventDefault();
-            e.stopPropagation();
-            if (!locked) onToggle(track);
-          }
-        } : null
-      },
-      h(Artwork, {
-        className: "tps-art",
-        imageUrl: track.imageUrl,
-        icon: ICONS.track,
-        away: gone,
-        open: openProps(track.playlist, track)
-      }),
-      h(
-        "span",
-        { className: "tp-item" },
-        h(
-          "span",
-          { className: "tp-item-name", title: `${track.name} • ${track.artists}` },
-          track.name,
-          track.artists ? h("span", { className: "tp-copy-artist" }, track.artists) : null
-        ),
-        facts ? h("span", { className: "tp-item-fact", title: facts }, facts) : null,
-        isByOther(track) ? h(Adder, { entry: track }) : null
-      ),
-      action ? h(
-        "button",
-        {
-          type: "button",
-          className: "tp-option tp-item-action",
-          title: action.label,
-          "aria-label": action.label,
-          disabled: locked,
-          onClick: (e) => {
-            e.stopPropagation();
-            action.run(track);
-          }
-        },
-        svgNode(action.icon),
-        h("b", null, action.label)
-      ) : null,
-      onToggle ? h(
-        "span",
-        { className: `tps-tick${checked ? " tps-tick-on" : ""}` },
-        checked ? svgNode(ICONS.check) : null
-      ) : null
-    );
-  }
-  function KeptRow({ track, onBack }) {
-    return h(TidyRow, {
-      track,
-      facts: playlistIndex.playlists.get(track.playlist)?.name,
-      action: { icon: ICONS.undo, label: t("keptBack"), run: onBack }
-    });
-  }
-  var PAGE_ROWS = 100;
-  var compared = { first: null, second: null };
-  function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragStart }) {
-    const isList = kind === "playlist";
-    const [loaded, setLoaded] = useState(() => playlistIndex.initialized ? {} : null);
-    const [on, setOn] = useState(() => /* @__PURE__ */ new Set());
-    const [busy, setBusy] = useState(null);
-    const [outcome, setOutcome] = useState(null);
-    const [limit, setLimit] = useState(PAGE_ROWS);
-    const [pair, setPair] = useState(() => ({ ...compared }));
-    const [picking, setPicking] = useState(null);
-    const [by, setBy] = useState(kind === "others" ? "others" : "all");
-    const [joined, setJoined] = useState(false);
-    const [showKept, setShowKept] = useState(false);
-    const [justKept, setJustKept] = useState(null);
-    const [target, setTarget] = useState(null);
-    const [filter, setFilter] = useState("all");
-    const [sort, setSort] = useState("order");
-    const [query, setQuery] = useState("");
-    const mountedRef = useRef(true);
-    const mainRef = useRef(null);
-    const toss = useToss();
-    useLastPlayed(isList);
-    const page = [filter, pair.first, pair.second, joined].join();
-    const before = toss.now?.kind === "out" && toss.now.page === page && toss.now.found;
-    const bySong = kind === "versions" || isList && filter === "versions";
-    const byAge = kind === "forgotten" || isList && filter === "forgotten";
-    async function load() {
-      try {
-        await playlistIndex.sync();
-      } catch (err) {
-        problems.add("Using the saved index", err);
-      }
-      if (mountedRef.current) setLoaded({});
-    }
-    useEffect(() => {
-      mountedRef.current = true;
-      return () => {
-        mountedRef.current = false;
-      };
-    }, []);
-    useEffect(() => {
-      if (!refreshing) load();
-    }, [refreshing]);
-    useEffect(() => {
-      const uri = isList ? only : kind === "compare" ? pair.second : null;
-      if (!uri) return;
-      learnShared([{ uri }]).then(() => {
-        if (mountedRef.current) setLoaded((prev) => prev && {});
-      });
-    }, [pair.second]);
-    const found = React.useMemo(() => {
-      if (!loaded) return [];
-      if (before) return before;
-      if (isList) return findIn(only, filter);
-      if (kind === "versions") return prefs.findVersions ? findVersions(joined) : [];
-      if (kind === "unplayable") return findUnplayable(joined);
-      if (kind === "forgotten") return findForgotten(joined);
-      if (kind === "others") return by === "me" ? findMine(joined) : findOthers(joined);
-      return findCommon(pair.first, pair.second);
-    }, [
-      loaded,
-      before,
-      kind,
-      filter,
-      pair,
-      guards,
-      joined,
-      kind === "others" && by === "me",
-      prefs.forgottenYears,
-      prefs.forgottenIn,
-      prefs.findVersions
-    ]);
-    const keptList = React.useMemo(
-      () => loaded && kind === "forgotten" ? findKept() : [],
-      [loaded, kind]
-    );
-    const adders = React.useMemo(() => {
-      const from = kind === "others" ? loaded ? findOthers(joined) : [] : found;
-      const all = from.flatMap((group) => group.tracks).filter(isByOther);
-      return [...new Set(all.map((track) => track.addedBy))];
-    }, [found]);
-    usePeople(adders);
-    const who = by.includes(":") && !adders.includes(by) ? "others" : by;
-    const matches = (track) => who === "all" || who === "others" && isByOther(track) || who === "me" && isByMe(track) || track.addedBy === who;
-    function arrange(tracks) {
-      const locale = activeLocaleTag || "en";
-      const needle = query.trim().toLocaleLowerCase(locale);
-      const list2 = tracks.filter(
-        (track) => [track.name, track.artists, track.album].some(
-          (text2) => text2?.toLocaleLowerCase(locale).includes(needle)
-        )
-      );
-      const { compare } = new Intl.Collator(locale, { numeric: true });
-      const text = {
-        title: (track) => track.name,
-        artist: (track) => track.artists,
-        person: (track) => track.addedBy ? people.get(track.addedBy).name : ""
-      }[sort];
-      if (bySong || sort === "order") return list2;
-      if (text) return list2.sort((a, b) => compare(text(a), text(b)));
-      const turn = sort === "newest" ? -1 : 1;
-      return list2.sort((a, b) => turn * ((a.addedAt || 0) - (b.addedAt || 0)));
-    }
-    const { groups, rows } = React.useMemo(() => {
-      const songs = new Set(
-        found.flatMap((group) => group.tracks.filter(matches).map((tr) => tr.song))
-      );
-      const list2 = found.map((group) => ({
-        ...group,
-        tracks: group.tracks.filter(
-          (track) => track.song ? songs.has(track.song) : matches(track)
-        )
-      })).filter((group) => group.tracks.length > 0);
-      const all = list2.flatMap((group) => group.tracks);
-      if (kind === "forgotten") all.sort((a, b) => a.addedAt - b.addedAt);
-      return { groups: list2, rows: isList ? arrange(all) : all };
-    }, [found, who, sort, query]);
-    const pickable = React.useMemo(() => {
-      const fitting = rows.filter(matches);
-      if (!bySong) return fitting;
-      const left = /* @__PURE__ */ new Map();
-      for (const { song } of rows) left.set(song, (left.get(song) || 0) + 1);
-      return [...fitting].reverse().filter(({ song }) => {
-        if (left.get(song) < 2) return false;
-        left.set(song, left.get(song) - 1);
-        return true;
-      });
-    }, [rows, who]);
-    let end = Math.min(limit, rows.length);
-    while (rows[end]?.song && rows[end].song === rows[end - 1].song) end++;
-    const shown = rows.slice(0, end);
-    const affected = isList ? only : kind === "compare" ? pair.second : null;
-    const locked = isList && isProtected(only);
-    const others = affected && !locked ? crowdOf(affected) : null;
-    const crowd = isList && others === "shared" ? null : others;
-    const held = locked || Boolean(crowd && isHeld(affected));
-    const chosen = (held ? [] : groups).map((group) => ({ ...group, tracks: group.tracks.filter((tr) => on.has(tr.key)) })).filter((group) => group.tracks.length > 0);
-    const selected = countTracks(chosen);
-    function toggle(track) {
-      setOn((prev) => {
-        const next = new Set(prev);
-        if (!next.delete(track.key)) next.add(track.key);
-        return next;
-      });
-    }
-    function keep(track, yes = true) {
-      kept.set(track, yes);
-      setJustKept(yes ? track : null);
-      setOn((prev) => new Set([...prev].filter((key) => key !== track.key)));
-      setLoaded({});
-    }
-    function choose(next) {
-      Object.assign(compared, next);
-      setPair({ ...compared });
-      setOn(/* @__PURE__ */ new Set());
-      setPicking(null);
-    }
-    function describe(result) {
-      const { name } = result.target || {};
-      if (result.moveFailed) return t("moveFailed", { name });
-      if (result.failures.length > 0) {
-        return t("copiesFailed", { list: result.failures.join(", ") });
-      }
-      return name ? t("tracksMoved", { name, count: result.removed }) : t("tracksRemoved", { count: result.removed });
-    }
-    async function remove() {
-      if (busy || selected === 0) return;
-      setBusy("removing");
-      setOutcome(null);
-      setJustKept(null);
-      const cleanup = {
-        kind: isList ? filter : kind,
-        ...byAge ? { years: prefs.forgottenYears, year: prefs.forgottenIn } : null,
-        by: who === "all" || who === kind ? void 0 : who,
-        // The playlist that kept its tracks
-        kept: kind === "compare" ? nameOf(pair.first) : void 0
-      };
-      const thrown = shown.filter((track) => on.has(track.key));
-      const flight = {
-        page,
-        found,
-        goals: target ? [goalOf(target.uri, target)] : void 0,
-        coverOf: (key) => thrown.find((track) => track.key === key).imageUrl,
-        findFrame: (key) => findByKey(mainRef.current, "strip", key)?.querySelector(".tps-art") || "air"
-      };
-      toss.start("in", thrown.map(({ key }) => key), flight);
-      const result = await purgePicked(
-        chosen,
-        // All tracks of a playlist: no kind of cleanup
-        cleanup.kind === "all" ? void 0 : cleanup,
-        target,
-        (uri, ok) => {
-          for (const { key, playlist } of thrown) {
-            if (playlist === uri) toss.land(key, ok);
-          }
-        }
-      );
-      await toss.settle();
-      if (!mountedRef.current) {
-        Spicetify.showNotification(describe(result), result.failures.length > 0);
-        return;
-      }
-      toss.clear();
-      setOutcome({ ...result, thrown, flight });
-      if (!result.moveFailed) {
-        setOn(/* @__PURE__ */ new Set());
-        setTarget(null);
-      }
-      setLoaded({});
-      setBusy(null);
-    }
-    async function undo() {
-      if (busy) return;
-      setBusy("restoring");
-      const { thrown, flight } = outcome;
-      const land = (uri) => {
-        for (const { key, playlist } of thrown) if (playlist === uri) toss.land(key);
-      };
-      toss.start("out", thrown.map(({ key }) => key).reverse(), flight);
-      const failures = await restoreEntry(outcome.entry, ({ playlists }) => {
-        for (const { uri, restored } of playlists) if (restored) land(uri);
-      });
-      await toss.settle();
-      if (failures) notifyRestored(outcome.entry, failures);
-      if (!mountedRef.current) return;
-      if (failures?.length === 0) setOutcome(null);
-      await load();
-      if (!mountedRef.current) return;
-      toss.clear();
-      setBusy(null);
-    }
-    if (picking === "move") {
-      return h(PlaylistPicker, {
-        title: t("moveTitle"),
-        fresh: true,
-        without: affected,
-        onPick: ({ uri, id, name, isNew }) => {
-          setTarget({ uri, id, name, isNew });
-          setPicking(null);
-        },
-        onBack: () => setPicking(null),
-        onDragStart
-      });
-    }
-    if (picking) {
-      return h(PlaylistPicker, {
-        title: t("comparePick"),
-        without: picking === "first" ? pair.second : pair.first,
-        onPick: (pl) => choose({ [picking]: pl.uri }),
-        onBack: () => setPicking(null),
-        onDragStart
-      });
-    }
-    const nameOf = (uri) => playlistIndex.playlists.get(uri)?.name;
-    const ready = kind !== "compare" || nameOf(pair.first) && nameOf(pair.second);
-    const action = { icon: ICONS.shield, label: t("forgottenKeep"), run: keep };
-    function factsOf(track) {
-      if (bySong) {
-        return [track.album, formatLength(track.duration), `#${track.index + 1}`].filter(Boolean).join(" • ");
-      }
-      if (isList) {
-        const date = track.addedAt && !isByOther(track) && formatDay(track.addedAt);
-        return [`#${track.index + 1}`, date, track.album].filter(Boolean).join(" • ");
-      }
-      if (kind !== "forgotten") return track.album;
-      return isByOther(track) ? nameOf(track.playlist) : `${nameOf(track.playlist)} • ${formatDay(track.addedAt)}`;
-    }
-    const row = (track) => h(TidyRow, {
-      key: track.key,
-      track,
-      facts: factsOf(track),
-      checked: !held && on.has(track.key),
-      locked: Boolean(busy) || held,
-      held: held && !locked,
-      gone: toss.gone.has(track.key),
-      action: kind === "forgotten" ? action : null,
-      onToggle: locked ? null : toggle
-      // only to look at
-    });
-    function list() {
-      if (kind === "forgotten" || kind === "compare" || isList && !bySong) {
-        return shown.map(row);
-      }
-      const out = [];
-      for (const group of groups) {
-        const tracks = shown.filter((track) => track.playlist === group.uri);
-        if (tracks.length === 0) continue;
-        if (!isList) out.push(
-          h(
-            "div",
-            { key: group.uri, className: "tp-tidy-list" },
-            h("span", { title: group.name }, group.name),
-            isShared(group.uri) ? h(SharedMark) : null,
-            kind === "versions" ? null : h("small", null, group.tracks.length)
-          )
-        );
-        if (!bySong) {
-          out.push(...tracks.map(row));
-          continue;
-        }
-        for (const song of new Set(tracks.map((track) => track.song))) {
-          const versions = tracks.filter((track) => track.song === song);
-          out.push(
-            h(
-              "div",
-              { key: song, className: "tp-song", role: "group" },
-              h(
-                "div",
-                { className: "tp-song-mark" },
-                svgNode(ICONS.versions),
-                t("versionsBadge", { count: versions.length })
-              ),
-              ...versions.map(row)
-            )
-          );
-        }
-      }
-      return out;
-    }
-    const side = (which) => {
-      const pl = playlistIndex.playlists.get(pair[which]);
-      const goes = which === "second";
-      const fate = goes ? t("copyGoes") : t("copyStays");
-      return h(
-        "button",
-        {
-          type: "button",
-          className: `tp-side${goes ? " tp-side-goes" : ""}`,
-          disabled: Boolean(busy),
-          title: pl?.name,
-          "aria-label": `${fate}: ${pl?.name || t("comparePick")}`,
-          onClick: () => setPicking(which)
-        },
-        pl?.imageUrl ? h("img", { src: pl.imageUrl, alt: "", draggable: false }) : pl ? h("span", { className: "tp-side-art" }, svgNode(ICONS.playlist)) : null,
-        h(
-          "span",
-          { className: `tp-side-text${pl ? "" : " tp-side-none"}` },
-          h("b", null, pl?.name || t("comparePick")),
-          h("small", null, fate)
-        ),
-        h(
-          "span",
-          { className: "tp-side-mark" },
-          svgNode(goes ? ICONS.trash : ICONS.shield)
-        )
-      );
-    };
-    const hint = {
-      versions: t("versionsHint"),
-      unplayable: t("unplayableHint"),
-      forgotten: t("forgottenHint"),
-      others: t("othersHint"),
-      compare: t("compareHint"),
-      playlist: t("playlistHint")
-    }[kind];
-    const nothing = {
-      versions: t("versionsEmpty"),
-      unplayable: t("unplayableEmpty"),
-      forgotten: t("forgottenEmpty"),
-      others: who === "others" ? t("othersEmpty") : t("historyNoMatch"),
-      compare: isProtected(pair.second) ? t("copiesLockedHint") : t("compareEmpty"),
-      playlist: t("historyNoMatch")
-    }[kind];
-    const [, icon] = CLEANUP_KINDS.find(([id]) => id === kind) || [, ICONS.emptySearch];
-    const named = adders.filter((uri) => people.load().has(uri));
-    const choices = [kind === "others" ? "others" : "all", "others", "me", ...named];
-    const hasJoined = !isList && playlistsOf(true).length > 0;
-    const hasMenu = kind === "others" || adders.length > 0 || hasJoined;
-    const ticked = pickable.filter((track) => on.has(track.key)).length;
-    const anew = (set) => (value) => {
-      setOn(/* @__PURE__ */ new Set());
-      setLimit(PAGE_ROWS);
-      set(value);
-    };
-    function listMenus() {
-      const digest = digestOf(playlistIndex.playlists.get(only));
-      const count2 = (name) => findIn(only, name)[0]?.tracks.length || 0;
-      const filters = [
-        ["all", t("filterAll"), ICONS.track, count2("all")],
-        ...CLEANUP_KINDS.filter(
-          ([id]) => ["copies", "unplayable", "forgotten"].includes(id) || id === "versions" && prefs.findVersions
-        ).map(([id, mark, label]) => [
-          id,
-          t(label),
-          mark,
-          // Any period can be chosen there.
-          id === "forgotten" ? digest.dated.length ? void 0 : 0 : count2(id)
-        ])
-      ];
-      const sorts = [
-        ["order", t("sortOrder"), ICONS.list],
-        ["newest", t("sortNewest"), ICONS.clock],
-        ["oldest", t("sortOldest"), ICONS.history],
-        ["title", t("sortTitle"), ICONS.track],
-        ["artist", t("sortArtist"), ICONS.library],
-        adders.length > 0 ? ["person", t("sortPerson"), ICONS.people] : null
-      ].filter(Boolean);
-      return [
-        h(PickMenu, {
-          key: "filter",
-          className: "tp-filter",
-          icon: ICONS.filter,
-          title: t("filterLabel"),
-          choices: filters,
-          value: filter,
-          on: filter !== "all",
-          disabled: Boolean(busy),
-          onChange: anew(setFilter)
-        }),
-        bySong ? null : h(PickMenu, {
-          key: "sort",
-          className: "tp-sort",
-          icon: ICONS.sort,
-          title: t("sortLabel"),
-          choices: sorts,
-          value: sorts.some(([id]) => id === sort) ? sort : "order",
-          bare: true,
-          on: sort !== "order",
-          disabled: Boolean(busy),
-          onChange: setSort
-        })
-      ];
-    }
-    function bar() {
-      if (kind === "compare") {
-        return [
-          side("first"),
-          h(
-            "button",
-            {
-              key: "swap",
-              type: "button",
-              className: "tp-tool",
-              title: t("compareSwap"),
-              "aria-label": t("compareSwap"),
-              disabled: Boolean(busy),
-              onClick: () => choose({ first: pair.second, second: pair.first })
-            },
-            svgNode(ICONS.swap)
-          ),
-          side("second")
-        ];
-      }
-      return [
-        ...isList ? listMenus() : [],
-        byAge && !showKept ? h(PeriodMenu, {
-          key: "period",
-          prefs,
-          joined,
-          disabled: Boolean(busy),
-          onChange: (change) => {
-            setOn(/* @__PURE__ */ new Set());
-            updatePrefs(change);
-          }
-        }) : null,
-        hasMenu && !showKept ? h(AdderMenu, {
-          key: "by",
-          value: who,
-          choices: [...new Set(choices)],
-          disabled: Boolean(busy),
-          onChange: anew(setBy),
-          joined: hasJoined || joined ? joined : void 0,
-          onScope: anew(setJoined)
-        }) : null,
-        !hasMenu && kind !== "forgotten" && !isList ? h("span", { key: "hint", className: "tp-bar-hint", title: hint }, hint) : null,
-        kind === "forgotten" ? h(
-          "button",
-          {
-            key: "kept",
-            type: "button",
-            className: `tp-option tp-kept-toggle${showKept ? " tp-option-on" : ""}`,
-            "aria-pressed": showKept,
-            title: t("keptTracks"),
-            "aria-label": `${t("keptTracks")}: ${keptList.length}`,
-            disabled: Boolean(busy),
-            onClick: () => {
-              setOn(/* @__PURE__ */ new Set());
-              setShowKept(!showKept);
-            }
-          },
-          svgNode(ICONS.shield),
-          showKept ? h("b", null, t("keptTracks")) : null,
-          String(keptList.length)
-        ) : null
-      ];
-    }
-    const master = (disabled) => h(MasterTick, {
-      total: pickable.length,
-      // A search only hides rows, what is ticked behind it still counts.
-      picked: ticked || (selected > 0 ? 1 : 0),
-      disabled,
-      onPick: () => {
-        const keys = pickable.map((track) => track.key);
-        const all = ticked === keys.length;
-        if (isList && !bySong) {
-          setOn((prev) => {
-            const next = new Set(prev);
-            for (const key of keys) all ? next.delete(key) : next.add(key);
-            return next;
-          });
-        } else setOn(new Set(all ? [] : keys));
-      }
-    });
-    const note = (text, button) => h(
-      "div",
-      { className: "tp-copies-done", role: "status" },
-      h("b", { title: text }, text),
-      button
-    );
-    const undoButton = (onClick) => h(
-      "button",
-      {
-        type: "button",
-        className: "tp-btn tp-btn-primary tp-btn-xs",
-        "data-key": "undo",
-        disabled: Boolean(busy),
-        onClick
-      },
-      svgNode(busy ? ICONS.spinner : ICONS.undo),
-      t("undo")
-    );
-    function acts() {
-      const none = selected === 0 || Boolean(busy);
-      const crowded = chosen.filter((group) => isShared(group.uri));
-      const label = target ? t("movingTo", { name: target.name }) : t("moveTo");
-      const uris = chosen.flatMap(({ tracks }) => tracks.map(({ uri }) => uri));
-      const add = () => openTicks(uris, {
-        back: isList ? { tab: "playlists", playlist: only } : { tab: "copies", kind, copiesOf: null }
-      });
-      return h(
-        "div",
-        { className: `tp-acts${selected === 0 && !target ? " tp-acts-idle" : ""}` },
-        target ? null : h(
-          "button",
-          {
-            type: "button",
-            className: "tp-option tp-ticks-open",
-            "data-key": "a",
-            title: t("ticksMenu"),
-            "aria-label": t("ticksMenu"),
-            disabled: none,
-            onClick: add
-          },
-          svgNode(ICONS.plus),
-          h("b", null, t("ticksShort"))
-        ),
-        h(
-          "button",
-          {
-            type: "button",
-            className: `tp-option tp-move${target ? " tp-option-on" : ""}`,
-            "data-key": "m",
-            title: target ? t("moveStop") : label,
-            "aria-label": target ? `${label}. ${t("moveStop")}` : label,
-            disabled: target ? Boolean(busy) : none,
-            onClick: () => target ? setTarget(null) : setPicking("move")
-          },
-          svgNode(ICONS.move),
-          h("b", null, label),
-          target ? svgNode(ICONS.close) : null
-        ),
-        h(SharedNote, { playlists: crowded }),
-        outcome?.entry && crowded.length === 0 ? h(
-          "button",
-          {
-            type: "button",
-            className: "tp-option tp-acts-undo",
-            "data-key": "undo",
-            title: t("undo"),
-            "aria-label": t("undo"),
-            disabled: Boolean(busy),
-            onClick: undo
-          },
-          svgNode(busy ? ICONS.spinner : ICONS.undo)
-        ) : null
-      );
-    }
-    const opened = isList ? playlistIndex.playlists.get(only) : null;
-    const count = showKept ? keptList.length : rows.length;
-    const playedFact = opened && listFacts.played(only);
-    const options = () => h(
-      "div",
-      { className: "tp-options" },
-      selected > 0 || target ? acts() : locked ? note(t("copiesLockedHint"), null) : justKept ? note(
-        t("keptDone", { name: justKept.name }),
-        undoButton(() => keep(justKept, false))
-      ) : outcome ? note(describe(outcome), outcome.entry ? undoButton(undo) : null) : showKept || held ? null : acts()
-    );
-    return h(
-      "div",
-      { className: "tp-main tp-copies tp-tidy", ref: mainRef },
-      opened ? h(
-        "div",
-        { className: "tp-header", onMouseDown: onDragStart },
-        h(
-          "button",
-          {
-            type: "button",
-            className: "tp-back",
-            title: t("back"),
-            "aria-label": t("back"),
-            onClick: () => updateOverlay({ playlist: null })
-          },
-          svgNode(ICONS.chevron)
-        ),
-        opened.imageUrl ? h("img", {
-          className: "tp-cover tp-open",
-          src: opened.imageUrl,
-          alt: "",
-          draggable: false,
-          ...openProps(only)
-        }) : null,
-        h(
-          "div",
-          { className: "tp-title-wrap" },
-          h(
-            "div",
-            { className: "tp-title-line" },
-            h("div", { className: "tp-title", title: opened.name }, opened.name),
-            h(Info, { text: hint })
-          ),
-          h(
-            "div",
-            { className: "tp-subtitle", title: playedFact?.title },
-            [
-              t("tracksFound", { count }),
-              playedFact && t("playedAgo", { when: playedFact.text })
-            ].filter(Boolean).join(" • ")
-          )
-        ),
-        h(LockButton, {
-          on: locked,
-          onToggle: () => {
-            setOn(/* @__PURE__ */ new Set());
-            setTarget(null);
-            setProtected(only, locked ? null : opened);
-          }
-        }),
-        h(CloseButton)
-      ) : h(Header, {
-        title: t("tabCleanup"),
-        subtitle: t("tracksFound", { count }),
-        info: `${hint} ${t("lockedLeftOut")}`,
-        onDragStart
-      }),
-      isList ? h(
-        "div",
-        { className: "tp-search-wrap" },
-        h(
-          "div",
-          { className: "tp-search-box" },
-          svgNode(ICONS.search),
-          h("input", {
-            className: "tp-search-input",
-            type: "text",
-            placeholder: t("searchTracks"),
-            "aria-label": t("searchTracks"),
-            value: query,
-            onChange: (e) => {
-              setQuery(e.target.value);
-              setLimit(PAGE_ROWS);
-            }
-          })
-        )
-      ) : h(CleanupPills, { active: kind, prefs }),
-      h(
-        "div",
-        { className: `tp-tidy-bar${kind === "compare" ? " tp-pair" : ""}` },
-        ...bar(),
-        showKept || kind === "compare" || held ? null : master(Boolean(busy))
-      ),
-      h(
-        "div",
-        { className: "tp-scroll", key: showKept ? "kept" : "list" },
-        !loaded ? h(EmptyState, { icon: ICONS.spinner, text: t("scanning") }) : count === 0 ? h(
-          EmptyState,
-          showKept ? { icon: ICONS.shield, text: t("keptEmpty") } : { icon, text: ready ? nothing : hint }
-        ) : showKept ? keptList.map(
-          (track) => h(KeptRow, {
-            key: track.key,
-            track,
-            onBack: () => keep(track, false)
-          })
-        ) : [
-          crowd ? h(CrowdSwitch, {
-            key: "crowd",
-            crowd,
-            disabled: Boolean(busy)
-          }) : null,
-          kind === "compare" ? h(
-            "div",
-            { key: "all", className: "tp-tidy-list tp-tidy-all" },
-            h("span", null, t("tracksFound", { count })),
-            held ? null : master(Boolean(busy))
-          ) : null,
-          ...list(),
-          shown.length < rows.length ? h(
-            "button",
-            {
-              key: "more",
-              type: "button",
-              className: "tp-btn tp-btn-ghost tp-btn-xs tp-more",
-              onClick: () => setLimit(limit + PAGE_ROWS)
-            },
-            t("showMore")
-          ) : null
-        ]
-      ),
-      toss.tray,
-      slice ? options() : null,
-      slice ? h(
-        "div",
-        { className: "tps-dock" },
-        h(SlideControl, {
-          label: busy === "removing" ? t("removing") : target ? t("slideMove") : t("slideRemove"),
-          count: busy ? 0 : selected,
-          icon: ICONS.slide,
-          armedIcon: target ? ICONS.move : ICONS.trash,
-          busy: busy === "removing",
-          disabled: selected === 0 || busy === "restoring",
-          onDone: remove
-        })
-      ) : h(
-        Footer,
-        null,
-        options(),
-        h(RemoveButton, {
-          label: t(target ? "moveCount" : "removeCount", { count: selected }),
-          question: target ? t("tracksMoveAsk", { count: selected, name: target.name }) : t("tracksAsk", { count: selected }),
-          busy: busy === "removing",
-          disabled: selected === 0 || Boolean(busy),
-          onRemove: remove
-        })
-      )
-    );
-  }
 
   // src/ui/menus.js
   function Menu({ className = "", icon, label, bare, on, disabled, children }) {
@@ -11771,6 +10806,137 @@ ${letters.slice(0, count2).join("")}…`
     );
   }
 
+  // src/ui/purge/slide-control.js
+  var SLIDE_DONE = 0.92;
+  function SlideControl({
+    label,
+    count,
+    icon,
+    armedIcon,
+    busy,
+    disabled,
+    reversed,
+    clickRuns,
+    onMove,
+    onDone
+  }) {
+    const trackRef = useRef(null);
+    const knobRef = useRef(null);
+    const trailRef = useRef(null);
+    const drag = useRef({ value: 0, frame: 0 });
+    const fromRight = Boolean(reversed);
+    function place(value, settle) {
+      const [track, knob] = [trackRef.current, knobRef.current];
+      if (!track || !knob) return;
+      const room = track.clientWidth - knob.offsetWidth - 10;
+      const x = fromRight ? room * (1 - value) : room * value;
+      drag.current.value = value;
+      knob.classList.toggle("tps-settle", Boolean(settle));
+      knob.style.transform = `translateX(${x}px)`;
+      track.classList.toggle("tps-armed", !busy && value > SLIDE_DONE);
+      const trail = trailRef.current;
+      trail.classList.toggle("tps-settle", Boolean(settle));
+      trail.style.clipPath = fromRight ? `inset(0 0 0 ${x}px round 10px)` : `inset(0 ${room - x}px 0 0 round 10px)`;
+      onMove?.(value, settle);
+    }
+    React.useLayoutEffect(() => {
+      place(busy ? 1 : 0, false);
+      const observer = new ResizeObserver(() => place(drag.current.value, false));
+      observer.observe(trackRef.current);
+      return () => {
+        observer.disconnect();
+        cancelAnimationFrame(drag.current.frame);
+      };
+    }, [busy, reversed]);
+    function finish() {
+      place(1, true);
+      onDone();
+    }
+    function run() {
+      const start = performance.now();
+      const step = (now) => {
+        const at = Math.min(1, (now - start) / 420);
+        place(at * at * (3 - 2 * at), false);
+        if (at < 1) drag.current.frame = requestAnimationFrame(step);
+        else finish();
+      };
+      drag.current.frame = requestAnimationFrame(step);
+    }
+    function onPointerDown(e) {
+      if (e.button !== 0 || disabled || busy) return;
+      const knob = knobRef.current;
+      const room = trackRef.current.clientWidth - knob.offsetWidth - 10;
+      const startX = e.clientX;
+      let moved = false;
+      knob.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        const delta = (ev.clientX - startX) * (fromRight ? -1 : 1);
+        if (Math.abs(delta) > 3) moved = true;
+        if (moved) place(Math.max(0, Math.min(1, delta / room)), false);
+      };
+      const end = (ev) => {
+        knob.removeEventListener("pointermove", move);
+        knob.removeEventListener("pointerup", end);
+        knob.removeEventListener("pointercancel", end);
+        drag.current.moved = moved;
+        if (ev.type === "pointerup" && drag.current.value > SLIDE_DONE) finish();
+        else place(0, true);
+      };
+      knob.addEventListener("pointermove", move);
+      knob.addEventListener("pointerup", end);
+      knob.addEventListener("pointercancel", end);
+    }
+    function onClick(e) {
+      if (disabled || busy) return;
+      if (e.detail === 0 || clickRuns && !drag.current.moved) {
+        run();
+        return;
+      }
+      if (drag.current.moved) return;
+      const knob = knobRef.current;
+      knob.classList.remove("tps-nudge");
+      void knob.offsetWidth;
+      knob.classList.add("tps-nudge");
+    }
+    const words = h(
+      "span",
+      { className: "tps-slide-label" },
+      h("b", null, label),
+      count ? h("span", { className: "tps-slide-count" }, count) : null
+    );
+    return h(
+      "div",
+      {
+        ref: trackRef,
+        className: `tps-slide${busy ? " tps-slide-busy" : ""}${reversed ? " tps-slide-back" : ""}${disabled && !busy ? " tps-slide-off" : ""}`,
+        style: { "--dir": fromRight ? -1 : 1 }
+      },
+      words,
+      h("span", { className: "tps-trail", ref: trailRef, "aria-hidden": true }, words),
+      h(
+        "button",
+        {
+          ref: knobRef,
+          type: "button",
+          className: "tps-knob",
+          "data-key": clickRuns ? "undo" : void 0,
+          "aria-label": count ? `${label} (${count})` : label,
+          disabled: disabled || busy,
+          onPointerDown,
+          onClick
+        },
+        busy ? svgNode(ICONS.spinner) : [
+          h("span", { key: "go", className: "tps-knob-go" }, svgNode(icon)),
+          h(
+            "span",
+            { key: "do", className: "tps-knob-do" },
+            svgNode(armedIcon)
+          )
+        ]
+      )
+    );
+  }
+
   // src/ui/stats-view.js
   function CountUp({ value, delay = 0, time = 900 }) {
     const [shown, setShown] = useState(() => isStill() ? value : 0);
@@ -12570,6 +11736,857 @@ ${letters.slice(0, count2).join("")}…`
         h(RemoveButton, {
           label: t("removeCount", { count: selected }),
           question: t("copiesAsk", { count: selected }),
+          busy: busy === "removing",
+          disabled: selected === 0 || Boolean(busy),
+          onRemove: remove
+        })
+      )
+    );
+  }
+
+  // src/cleanup/common.js
+  function findIn(uri, filter = "all") {
+    const pl = playlistIndex.playlists.get(uri);
+    if (!pl) return [];
+    const digest = digestOf(pl);
+    const keep = kept.load();
+    const matches = forgottenTest();
+    const tracks = {
+      all: () => entriesOf(pl),
+      copies: () => digest.copies.flatMap(({ copies }) => copies.slice(1)).sort((a, b) => a.index - b.index),
+      versions: () => digest.versions,
+      unplayable: () => digest.unplayable,
+      forgotten: () => entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
+        (entry) => !keep.has(kept.key(entry))
+      )
+    }[filter]();
+    return tracks.length > 0 ? [cleanupGroup(pl, tracks)] : [];
+  }
+  function findCommon(firstUri, secondUri) {
+    const first = playlistIndex.playlists.get(firstUri);
+    const second = playlistIndex.playlists.get(secondUri);
+    if (!first || !second || first === second || isProtected(secondUri)) return [];
+    const shared = /* @__PURE__ */ new Set();
+    for (const [id, occurrences] of second.tracksById) {
+      if (first.tracksById.has(id)) for (const occ of occurrences) shared.add(occ.index);
+    }
+    const lengths = /* @__PURE__ */ new Map();
+    for (const entry of entriesOf(first)) {
+      const key = recordingKey(entry);
+      if (key) lengths.set(key, [...lengths.get(key) || [], entry.duration]);
+    }
+    const tracks = entriesOf(second).filter(
+      (entry) => shared.has(entry.index) || lengths.get(recordingKey(entry))?.some((length) => Math.abs(length - entry.duration) <= COPY_GAP_MS)
+    );
+    return tracks.length > 0 ? [cleanupGroup(second, tracks)] : [];
+  }
+
+  // src/ui/cleanup/tidy-view.js
+  var formatLength = (ms) => {
+    const seconds = Math.round(ms / 1e3);
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  };
+  function TidyRow({ track, facts, checked, locked, held, gone, action, onToggle }) {
+    return h(
+      "div",
+      {
+        className: `tps-strip${checked || !onToggle ? "" : " tps-kept"}${held ? " tp-held" : ""}${gone ? " tp-copies-gone" : ""}`,
+        "data-strip": track.key,
+        ...onToggle ? {
+          role: "checkbox",
+          tabIndex: locked ? -1 : 0,
+          "aria-checked": checked,
+          "aria-disabled": locked,
+          onMouseEnter: locked ? void 0 : focusRow,
+          onClick: () => !locked && onToggle(track),
+          onKeyDown: (e) => {
+            if (e.target !== e.currentTarget) return;
+            if (e.key !== " " && e.key !== "Enter") return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (!locked) onToggle(track);
+          }
+        } : null
+      },
+      h(Artwork, {
+        className: "tps-art",
+        imageUrl: track.imageUrl,
+        icon: ICONS.track,
+        away: gone,
+        open: openProps(track.playlist, track)
+      }),
+      h(
+        "span",
+        { className: "tp-item" },
+        h(
+          "span",
+          { className: "tp-item-name", title: `${track.name} • ${track.artists}` },
+          track.name,
+          track.artists ? h("span", { className: "tp-copy-artist" }, track.artists) : null
+        ),
+        facts ? h("span", { className: "tp-item-fact", title: facts }, facts) : null,
+        isByOther(track) ? h(Adder, { entry: track }) : null
+      ),
+      action ? h(
+        "button",
+        {
+          type: "button",
+          className: "tp-option tp-item-action",
+          title: action.label,
+          "aria-label": action.label,
+          disabled: locked,
+          onClick: (e) => {
+            e.stopPropagation();
+            action.run(track);
+          }
+        },
+        svgNode(action.icon),
+        h("b", null, action.label)
+      ) : null,
+      onToggle ? h(
+        "span",
+        { className: `tps-tick${checked ? " tps-tick-on" : ""}` },
+        checked ? svgNode(ICONS.check) : null
+      ) : null
+    );
+  }
+  function KeptRow({ track, onBack }) {
+    return h(TidyRow, {
+      track,
+      facts: playlistIndex.playlists.get(track.playlist)?.name,
+      action: { icon: ICONS.undo, label: t("keptBack"), run: onBack }
+    });
+  }
+  var PAGE_ROWS = 100;
+  var compared = { first: null, second: null };
+  function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragStart }) {
+    const isList = kind === "playlist";
+    const [loaded, setLoaded] = useState(() => playlistIndex.initialized ? {} : null);
+    const [on, setOn] = useState(() => /* @__PURE__ */ new Set());
+    const [busy, setBusy] = useState(null);
+    const [outcome, setOutcome] = useState(null);
+    const [limit, setLimit] = useState(PAGE_ROWS);
+    const [pair, setPair] = useState(() => ({ ...compared }));
+    const [picking, setPicking] = useState(null);
+    const [by, setBy] = useState(kind === "others" ? "others" : "all");
+    const [joined, setJoined] = useState(false);
+    const [showKept, setShowKept] = useState(false);
+    const [justKept, setJustKept] = useState(null);
+    const [target, setTarget] = useState(null);
+    const [filter, setFilter] = useState("all");
+    const [sort, setSort] = useState("order");
+    const [query, setQuery] = useState("");
+    const mountedRef = useRef(true);
+    const mainRef = useRef(null);
+    const toss = useToss();
+    useLastPlayed(isList);
+    const page = [filter, pair.first, pair.second, joined].join();
+    const before = toss.now?.kind === "out" && toss.now.page === page && toss.now.found;
+    const bySong = kind === "versions" || isList && filter === "versions";
+    const byAge = kind === "forgotten" || isList && filter === "forgotten";
+    async function load() {
+      try {
+        await playlistIndex.sync();
+      } catch (err) {
+        problems.add("Using the saved index", err);
+      }
+      if (mountedRef.current) setLoaded({});
+    }
+    useEffect(() => {
+      mountedRef.current = true;
+      return () => {
+        mountedRef.current = false;
+      };
+    }, []);
+    useEffect(() => {
+      if (!refreshing) load();
+    }, [refreshing]);
+    useEffect(() => {
+      const uri = isList ? only : kind === "compare" ? pair.second : null;
+      if (!uri) return;
+      learnShared([{ uri }]).then(() => {
+        if (mountedRef.current) setLoaded((prev) => prev && {});
+      });
+    }, [pair.second]);
+    const found = React.useMemo(() => {
+      if (!loaded) return [];
+      if (before) return before;
+      if (isList) return findIn(only, filter);
+      if (kind === "versions") return prefs.findVersions ? findVersions(joined) : [];
+      if (kind === "unplayable") return findUnplayable(joined);
+      if (kind === "forgotten") return findForgotten(joined);
+      if (kind === "others") return by === "me" ? findMine(joined) : findOthers(joined);
+      return findCommon(pair.first, pair.second);
+    }, [
+      loaded,
+      before,
+      kind,
+      filter,
+      pair,
+      guards,
+      joined,
+      kind === "others" && by === "me",
+      prefs.forgottenYears,
+      prefs.forgottenIn,
+      prefs.findVersions
+    ]);
+    const keptList = React.useMemo(
+      () => loaded && kind === "forgotten" ? findKept() : [],
+      [loaded, kind]
+    );
+    const adders = React.useMemo(() => {
+      const from = kind === "others" ? loaded ? findOthers(joined) : [] : found;
+      const all = from.flatMap((group) => group.tracks).filter(isByOther);
+      return [...new Set(all.map((track) => track.addedBy))];
+    }, [found]);
+    usePeople(adders);
+    const who = by.includes(":") && !adders.includes(by) ? "others" : by;
+    const matches = (track) => who === "all" || who === "others" && isByOther(track) || who === "me" && isByMe(track) || track.addedBy === who;
+    function arrange(tracks) {
+      const locale = activeLocaleTag || "en";
+      const needle = query.trim().toLocaleLowerCase(locale);
+      const list2 = tracks.filter(
+        (track) => [track.name, track.artists, track.album].some(
+          (text2) => text2?.toLocaleLowerCase(locale).includes(needle)
+        )
+      );
+      const { compare } = new Intl.Collator(locale, { numeric: true });
+      const text = {
+        title: (track) => track.name,
+        artist: (track) => track.artists,
+        person: (track) => track.addedBy ? people.get(track.addedBy).name : ""
+      }[sort];
+      if (bySong || sort === "order") return list2;
+      if (text) return list2.sort((a, b) => compare(text(a), text(b)));
+      const turn = sort === "newest" ? -1 : 1;
+      return list2.sort((a, b) => turn * ((a.addedAt || 0) - (b.addedAt || 0)));
+    }
+    const { groups, rows } = React.useMemo(() => {
+      const songs = new Set(
+        found.flatMap((group) => group.tracks.filter(matches).map((tr) => tr.song))
+      );
+      const list2 = found.map((group) => ({
+        ...group,
+        tracks: group.tracks.filter(
+          (track) => track.song ? songs.has(track.song) : matches(track)
+        )
+      })).filter((group) => group.tracks.length > 0);
+      const all = list2.flatMap((group) => group.tracks);
+      if (kind === "forgotten") all.sort((a, b) => a.addedAt - b.addedAt);
+      return { groups: list2, rows: isList ? arrange(all) : all };
+    }, [found, who, sort, query]);
+    const pickable = React.useMemo(() => {
+      const fitting = rows.filter(matches);
+      if (!bySong) return fitting;
+      const left = /* @__PURE__ */ new Map();
+      for (const { song } of rows) left.set(song, (left.get(song) || 0) + 1);
+      return [...fitting].reverse().filter(({ song }) => {
+        if (left.get(song) < 2) return false;
+        left.set(song, left.get(song) - 1);
+        return true;
+      });
+    }, [rows, who]);
+    let end = Math.min(limit, rows.length);
+    while (rows[end]?.song && rows[end].song === rows[end - 1].song) end++;
+    const shown = rows.slice(0, end);
+    const affected = isList ? only : kind === "compare" ? pair.second : null;
+    const locked = isList && isProtected(only);
+    const others = affected && !locked ? crowdOf(affected) : null;
+    const crowd = isList && others === "shared" ? null : others;
+    const held = locked || Boolean(crowd && isHeld(affected));
+    const chosen = (held ? [] : groups).map((group) => ({ ...group, tracks: group.tracks.filter((tr) => on.has(tr.key)) })).filter((group) => group.tracks.length > 0);
+    const selected = countTracks(chosen);
+    function toggle(track) {
+      setOn((prev) => {
+        const next = new Set(prev);
+        if (!next.delete(track.key)) next.add(track.key);
+        return next;
+      });
+    }
+    function keep(track, yes = true) {
+      kept.set(track, yes);
+      setJustKept(yes ? track : null);
+      setOn((prev) => new Set([...prev].filter((key) => key !== track.key)));
+      setLoaded({});
+    }
+    function choose(next) {
+      Object.assign(compared, next);
+      setPair({ ...compared });
+      setOn(/* @__PURE__ */ new Set());
+      setPicking(null);
+    }
+    function describe(result) {
+      const { name } = result.target || {};
+      if (result.moveFailed) return t("moveFailed", { name });
+      if (result.failures.length > 0) {
+        return t("copiesFailed", { list: result.failures.join(", ") });
+      }
+      return name ? t("tracksMoved", { name, count: result.removed }) : t("tracksRemoved", { count: result.removed });
+    }
+    async function remove() {
+      if (busy || selected === 0) return;
+      setBusy("removing");
+      setOutcome(null);
+      setJustKept(null);
+      const cleanup = {
+        kind: isList ? filter : kind,
+        ...byAge ? { years: prefs.forgottenYears, year: prefs.forgottenIn } : null,
+        by: who === "all" || who === kind ? void 0 : who,
+        // The playlist that kept its tracks
+        kept: kind === "compare" ? nameOf(pair.first) : void 0
+      };
+      const thrown = shown.filter((track) => on.has(track.key));
+      const flight = {
+        page,
+        found,
+        goals: target ? [goalOf(target.uri, target)] : void 0,
+        coverOf: (key) => thrown.find((track) => track.key === key).imageUrl,
+        findFrame: (key) => findByKey(mainRef.current, "strip", key)?.querySelector(".tps-art") || "air"
+      };
+      toss.start("in", thrown.map(({ key }) => key), flight);
+      const result = await purgePicked(
+        chosen,
+        // All tracks of a playlist: no kind of cleanup
+        cleanup.kind === "all" ? void 0 : cleanup,
+        target,
+        (uri, ok) => {
+          for (const { key, playlist } of thrown) {
+            if (playlist === uri) toss.land(key, ok);
+          }
+        }
+      );
+      await toss.settle();
+      if (!mountedRef.current) {
+        Spicetify.showNotification(describe(result), result.failures.length > 0);
+        return;
+      }
+      toss.clear();
+      setOutcome({ ...result, thrown, flight });
+      if (!result.moveFailed) {
+        setOn(/* @__PURE__ */ new Set());
+        setTarget(null);
+      }
+      setLoaded({});
+      setBusy(null);
+    }
+    async function undo() {
+      if (busy) return;
+      setBusy("restoring");
+      const { thrown, flight } = outcome;
+      const land = (uri) => {
+        for (const { key, playlist } of thrown) if (playlist === uri) toss.land(key);
+      };
+      toss.start("out", thrown.map(({ key }) => key).reverse(), flight);
+      const failures = await restoreEntry(outcome.entry, ({ playlists }) => {
+        for (const { uri, restored } of playlists) if (restored) land(uri);
+      });
+      await toss.settle();
+      if (failures) notifyRestored(outcome.entry, failures);
+      if (!mountedRef.current) return;
+      if (failures?.length === 0) setOutcome(null);
+      await load();
+      if (!mountedRef.current) return;
+      toss.clear();
+      setBusy(null);
+    }
+    if (picking === "move") {
+      return h(PlaylistPicker, {
+        title: t("moveTitle"),
+        fresh: true,
+        without: affected,
+        onPick: ({ uri, id, name, isNew }) => {
+          setTarget({ uri, id, name, isNew });
+          setPicking(null);
+        },
+        onBack: () => setPicking(null),
+        onDragStart
+      });
+    }
+    if (picking) {
+      return h(PlaylistPicker, {
+        title: t("comparePick"),
+        without: picking === "first" ? pair.second : pair.first,
+        onPick: (pl) => choose({ [picking]: pl.uri }),
+        onBack: () => setPicking(null),
+        onDragStart
+      });
+    }
+    const nameOf = (uri) => playlistIndex.playlists.get(uri)?.name;
+    const ready = kind !== "compare" || nameOf(pair.first) && nameOf(pair.second);
+    const action = { icon: ICONS.shield, label: t("forgottenKeep"), run: keep };
+    function factsOf(track) {
+      if (bySong) {
+        return [track.album, formatLength(track.duration), `#${track.index + 1}`].filter(Boolean).join(" • ");
+      }
+      if (isList) {
+        const date = track.addedAt && !isByOther(track) && formatDay(track.addedAt);
+        return [`#${track.index + 1}`, date, track.album].filter(Boolean).join(" • ");
+      }
+      if (kind !== "forgotten") return track.album;
+      return isByOther(track) ? nameOf(track.playlist) : `${nameOf(track.playlist)} • ${formatDay(track.addedAt)}`;
+    }
+    const row = (track) => h(TidyRow, {
+      key: track.key,
+      track,
+      facts: factsOf(track),
+      checked: !held && on.has(track.key),
+      locked: Boolean(busy) || held,
+      held: held && !locked,
+      gone: toss.gone.has(track.key),
+      action: kind === "forgotten" ? action : null,
+      onToggle: locked ? null : toggle
+      // only to look at
+    });
+    function list() {
+      if (kind === "forgotten" || kind === "compare" || isList && !bySong) {
+        return shown.map(row);
+      }
+      const out = [];
+      for (const group of groups) {
+        const tracks = shown.filter((track) => track.playlist === group.uri);
+        if (tracks.length === 0) continue;
+        if (!isList) out.push(
+          h(
+            "div",
+            { key: group.uri, className: "tp-tidy-list" },
+            h("span", { title: group.name }, group.name),
+            isShared(group.uri) ? h(SharedMark) : null,
+            kind === "versions" ? null : h("small", null, group.tracks.length)
+          )
+        );
+        if (!bySong) {
+          out.push(...tracks.map(row));
+          continue;
+        }
+        for (const song of new Set(tracks.map((track) => track.song))) {
+          const versions = tracks.filter((track) => track.song === song);
+          out.push(
+            h(
+              "div",
+              { key: song, className: "tp-song", role: "group" },
+              h(
+                "div",
+                { className: "tp-song-mark" },
+                svgNode(ICONS.versions),
+                t("versionsBadge", { count: versions.length })
+              ),
+              ...versions.map(row)
+            )
+          );
+        }
+      }
+      return out;
+    }
+    const side = (which) => {
+      const pl = playlistIndex.playlists.get(pair[which]);
+      const goes = which === "second";
+      const fate = goes ? t("copyGoes") : t("copyStays");
+      return h(
+        "button",
+        {
+          type: "button",
+          className: `tp-side${goes ? " tp-side-goes" : ""}`,
+          disabled: Boolean(busy),
+          title: pl?.name,
+          "aria-label": `${fate}: ${pl?.name || t("comparePick")}`,
+          onClick: () => setPicking(which)
+        },
+        pl?.imageUrl ? h("img", { src: pl.imageUrl, alt: "", draggable: false }) : pl ? h("span", { className: "tp-side-art" }, svgNode(ICONS.playlist)) : null,
+        h(
+          "span",
+          { className: `tp-side-text${pl ? "" : " tp-side-none"}` },
+          h("b", null, pl?.name || t("comparePick")),
+          h("small", null, fate)
+        ),
+        h(
+          "span",
+          { className: "tp-side-mark" },
+          svgNode(goes ? ICONS.trash : ICONS.shield)
+        )
+      );
+    };
+    const hint = {
+      versions: t("versionsHint"),
+      unplayable: t("unplayableHint"),
+      forgotten: t("forgottenHint"),
+      others: t("othersHint"),
+      compare: t("compareHint"),
+      playlist: t("playlistHint")
+    }[kind];
+    const nothing = {
+      versions: t("versionsEmpty"),
+      unplayable: t("unplayableEmpty"),
+      forgotten: t("forgottenEmpty"),
+      others: who === "others" ? t("othersEmpty") : t("historyNoMatch"),
+      compare: isProtected(pair.second) ? t("copiesLockedHint") : t("compareEmpty"),
+      playlist: t("historyNoMatch")
+    }[kind];
+    const [, icon] = CLEANUP_KINDS.find(([id]) => id === kind) || [, ICONS.emptySearch];
+    const named = adders.filter((uri) => people.load().has(uri));
+    const choices = [kind === "others" ? "others" : "all", "others", "me", ...named];
+    const hasJoined = !isList && playlistsOf(true).length > 0;
+    const hasMenu = kind === "others" || adders.length > 0 || hasJoined;
+    const ticked = pickable.filter((track) => on.has(track.key)).length;
+    const anew = (set) => (value) => {
+      setOn(/* @__PURE__ */ new Set());
+      setLimit(PAGE_ROWS);
+      set(value);
+    };
+    function listMenus() {
+      const digest = digestOf(playlistIndex.playlists.get(only));
+      const count2 = (name) => findIn(only, name)[0]?.tracks.length || 0;
+      const filters = [
+        ["all", t("filterAll"), ICONS.track, count2("all")],
+        ...CLEANUP_KINDS.filter(
+          ([id]) => ["copies", "unplayable", "forgotten"].includes(id) || id === "versions" && prefs.findVersions
+        ).map(([id, mark, label]) => [
+          id,
+          t(label),
+          mark,
+          // Any period can be chosen there.
+          id === "forgotten" ? digest.dated.length ? void 0 : 0 : count2(id)
+        ])
+      ];
+      const sorts = [
+        ["order", t("sortOrder"), ICONS.list],
+        ["newest", t("sortNewest"), ICONS.clock],
+        ["oldest", t("sortOldest"), ICONS.history],
+        ["title", t("sortTitle"), ICONS.track],
+        ["artist", t("sortArtist"), ICONS.library],
+        adders.length > 0 ? ["person", t("sortPerson"), ICONS.people] : null
+      ].filter(Boolean);
+      return [
+        h(PickMenu, {
+          key: "filter",
+          className: "tp-filter",
+          icon: ICONS.filter,
+          title: t("filterLabel"),
+          choices: filters,
+          value: filter,
+          on: filter !== "all",
+          disabled: Boolean(busy),
+          onChange: anew(setFilter)
+        }),
+        bySong ? null : h(PickMenu, {
+          key: "sort",
+          className: "tp-sort",
+          icon: ICONS.sort,
+          title: t("sortLabel"),
+          choices: sorts,
+          value: sorts.some(([id]) => id === sort) ? sort : "order",
+          bare: true,
+          on: sort !== "order",
+          disabled: Boolean(busy),
+          onChange: setSort
+        })
+      ];
+    }
+    function bar() {
+      if (kind === "compare") {
+        return [
+          side("first"),
+          h(
+            "button",
+            {
+              key: "swap",
+              type: "button",
+              className: "tp-tool",
+              title: t("compareSwap"),
+              "aria-label": t("compareSwap"),
+              disabled: Boolean(busy),
+              onClick: () => choose({ first: pair.second, second: pair.first })
+            },
+            svgNode(ICONS.swap)
+          ),
+          side("second")
+        ];
+      }
+      return [
+        ...isList ? listMenus() : [],
+        byAge && !showKept ? h(PeriodMenu, {
+          key: "period",
+          prefs,
+          joined,
+          disabled: Boolean(busy),
+          onChange: (change) => {
+            setOn(/* @__PURE__ */ new Set());
+            updatePrefs(change);
+          }
+        }) : null,
+        hasMenu && !showKept ? h(AdderMenu, {
+          key: "by",
+          value: who,
+          choices: [...new Set(choices)],
+          disabled: Boolean(busy),
+          onChange: anew(setBy),
+          joined: hasJoined || joined ? joined : void 0,
+          onScope: anew(setJoined)
+        }) : null,
+        !hasMenu && kind !== "forgotten" && !isList ? h("span", { key: "hint", className: "tp-bar-hint", title: hint }, hint) : null,
+        kind === "forgotten" ? h(
+          "button",
+          {
+            key: "kept",
+            type: "button",
+            className: `tp-option tp-kept-toggle${showKept ? " tp-option-on" : ""}`,
+            "aria-pressed": showKept,
+            title: t("keptTracks"),
+            "aria-label": `${t("keptTracks")}: ${keptList.length}`,
+            disabled: Boolean(busy),
+            onClick: () => {
+              setOn(/* @__PURE__ */ new Set());
+              setShowKept(!showKept);
+            }
+          },
+          svgNode(ICONS.shield),
+          showKept ? h("b", null, t("keptTracks")) : null,
+          String(keptList.length)
+        ) : null
+      ];
+    }
+    const master = (disabled) => h(MasterTick, {
+      total: pickable.length,
+      // A search only hides rows, what is ticked behind it still counts.
+      picked: ticked || (selected > 0 ? 1 : 0),
+      disabled,
+      onPick: () => {
+        const keys = pickable.map((track) => track.key);
+        const all = ticked === keys.length;
+        if (isList && !bySong) {
+          setOn((prev) => {
+            const next = new Set(prev);
+            for (const key of keys) all ? next.delete(key) : next.add(key);
+            return next;
+          });
+        } else setOn(new Set(all ? [] : keys));
+      }
+    });
+    const note = (text, button) => h(
+      "div",
+      { className: "tp-copies-done", role: "status" },
+      h("b", { title: text }, text),
+      button
+    );
+    const undoButton = (onClick) => h(
+      "button",
+      {
+        type: "button",
+        className: "tp-btn tp-btn-primary tp-btn-xs",
+        "data-key": "undo",
+        disabled: Boolean(busy),
+        onClick
+      },
+      svgNode(busy ? ICONS.spinner : ICONS.undo),
+      t("undo")
+    );
+    function acts() {
+      const none = selected === 0 || Boolean(busy);
+      const crowded = chosen.filter((group) => isShared(group.uri));
+      const label = target ? t("movingTo", { name: target.name }) : t("moveTo");
+      const uris = chosen.flatMap(({ tracks }) => tracks.map(({ uri }) => uri));
+      const add = () => openTicks(uris, {
+        back: isList ? { tab: "playlists", playlist: only } : { tab: "copies", kind, copiesOf: null }
+      });
+      return h(
+        "div",
+        { className: `tp-acts${selected === 0 && !target ? " tp-acts-idle" : ""}` },
+        target ? null : h(
+          "button",
+          {
+            type: "button",
+            className: "tp-option tp-ticks-open",
+            "data-key": "a",
+            title: t("ticksMenu"),
+            "aria-label": t("ticksMenu"),
+            disabled: none,
+            onClick: add
+          },
+          svgNode(ICONS.plus),
+          h("b", null, t("ticksShort"))
+        ),
+        h(
+          "button",
+          {
+            type: "button",
+            className: `tp-option tp-move${target ? " tp-option-on" : ""}`,
+            "data-key": "m",
+            title: target ? t("moveStop") : label,
+            "aria-label": target ? `${label}. ${t("moveStop")}` : label,
+            disabled: target ? Boolean(busy) : none,
+            onClick: () => target ? setTarget(null) : setPicking("move")
+          },
+          svgNode(ICONS.move),
+          h("b", null, label),
+          target ? svgNode(ICONS.close) : null
+        ),
+        h(SharedNote, { playlists: crowded }),
+        outcome?.entry && crowded.length === 0 ? h(
+          "button",
+          {
+            type: "button",
+            className: "tp-option tp-acts-undo",
+            "data-key": "undo",
+            title: t("undo"),
+            "aria-label": t("undo"),
+            disabled: Boolean(busy),
+            onClick: undo
+          },
+          svgNode(busy ? ICONS.spinner : ICONS.undo)
+        ) : null
+      );
+    }
+    const opened = isList ? playlistIndex.playlists.get(only) : null;
+    const count = showKept ? keptList.length : rows.length;
+    const playedFact = opened && listFacts.played(only);
+    const options = () => h(
+      "div",
+      { className: "tp-options" },
+      selected > 0 || target ? acts() : locked ? note(t("copiesLockedHint"), null) : justKept ? note(
+        t("keptDone", { name: justKept.name }),
+        undoButton(() => keep(justKept, false))
+      ) : outcome ? note(describe(outcome), outcome.entry ? undoButton(undo) : null) : showKept || held ? null : acts()
+    );
+    return h(
+      "div",
+      { className: "tp-main tp-copies tp-tidy", ref: mainRef },
+      opened ? h(
+        "div",
+        { className: "tp-header", onMouseDown: onDragStart },
+        h(
+          "button",
+          {
+            type: "button",
+            className: "tp-back",
+            title: t("back"),
+            "aria-label": t("back"),
+            onClick: () => updateOverlay({ playlist: null })
+          },
+          svgNode(ICONS.chevron)
+        ),
+        opened.imageUrl ? h("img", {
+          className: "tp-cover tp-open",
+          src: opened.imageUrl,
+          alt: "",
+          draggable: false,
+          ...openProps(only)
+        }) : null,
+        h(
+          "div",
+          { className: "tp-title-wrap" },
+          h(
+            "div",
+            { className: "tp-title-line" },
+            h("div", { className: "tp-title", title: opened.name }, opened.name),
+            h(Info, { text: hint })
+          ),
+          h(
+            "div",
+            { className: "tp-subtitle", title: playedFact?.title },
+            [
+              t("tracksFound", { count }),
+              playedFact && t("playedAgo", { when: playedFact.text })
+            ].filter(Boolean).join(" • ")
+          )
+        ),
+        h(LockButton, {
+          on: locked,
+          onToggle: () => {
+            setOn(/* @__PURE__ */ new Set());
+            setTarget(null);
+            setProtected(only, locked ? null : opened);
+          }
+        }),
+        h(CloseButton)
+      ) : h(Header, {
+        title: t("tabCleanup"),
+        subtitle: t("tracksFound", { count }),
+        info: `${hint} ${t("lockedLeftOut")}`,
+        onDragStart
+      }),
+      isList ? h(
+        "div",
+        { className: "tp-search-wrap" },
+        h(
+          "div",
+          { className: "tp-search-box" },
+          svgNode(ICONS.search),
+          h("input", {
+            className: "tp-search-input",
+            type: "text",
+            placeholder: t("searchTracks"),
+            "aria-label": t("searchTracks"),
+            value: query,
+            onChange: (e) => {
+              setQuery(e.target.value);
+              setLimit(PAGE_ROWS);
+            }
+          })
+        )
+      ) : h(CleanupPills, { active: kind, prefs }),
+      h(
+        "div",
+        { className: `tp-tidy-bar${kind === "compare" ? " tp-pair" : ""}` },
+        ...bar(),
+        showKept || kind === "compare" || held ? null : master(Boolean(busy))
+      ),
+      h(
+        "div",
+        { className: "tp-scroll", key: showKept ? "kept" : "list" },
+        !loaded ? h(EmptyState, { icon: ICONS.spinner, text: t("scanning") }) : count === 0 ? h(
+          EmptyState,
+          showKept ? { icon: ICONS.shield, text: t("keptEmpty") } : { icon, text: ready ? nothing : hint }
+        ) : showKept ? keptList.map(
+          (track) => h(KeptRow, {
+            key: track.key,
+            track,
+            onBack: () => keep(track, false)
+          })
+        ) : [
+          crowd ? h(CrowdSwitch, {
+            key: "crowd",
+            crowd,
+            disabled: Boolean(busy)
+          }) : null,
+          kind === "compare" ? h(
+            "div",
+            { key: "all", className: "tp-tidy-list tp-tidy-all" },
+            h("span", null, t("tracksFound", { count })),
+            held ? null : master(Boolean(busy))
+          ) : null,
+          ...list(),
+          shown.length < rows.length ? h(
+            "button",
+            {
+              key: "more",
+              type: "button",
+              className: "tp-btn tp-btn-ghost tp-btn-xs tp-more",
+              onClick: () => setLimit(limit + PAGE_ROWS)
+            },
+            t("showMore")
+          ) : null
+        ]
+      ),
+      toss.tray,
+      slice ? options() : null,
+      slice ? h(
+        "div",
+        { className: "tps-dock" },
+        h(SlideControl, {
+          label: busy === "removing" ? t("removing") : target ? t("slideMove") : t("slideRemove"),
+          count: busy ? 0 : selected,
+          icon: ICONS.slide,
+          armedIcon: target ? ICONS.move : ICONS.trash,
+          busy: busy === "removing",
+          disabled: selected === 0 || busy === "restoring",
+          onDone: remove
+        })
+      ) : h(
+        Footer,
+        null,
+        options(),
+        h(RemoveButton, {
+          label: t(target ? "moveCount" : "removeCount", { count: selected }),
+          question: target ? t("tracksMoveAsk", { count: selected, name: target.name }) : t("tracksAsk", { count: selected }),
           busy: busy === "removing",
           disabled: selected === 0 || Boolean(busy),
           onRemove: remove
@@ -14052,6 +14069,22 @@ ${letters.slice(0, count2).join("")}…`
     );
   }
 
+  // src/reports/feedback.js
+  var FEEDBACK_MAX = 700;
+  var feedbackDraft = { kind: "problem", text: "" };
+  var keepFeedbackDraft = (draft) => feedbackDraft = draft;
+  function sendFeedback({ kind, text }) {
+    const message = text.trim();
+    const [line] = message.split("\n");
+    const letters = Array.from(line);
+    const title = letters.length > 70 ? `${letters.slice(0, 69).join("")}…` : line;
+    return openIssue(
+      `${kind === "idea" ? "Idea" : "Problem"}: ${title}`,
+      message,
+      kind !== "idea" && userPrefs.addDiagnostics
+    );
+  }
+
   // src/ui/settings/feedback.js
   function FeedbackSection({ prefs }) {
     const [draft, setDraft] = useState(feedbackDraft);
@@ -14209,7 +14242,7 @@ ${letters.slice(0, count2).join("")}…`
     useEffect(() => {
       if (refreshing) return;
       let alive = true;
-      indexStore.size().then((bytes) => alive && setSize(bytes));
+      indexStore.size(playlistIndex).then((bytes) => alive && setSize(bytes));
       return () => {
         alive = false;
       };
@@ -14872,6 +14905,13 @@ ${letters.slice(0, count2).join("")}…`
         )
       )
     );
+  }
+
+  // src/lists/recent.js
+  var allLists = () => sortLists([...playlistIndex.playlists.values(), { uri: LIKED_KEY, name: t("likedSongs") }]);
+  function recentPlaylists() {
+    const lastAdd = (pl) => lastAddsOf(pl).mine;
+    return [...playlistIndex.playlists.values()].filter((pl) => lastAdd(pl) > 0).sort((a, b) => lastAdd(b) - lastAdd(a)).map((pl) => pl.uri);
   }
 
   // src/ui/ticks-view.js

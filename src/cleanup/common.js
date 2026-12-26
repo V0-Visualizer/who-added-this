@@ -1,5 +1,5 @@
 import { digestOf } from "./digests.js";
-import { entriesOf } from "./duplicates.js";
+import { entriesOf } from "./entries.js";
 import { forgottenTest } from "./forgotten.js";
 import { kept } from "./kept.js";
 import { recordingKey } from "./songs.js";

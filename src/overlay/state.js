@@ -1,6 +1,6 @@
-import { setNowPlayingText, updateNowPlayingButton } from "../in-spotify/now-playing.js";
 import { steps } from "../reports/steps.js";
 import { supportNote } from "../settings/support.js";
+import { badgeChanged } from "../signals.js";
 
 // Unified Overlay Controller (Purge / History / Settings in ONE window)
 let overlayListener = null;
@@ -24,7 +24,7 @@ export function updateOverlay(patch) {
     overlayState = { ...overlayState, ...patch };
     steps.look(overlayState);
     if (overlayListener) overlayListener(overlayState);
-    updateNowPlayingButton();
+    badgeChanged();
 }
 
 export function openStats() {
@@ -37,6 +37,9 @@ export function closeOverlay() {
     updateOverlay({ open: false, guide: null, news: null, support: null });
 }
 
+// What the badge says while the playlists are read, or null.
+export let loadingText = null;
 export function setTriggerLoading(loading, text = "...") {
-    setNowPlayingText(loading ? text : null);
+    loadingText = loading ? text : null;
+    badgeChanged();
 }

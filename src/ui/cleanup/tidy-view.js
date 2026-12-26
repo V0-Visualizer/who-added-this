@@ -20,12 +20,14 @@ import { ICONS } from "../../icons.js";
 import { listFacts } from "../../lists/sort.js";
 import { openTicks } from "../../overlay/open.js";
 import { updateOverlay } from "../../overlay/state.js";
-import { formatDay, isShared, learnShared, people } from "../../people.js";
+import { formatDay, people } from "../../people.js";
 import { playlistIndex } from "../../playlist-index/index.js";
 import { problems } from "../../reports/problems.js";
 import { isProtected, setProtected, updatePrefs } from "../../settings/prefs.js";
+import { isShared, learnShared } from "../../shared.js";
 import { CrowdSwitch } from "./copies-view.js";
 import { CLEANUP_KINDS, CleanupPills } from "./pills.js";
+import { Header } from "../header.js";
 import { useLastPlayed } from "../list-sort.js";
 import { AdderMenu, PeriodMenu, PickMenu } from "../menus.js";
 import {
@@ -33,7 +35,6 @@ import {
     EmptyState,
     focusRow,
     Footer,
-    Header,
     Info,
     LockButton,
     MasterTick,
@@ -52,13 +53,6 @@ const formatLength = (ms) => {
     const seconds = Math.round(ms / 1000);
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
-
-export const formatYears = (count) =>
-    new Intl.NumberFormat(activeLocaleTag || "en", {
-        style: "unit",
-        unit: "year",
-        unitDisplay: "long",
-    }).format(count);
 
 // One entry of a playlist. facts: what tells it apart, shown under the name.
 // action: a button of its own. Without onToggle there is nothing to tick.

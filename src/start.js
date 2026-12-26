@@ -11,7 +11,8 @@ import {
     VERSION_STORAGE_KEY,
 } from "./constants.js";
 import { activeLang, activeLocaleTag, detectLocale, t } from "./i18n/index.js";
-import { refreshCurrentTrackLiked, updateNowPlayingButton } from "./in-spotify/now-playing.js";
+import { refreshCurrentTrackLiked } from "./in-spotify/current-liked.js";
+import { updateNowPlayingButton } from "./in-spotify/now-playing.js";
 import { observeNowPlayingBar } from "./in-spotify/observe.js";
 import { onPowerKey, onShortcut } from "./keyboard.js";
 import { registerMenus } from "./menus.js";

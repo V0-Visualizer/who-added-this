@@ -1,54 +1,21 @@
 import { NP_BTN_ID, NP_GAP } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
+import {
+    currentLikedUri,
+    currentLikedValue,
+    refreshCurrentTrackLiked,
+} from "./current-liked.js";
 import { queueRowCounts } from "./track-rows.js";
 import { openPanelForCurrentTrack } from "../overlay/open.js";
-import { closeOverlay, overlayState } from "../overlay/state.js";
+import { closeOverlay, loadingText, overlayState } from "../overlay/state.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { userPrefs } from "../settings/prefs.js";
-import { isTrackLiked, isTrackUri } from "../spotify/tracks.js";
+import { badgeChanged } from "../signals.js";
+import { isTrackUri } from "../spotify/tracks.js";
 
 // Left Now Playing Bar Button (Robust Mount Right Next to Add Button)
 export let npButtonEl = null;
-export let npLoadingText = null;
-export function setNowPlayingText(text) {
-    npLoadingText = text;
-    updateNowPlayingButton();
-}
-
-let currentLikedUri = null;
-let currentLikedValue = false;
-
-export function setCurrentLiked(uri, liked) {
-    currentLikedUri = uri;
-    currentLikedValue = liked;
-}
-
-// Tracks went into Liked Songs or out of them. Is the current one among them?
-export function markCurrentLiked(uris, liked) {
-    if (uris.includes(currentLikedUri)) currentLikedValue = liked;
-}
-
-export async function refreshCurrentTrackLiked() {
-    const uri = Spicetify.Player.data?.item?.uri;
-    if (!isTrackUri(uri)) {
-        currentLikedUri = null;
-        currentLikedValue = false;
-        updateNowPlayingButton();
-        return;
-    }
-    if (currentLikedUri !== uri) currentLikedValue = false;
-    currentLikedUri = uri;
-    try {
-        const liked = await isTrackLiked(uri);
-        if (currentLikedUri === uri) {
-            currentLikedValue = Boolean(liked);
-            updateNowPlayingButton();
-        }
-    } catch {
-        // ignore
-    }
-}
 
 function createNowPlayingButton() {
     const btn = document.createElement("button");
@@ -208,11 +175,11 @@ export function updateNowPlayingButton() {
     npButtonEl.classList.toggle("tp-np-active", overlayState.open);
     npButtonEl.classList.toggle("tp-np-has-count", Boolean(count && count > 0));
 
-    if (npLoadingText !== null) {
-        setNpContent("loading", ICONS.spinner, npLoadingText);
+    if (loadingText !== null) {
+        setNpContent("loading", ICONS.spinner, loadingText);
         setNpLabel(
-            npLoadingText !== "..."
-                ? t("scanningProgress", { progress: npLoadingText })
+            loadingText !== "..."
+                ? t("scanningProgress", { progress: loadingText })
                 : t("scanning")
         );
     } else if (count !== null && count > 0) {
@@ -224,3 +191,5 @@ export function updateNowPlayingButton() {
     }
     alignNowPlayingButton();
 }
+
+badgeChanged.on(updateNowPlayingButton);

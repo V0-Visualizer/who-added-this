@@ -5,7 +5,6 @@ import { closeOverlay, updateOverlay } from "../overlay/state.js";
 import { supportNote } from "../settings/support.js";
 import { urisOf } from "../spotify/playlists.js";
 import { h, React, useEffect, useRef, useState, whenReact } from "./react.js";
-import { songsOf } from "./songs.js";
 
 export function svgNode(svgString) {
     return h("span", {
@@ -76,38 +75,6 @@ export function Info({ text, inButton }) {
                   spot.panel
               )
             : null
-    );
-}
-
-export function Header({ title, tabs, subtitle, info, track, onDragStart }) {
-    return h(
-        "div",
-        { className: "tp-header", onMouseDown: onDragStart },
-        track
-            ? track.imageUrl
-                ? h("img", {
-                      className: "tp-cover",
-                      src: track.imageUrl,
-                      alt: "",
-                      draggable: false,
-                  })
-                : h("div", { className: "tp-cover" })
-            : null,
-        h(
-            "div",
-            { className: "tp-title-wrap" },
-            h(
-                "div",
-                { className: "tp-title-line" },
-                tabs || h("div", { className: "tp-title", title }, track?.first || title),
-                songsOf(track),
-                info ? h(Info, { text: info }) : null
-            ),
-            subtitle
-                ? h("div", { className: "tp-subtitle", title: subtitle }, subtitle)
-                : null
-        ),
-        h(CloseButton)
     );
 }
 

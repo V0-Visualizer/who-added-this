@@ -15,7 +15,7 @@ export function IndexCard({ refreshing, onRescan }) {
     useEffect(() => {
         if (refreshing) return;
         let alive = true;
-        indexStore.size().then((bytes) => alive && setSize(bytes));
+        indexStore.size(playlistIndex).then((bytes) => alive && setSize(bytes));
         return () => {
             alive = false;
         };

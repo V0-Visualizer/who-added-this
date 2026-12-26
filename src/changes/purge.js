@@ -8,10 +8,11 @@ import {
     updateHistoryEntry,
 } from "../history.js";
 import { t } from "../i18n/index.js";
-import { markCurrentLiked, updateNowPlayingButton } from "../in-spotify/now-playing.js";
+import { markCurrentLiked } from "../in-spotify/current-liked.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { isProtected } from "../settings/prefs.js";
 import { stats } from "../settings/stats.js";
+import { badgeChanged } from "../signals.js";
 import { chunks, LIKED_CHUNK, removeFromLiked } from "../spotify/liked.js";
 import { getPlaylistItems, removeFromPlaylist, urisOf } from "../spotify/playlists.js";
 import { getIdFromUri } from "../spotify/tracks.js";
@@ -64,7 +65,7 @@ export async function purgeTrack(
                 if (old.first) removed++;
                 markCurrentLiked(part, false);
             }
-            updateNowPlayingButton();
+            badgeChanged();
             onStep(LIKED_KEY, "done");
         } catch (err) {
             console.error("[WhoAddedThis] Failed to remove from Liked Songs:", err);

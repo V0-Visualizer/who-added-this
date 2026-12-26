@@ -1,4 +1,4 @@
-import { entriesOf } from "./duplicates.js";
+import { entriesOf } from "./entries.js";
 import { KEPT_STORAGE_KEY } from "../constants.js";
 import { activeLocaleTag } from "../i18n/index.js";
 import { playlistIndex } from "../playlist-index/index.js";

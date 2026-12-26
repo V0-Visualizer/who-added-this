@@ -3,8 +3,8 @@ import { loadHistory } from "../history.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { indexStore } from "../playlist-index/store.js";
 import { compat } from "./compat.js";
-import { describeSetup } from "./feedback.js";
 import { problems } from "./problems.js";
+import { describeSetup } from "./setup.js";
 import { steps } from "./steps.js";
 import { readPrefs, userPrefs } from "../settings/prefs.js";
 import { activeSkin } from "../settings/skins.js";
@@ -56,7 +56,7 @@ export async function describeState() {
         entries += count;
         largest = Math.max(largest, count);
     }
-    const bytes = await indexStore.size().catch(() => 0);
+    const bytes = await indexStore.size(playlistIndex).catch(() => 0);
     const { checkedAt, lastRead, loadedIn, failedPlaylists } = playlistIndex;
     const missing = compat.missing();
     const optional = compat.missing(false);
