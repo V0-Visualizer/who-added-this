@@ -2186,13 +2186,15 @@ const scenarios = {
                 await page.click(`.tp-menu-row:has-text("${text}")`);
             };
             const drag = async (from, to, drop = true) => {
-                // Both ends in sight: the higher one goes to the top.
+                // Both ends in sight, but not at the edge: the list would scroll along there.
                 await page.evaluate((ends) => {
                     const rows = [...document.querySelectorAll("[data-drag]")].filter((el) =>
                         ends.some((name) => el.textContent.includes(name))
                     );
                     const top = Math.min(...rows.map((el) => el.offsetTop));
-                    document.querySelector(".tp-sortable").scrollTop = top - 6;
+                    const end = Math.max(...rows.map((el) => el.offsetTop + el.offsetHeight));
+                    const list = document.querySelector(".tp-sortable");
+                    list.scrollTop = (top + end - list.clientHeight) / 2;
                 }, [from, to]);
                 const [a, b] = await Promise.all(
                     [from, to].map((name) => page.locator(`[data-drag]:has-text("${name}")`).boundingBox())
@@ -2328,7 +2330,7 @@ const scenarios = {
         await step("search bar", () => page.keyboard.press("Control+Space"), ".tp-power");
         await step("search everything", () => page.keyboard.type("song 123"), ".tp-power");
         console.log(`     longest standstill in ms: ${JSON.stringify(steps)}`);
-        // Generous, because the tests run next to each other.
+        // Generous, because some computers are slow.
         for (const [name, time] of Object.entries(steps)) assert.ok(time < 1000, `${name}: ${time}`);
         assert.deepEqual(errors, []);
         await page.close();
@@ -2862,10 +2864,14 @@ const scenarios = {
         // A few at a time: with all of them at once, the animations fall behind.
         // Names on the command line run only those.
         const only = process.argv.slice(2);
-        const queue = Object.entries(scenarios).filter(
+        const chosen = Object.entries(scenarios).filter(
             ([name]) => only.length === 0 || only.includes(name)
         );
-        const work = async () => {
+        // These measure time, so they run alone at the end.
+        const measured = ["a very large library", "tick boxes with many playlists"];
+        const queue = chosen.filter(([name]) => !measured.includes(name));
+        const alone = chosen.filter(([name]) => measured.includes(name));
+        const work = async (queue) => {
             while (queue.length > 0) {
                 const [name, run] = queue.shift();
                 try {
@@ -2878,7 +2884,8 @@ const scenarios = {
                 }
             }
         };
-        await Promise.all(Array.from({ length: 6 }, work));
+        await Promise.all(Array.from({ length: 6 }, () => work(queue)));
+        await work(alone);
     } finally {
         await browser.close();
     }
