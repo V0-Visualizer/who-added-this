@@ -32,12 +32,37 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 - **Or move it.** Choose **Move to a playlist** and the song is added there before it leaves the others. Undo takes back both halves.
 - **Undo, now or later.** Slide back on the result screen, or find the track in your history weeks later. The history says which cleanup removed what, and can be searched, exported as JSON and imported again.
 
+### Add it somewhere else
+
+- **Not in any playlist yet?** The panel then has one large button that adds the track.
+- **Tick boxes for all your playlists.** Right-click a track and choose **Add to / remove from playlists**, or press **Add** in the panel. Tick a playlist to add the track, untick it to remove it, then save everything at once.
+- **A fast search.** It looks through the saved index instead of asking Spotify, so it answers as you type. Playlists that already have the track come first, then the five you added something to last, also in Spotify itself. You can fold those five away, and it stays that way.
+- **Your own order.** Drag playlists with the mouse, or sort them by name, by what you played or added to last, by size or like in Spotify, and turn any of these around. The Playlists tab and the playlist pickers follow the same order. Switch between a list and a grid of covers next to the search.
+- **No mouse needed.** <kbd>↑</kbd> <kbd>↓</kbd> go through the playlists, with **New playlist** above the first one. <kbd>Space</kbd> ticks. <kbd>Enter</kbd> ticks what you searched for, and saves once the search is empty. <kbd>Alt</kbd>+<kbd>↑</kbd> <kbd>↓</kbd> moves a playlist in your order.
+- **Several songs at once.** Click **+3** next to the name to see all of them, however many there are.
+- **Several tracks at once.** A dash means that only some of them are in there. Leave it and nothing changes in that playlist.
+- **New playlists.** Choose **New playlist** or type a name that does not exist yet. It works for adding and for moving, here, in Cleanup and in the search bar. The playlist is created when you save. An undo takes the tracks out again, but leaves the empty playlist.
+- **See what will happen.** Every row you change says if the track will be added or removed. **Save: +1 −1** means one playlist gets it and one loses it.
+- **One undo for all of it.** If something cannot be added, nothing is removed.
+
+### Look inside a playlist
+
+- **When you last played it.** The Playlists tab shows when each playlist was last played and when something was last added. Show all of them, or only the locked, shared, empty or long unplayed ones, the ones that are only yours, or the ones with duplicates.
+- **Open it in the Playlists tab.** Click a playlist to see its tracks. Search them, sort them by date, title, artist or who added them, and show only duplicates, versions, unplayable or forgotten ones, or what one person added.
+- **Then act on what you ticked.** Remove the tracks, move them to another playlist, or add them to more playlists.
+- **Locked means locked.** You can look at a locked playlist, but nothing is removed. In a playlist of someone else you have to allow it first.
+
+### Search for anything
+
+- **<kbd>Ctrl</kbd>+<kbd>Space</kbd> opens a search bar** in the middle of Spotify. It finds the songs in your playlists, the playlists themselves, every cleanup and every page of the panel.
+- **<kbd>Enter</kbd> opens** what you chose. On a playlist, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> adds the playing song and the bar stays open for the next one. On a song it opens the tick boxes.
+
 ### Keep the rest tidy
 
 ![The Playlists tab with one locked playlist, the Duplicates tab, and the Statistics tab with a heat map of the last five weeks.](https://raw.githubusercontent.com/V0-Visualizer/who-added-this/main/assets/tabs.png)
 
-- **Lock playlists.** A locked playlist starts unticked and asks before you tick it. Lock it in the Playlists tab, or with the padlock on its row. Its page in Spotify shows a small lock.
-- **One place to clean up.** The Cleanup tab shows how much there is of each kind. Apart from exact duplicates, nothing is ticked for you, and everything can be undone.
+- **Lock playlists.** A locked playlist starts unticked and asks before you tick it. Lock it with the padlock in the Playlists tab or on its row. Its page in Spotify shows a small lock.
+- **One place to clean up.** The Cleanup tab shows how much there is of each kind. Apart from exact duplicates, nothing is ticked for you, and everything can be undone. Apart from duplicates, you can also move what you ticked to another playlist instead of removing it.
 - **Find duplicates.** See which copy stays and which ones go, then clean every playlist at once or a single one. Locked playlists are listed but never touched.
 - **Find other versions.** A single, an album version and a remaster of one song are framed together, with album and length. You can turn this off in the settings.
 - **Unplayable and forgotten tracks.** Tracks Spotify can no longer play, and tracks added long ago: pick any number of years, or one calendar year. Keep a forgotten one and it is not asked about again. The kept ones are listed there and in the Playlists tab, where you can put them back.
@@ -48,7 +73,7 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 
 ### Make it yours
 
-- **Shortcuts.** <kbd>T</kbd> opens and closes the panel. You can change the key or turn it off. The first start shows the rest.
+- **Shortcuts.** <kbd>T</kbd> opens and closes the panel, <kbd>Shift</kbd>+<kbd>T</kbd> adds the current track to playlists. <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens the search bar. You can change all three or turn them off. In the panel, <kbd>A</kbd> adds, <kbd>M</kbd> moves, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>/</kbd> searches and <kbd>1</kbd> to <kbd>6</kbd> switch pages. The settings list them all.
 - **What's new.** After an update the panel shows what changed since the version you had. The full list is in the settings.
 - **Skip after removing.** Optional: the next track starts when you remove the one that is playing.
 - **11 languages.** English, Turkish, Spanish, Portuguese, German, French, Russian, Japanese, Korean, Chinese, and Italian. It follows Spotify unless you pick one.

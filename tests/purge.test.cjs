@@ -51,6 +51,12 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
                 remove: async ({ uris }) => calls.unliked.push(plain(uris)),
             },
             RootlistAPI: {
+                createPlaylist: async (id) => {
+                    if (fail.create) throw new Error("create");
+                    if (playlists[id]) throw new Error("made twice");
+                    playlists[id] = [];
+                    return `spotify:playlist:${id}`;
+                },
                 getContents: async () => ({
                     items: Object.keys(playlists).map((id) => ({
                         type: "playlist",
@@ -121,7 +127,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
     vm.runInNewContext(
         source.replace(
             end,
-            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, findKept, findOthers, yearsAdded };\n})();"
+            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, findKept, findOthers, findIn, yearsAdded };\n})();"
         ),
         context
     );
@@ -329,6 +335,27 @@ test("old entries are read again quietly, so a swap with the same count is found
     for (const pl of app.playlistIndex.playlists.values()) pl.fetchedAt = 0;
     await app.playlistIndex.recheckOld();
     assert.deepEqual(plain(app.playlistIndex.lookup(TRACK).map((pl) => pl.name)), ["b"]);
+});
+
+test("a quiet check leaves a playlist alone when nothing in it has changed", async () => {
+    const app = load({ a: [row("1")], b: [song("x")] });
+    await app.playlistIndex.sync();
+    const { playlists } = app.playlistIndex;
+    const [a, b] = ["a", "b"].map((id) => playlists.get(`spotify:playlist:${id}`));
+    const { revision } = app.playlistIndex;
+    a.fetchedAt = b.fetchedAt = 0;
+    await app.playlistIndex.recheckOld();
+    assert.equal(playlists.get(a.uri), a, "not stored again");
+    assert.equal(app.playlistIndex.revision, revision, "nothing has to be built again");
+    assert.ok(a.fetchedAt > 0 && b.fetchedAt > 0);
+
+    // The same track under another name, and one that can no longer be played
+    app.playlists.a = [{ ...row("1"), name: "New name" }];
+    app.playlists.b = [{ ...song("x"), isPlayable: false }];
+    a.fetchedAt = b.fetchedAt = 0;
+    await app.playlistIndex.recheckOld();
+    assert.notEqual(playlists.get(a.uri), a);
+    assert.notEqual(playlists.get(b.uri), b);
 });
 
 test("a quiet check does not bring back a track removed while it was reading", async () => {
@@ -754,6 +781,125 @@ test("common tracks go from the second playlist only, and come back in place", a
     assert.equal(app.findCommon(a, b).length, 0);
 });
 
+test("cleaned up tracks can move, and an undo takes back both halves", async () => {
+    const setup = async (options) => {
+        const lists = { a: [song("x"), song("y")], b: [song("z"), song("x")], c: [song("y")] };
+        const app = load(lists, options);
+        await app.playlistIndex.sync();
+        return app;
+    };
+    const of = (app, ...lists) => lists.flatMap((name) => app.findIn(listOf(name)));
+    const goal = { uri: listOf("c"), id: "c", name: "c" };
+    const app = await setup();
+
+    // What the target has is not added twice, and what is ticked in there stays.
+    const result = await app.purgePicked(of(app, "a", "c"), { kind: "forgotten" }, goal);
+    assert.equal(result.removed, 2);
+    assert.equal(names(app.playlists.a), "");
+    assert.equal(names(app.playlists.c).split(" ").sort().join(" "), "x y");
+    assert.equal(app.loadHistory().length, 1);
+    assert.deepEqual(plain(await app.restoreEntry(result.entry)), []);
+    assert.equal(names(app.playlists.a), "x y");
+    assert.equal(names(app.playlists.c), "y");
+
+    // Cannot be added: nothing leaves, and the history says nothing.
+    const offline = async () => {
+        throw new Error("offline");
+    };
+    const other = await setup({ cosmos: offline });
+    other.fail.add.add("c");
+    const failed = await other.purgePicked(of(other, "a", "b"), undefined, goal);
+    assert.equal(failed.moveFailed, true);
+    assert.equal(names(other.playlists.a), "x y");
+    assert.equal(names(other.playlists.b), "z x");
+    assert.equal(other.loadHistory().length, 0);
+
+    // One playlist cannot be read: its tracks stay, the others move.
+    const half = await setup();
+    const groups = of(half, "a", "b");
+    half.fail.read.add("a");
+    const part = await half.purgePicked(groups, undefined, goal);
+    assert.deepEqual(plain(part.failures), ["a"]);
+    assert.equal(names(half.playlists.a), "x y");
+    assert.equal(names(half.playlists.b), "");
+    assert.deepEqual(plain(await half.restoreEntry(part.entry)), []);
+    assert.equal(names(half.playlists.b), "z x");
+    assert.equal(names(half.playlists.c), "y");
+});
+
+test("a new playlist is made when tracks go there, and only once", async () => {
+    const offline = async () => {
+        throw new Error("offline");
+    };
+    const app = load({ a: [song("x"), song("y")], b: [] }, { cosmos: offline });
+    await app.playlistIndex.sync();
+    const goal = app.newTarget("fresh");
+    assert.equal(app.playlists.fresh, undefined, "not before it is needed");
+
+    // It cannot be made: nothing leaves.
+    app.fail.create = true;
+    const move = () => app.purgePicked(app.findIn(listOf("a")), undefined, goal);
+    assert.equal((await move()).moveFailed, true);
+    assert.equal(names(app.playlists.a), "x y");
+    assert.equal(app.loadHistory().length, 0);
+
+    // It is made but stays empty: the next try uses the same one.
+    app.fail.create = false;
+    app.fail.add.add("fresh");
+    assert.equal((await move()).moveFailed, true);
+    app.fail.add.delete("fresh");
+    const { entry, removed } = await move();
+    assert.equal(removed, 2);
+    assert.equal(names(app.playlists.fresh), "x y");
+    assert.equal(names(app.playlists.a), "");
+    assert.deepEqual(plain(await app.restoreEntry(entry)), []);
+    assert.equal(names(app.playlists.a), "x y");
+    assert.equal(names(app.playlists.fresh), "");
+
+    // The same with tick boxes, next to one that exists.
+    const other = app.newTarget("ticked");
+    const changes = { [other.uri]: true, [listOf("b")]: true };
+    const made = new Map([[other.uri, other]]);
+    const result = await app.saveTicks(track, changes, undefined, made);
+    assert.equal(result.added, 2);
+    assert.equal(app.playlists.ticked.length, 1);
+    assert.ok(app.playlistIndex.playlists.has(listOf("ticked")));
+});
+
+test("the search bar finds songs without accents and lists each once", async () => {
+    const named = (id, name, artist) => ({ ...song(id), name, artists: [{ name: artist }] });
+    const app = load({
+        a: [named("1", "Işıklar", "Şebnem"), named("2", "Night Light", "Ada"), named("3", "Light", "Bo")],
+        b: [named("4", "Light", "Bo"), named("5", "Moonlight", "Cy")],
+    });
+    await app.playlistIndex.sync();
+    const find = (text) =>
+        plain(app.trackSearch.find(app.searchable(text).split(" "), 9).map((row) => row.name));
+    assert.deepEqual(find("isiklar sebnem"), ["Işıklar"]);
+    assert.deepEqual(find("LIGHT"), ["Light", "Night Light", "Moonlight"]);
+    assert.deepEqual(find("nothing"), []);
+});
+
+test("the filters of one playlist, and the playlists used last", async () => {
+    const at = (id, date, more) => ({ ...song(id), addedAt: date, ...more });
+    const app = load({
+        a: [at("x", "2015-01-01"), at("y", "2024-05-01", { isPlayable: false }), at("x", "2024-06-01")],
+        b: [at("z", "2025-01-01")],
+        c: [at("z", "2026-01-01", { addedBy: { uri: "spotify:user:ada" } })],
+        d: [],
+    });
+    await app.playlistIndex.sync();
+    const spots = (filter) =>
+        app.findIn(listOf("a"), filter).flatMap(({ tracks }) => tracks.map(({ index }) => index));
+    assert.deepEqual(plain(spots()), [0, 1, 2]);
+    assert.deepEqual(plain(spots("copies")), [2]);
+    assert.deepEqual(plain(spots("unplayable")), [1]);
+    assert.deepEqual(plain(spots("forgotten")), [0]);
+    assert.deepEqual(plain(app.findIn("spotify:playlist:gone")), []);
+    // What someone else added is not your doing.
+    assert.deepEqual(plain(app.recentPlaylists()), [listOf("b"), listOf("a")]);
+});
+
 test("only the ticked copy goes, and nothing if the playlist has changed", async () => {
     const app = load({ a: [row("1"), song("x"), row("2")], b: [row("3"), song("x"), row("4")] });
     await app.playlistIndex.sync();
@@ -1033,4 +1179,97 @@ test("duplicates in playlists that others use are held back until it is allowed"
     assert.equal(app.cleanupCounts.read().copies, 2);
     app.updatePrefs({ cleanShared: false, cleanJoined: true });
     assert.deepEqual(held(), [["shared", "shared"]]);
+});
+
+const listOf = (name) => `spotify:playlist:${name}`;
+const uidsOf = (app, name) => app.playlists[name].map((it) => it.uid);
+
+test("tick boxes add and remove in one entry, and undo takes back both", async () => {
+    const store = new Map();
+    const app = load(
+        { a: [row("1", "spotify:track:x"), row("2"), row("3", "spotify:track:y")], b: [], c: [row("4")] },
+        { store }
+    );
+    await app.playlistIndex.sync();
+    assert.deepEqual(plain([...app.placesOf(track)]), [[listOf("a"), "all"], [listOf("c"), "all"]]);
+    const result = await app.saveTicks(track, { [listOf("b")]: true, [listOf("a")]: false });
+    assert.equal(result.added, 1);
+    assert.equal(result.removed, 1);
+    assert.deepEqual(plain(result.failures), []);
+    assert.equal(app.playlists.b.length, 1);
+    assert.deepEqual(uidsOf(app, "a"), ["1", "3"]);
+    assert.equal(app.loadHistory().length, 1);
+
+    // The entry survives an export.
+    const json = store.get("spicetify_track_purger_history_v1");
+    const lists = app.playlists;
+    const next = load(lists);
+    assert.equal(next.importHistory(json), 1);
+    assert.deepEqual(plain(await next.restoreEntry(next.loadHistory()[0])), []);
+    assert.equal(next.playlists.b.length, 0);
+    assert.deepEqual(
+        next.playlists.a.map((it) => it.uri),
+        ["spotify:track:x", TRACK, "spotify:track:y"]
+    );
+});
+
+test("tick boxes with several tracks only add what is missing, and undo leaves the rest", async () => {
+    const X = "spotify:track:x";
+    const several = { ...track, uris: [TRACK, X], likedUris: [] };
+    const app = load({ a: [row("1")], b: [row("2"), row("3", X)] });
+    await app.playlistIndex.sync();
+    assert.equal(app.placesOf(several).get(listOf("a")), "some");
+    assert.equal(app.placesOf(several).get(listOf("b")), "all");
+    const { entry } = await app.saveTicks(several, { [listOf("a")]: true });
+    assert.deepEqual(plain(app.calls.add), [["a", [X]]]);
+    await app.restoreEntry(entry);
+    assert.deepEqual(uidsOf(app, "a"), ["1"]);
+});
+
+test("tick boxes remove nothing when something could not be added", async () => {
+    const app = load(
+        { a: [row("1")], b: [], c: [] },
+        { cosmos: async () => ({ error: { status: 500 } }) }
+    );
+    await app.playlistIndex.sync();
+    app.fail.add.add("b");
+    const changes = { [listOf("b")]: true, [listOf("c")]: true, [listOf("a")]: false };
+    const result = await app.saveTicks(track, changes);
+    assert.equal(result.addFailed, true);
+    assert.deepEqual(plain(result.failures), ["b"]);
+    assert.deepEqual(uidsOf(app, "a"), ["1"]);
+    assert.equal(app.playlists.c.length, 1);
+    // What did work can be undone.
+    assert.deepEqual(plain(await app.restoreEntry(result.entry)), []);
+    assert.equal(app.playlists.c.length, 0);
+});
+
+test("a track that was liked already stays liked after an undo", async () => {
+    const app = load({ a: [] });
+    await app.playlistIndex.sync();
+    const result = await app.saveTicks({ ...track, likedUris: [] }, { __liked__: true });
+    assert.equal(result.entry, null);
+    assert.deepEqual(app.calls.liked, []);
+    assert.equal(app.loadHistory().length, 0);
+});
+
+test("saved ticks cut off at any moment can be undone exactly", async () => {
+    const lists = () => ({ a: [row("1", "spotify:track:x"), row("2")], b: [], c: [] });
+    const changes = { [listOf("b")]: true, [listOf("c")]: true, [listOf("a")]: false };
+    for (let hang = 0; hang < 7; hang++) {
+        const store = new Map();
+        const app = load(lists(), { store, hang });
+        await app.playlistIndex.sync();
+        await Promise.race([
+            app.saveTicks(track, changes),
+            new Promise((resolve) => setTimeout(resolve, 20)),
+        ]);
+        const next = load(app.playlists, { store });
+        await next.playlistIndex.sync();
+        const total = Object.values(next.playlists).flat().filter((it) => it.uri === TRACK).length;
+        assert.ok(total > 0, `gone at ${hang}`);
+        for (const entry of next.loadHistory()) await next.restoreEntry(entry);
+        const uris = (name) => next.playlists[name].map((it) => it.uri);
+        assert.deepEqual([uris("a"), uris("b"), uris("c")], [["spotify:track:x", TRACK], [], []], `at ${hang}`);
+    }
 });

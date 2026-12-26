@@ -51,7 +51,7 @@
             Unrelated: { art: "gym", items: [other] },
         },
         notifications: [],
-        menus: {},
+        menus: { all: [],},
         reads: [],
         opDelay: 0,
         skips: 0,
@@ -103,7 +103,12 @@
                     Object.assign(this, { name, onClick, shouldAdd });
                 }
                 register() {
-                    mock.menus[this.name === "Find duplicates" ? "copies" : "context"] = this;
+                    const kinds = {
+                        "Find duplicates": "copies",
+                        "Add to / remove from playlists": "ticks",
+                    };
+                    mock.menus[kinds[this.name] || "context"] = this;
+                    mock.menus.all.push(this); // in any language
                 }
                 deregister() {
                     mock.menus.context = null;
@@ -127,6 +132,16 @@
             Session: { user: { uri: "spotify:user:demo" } },
             History: { push: (path) => mock.pages.push(path) },
             LibraryAPI: {
+                // Played last: Kitchen, then Gym. The others never.
+                getContents: async () => ({
+                    items: Object.keys(mock.playlists).map((name) => ({
+                        uri: uriOf(name),
+                        lastPlayedAt:
+                            { "Gym rotation": "2026-01-01", "Kitchen dance floor": "2026-02-01" }[
+                                name
+                            ] || null,
+                    })),
+                }),
                 contains: async (...uris) => uris.map((uri) => uri === current.uri && mock.liked),
                 remove: async () => {
                     await wait();
@@ -139,6 +154,12 @@
                 getEvents: () => ({ addListener() {} }),
             },
             RootlistAPI: {
+                createPlaylist: async (name) => {
+                    await wait();
+                    if (mock.failCreate) throw new Error("create failed");
+                    mock.playlists[name] = { art: "gym", items: [] };
+                    return uriOf(name);
+                },
                 getContents: async () => {
                     const all = Object.entries(mock.playlists).map(([name, pl]) => ({
                         type: "playlist",

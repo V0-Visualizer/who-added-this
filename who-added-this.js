@@ -1,12 +1,12 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.3.0
+// VERSION: 1.4.0
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 (function WhoAddedThis() {
     "use strict";
 
-    const VERSION = "1.3.0";
+    const VERSION = "1.4.0";
     // The keys keep the first name of the extension, so nothing saved gets lost.
     const STORAGE_KEY = "spicetify_track_purger_history_v1";
     const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
@@ -34,6 +34,7 @@
     const KEPT_STORAGE_KEY = "spicetify_track_purger_kept_v1";
     const VERSION_STORAGE_KEY = "spicetify_track_purger_version_v1";
     const PEOPLE_STORAGE_KEY = "spicetify_track_purger_people_v1";
+    const CHECKED_STORAGE_KEY = "spicetify_track_purger_checked_v1";
     const STARTED_AT = Date.now();
     const COPY_GAP_MS = 1000; // one recording can differ this much between two IDs
     const VERSION_GAP_MS = 5000; // two versions of a song may differ this much in length
@@ -102,7 +103,6 @@
             removedSuccessOne: '"{name}" removed from 1 place.',
             removedSuccessMany: '"{name}" removed from {count} places.',
             removedPartial: "Removed from {removed}, failed in {failed}.",
-            historyTitle: "Removal History",
             historySummary: "{tracks} tracks • {playlists} playlist removals",
             searchPlaceholder: "Search track, artist, or playlist...",
             historyEmpty: "No removed tracks yet.",
@@ -211,6 +211,103 @@
             addedByName: "{name} added it, {date}",
             addedOn: "Added {date}",
             someone: "Someone else",
+            ticksMenu: "Add to / remove from playlists",
+            ticksShort: "Add",
+            ticksHint:
+                "Tick a playlist to add, untick it to remove. Nothing changes until you save.",
+            ticksHere: "Already in",
+            ticksRecent: "Recently used",
+            ticksRest: "Other playlists",
+            ticksSome: "some of them",
+            ticksSave: "Save",
+            ticksSaving: "Saving...",
+            ticksSaved: "Saved: {changes}",
+            ticksFailed: "Did not work: {list}",
+            ticksUndone: "Changes undone.",
+            ticksWillAdd: "Will be added",
+            ticksWillRemove: "Will be removed",
+            ticksHow: "Tick to add, untick to remove",
+            emptyAdd: "Add to a playlist",
+            tracksMoved: "Tracks moved to {name}: {count}",
+            tracksMoveAsk: "Move {count} tracks to {name}?",
+            filterLabel: "Show",
+            filterAll: "All tracks",
+            sortLabel: "Sort by",
+            sortOrder: "Playlist order",
+            sortNewest: "Newest first",
+            sortOldest: "Oldest first",
+            sortTitle: "Title",
+            sortArtist: "Artist",
+            sortPerson: "Who added it",
+            searchTracks: "Search this playlist",
+            playlistHint:
+                "Filter and sort the tracks, then tick the ones to remove, move or add elsewhere.",
+            shortcutAddLabel: "Shortcut for adding",
+            shortcutAddDesc: "Opens the playlists of the current track, to tick and untick them",
+            keyAdd: "Add to playlists",
+            keyMove: "Move to a playlist",
+            keyAll: "Tick or untick everything",
+            keyTabs: "Go to a page of the panel",
+            keySearch: "Search",
+            keySave: "Save the ticks",
+            powerLabel: "Search bar shortcut",
+            powerDesc:
+                "Opens a search bar in the middle of the window, for songs, playlists and everything the panel can do",
+            powerPlaceholder: "Search songs, playlists and actions",
+            powerSong: "Playing now",
+            powerPages: "Go to",
+            powerTracks: "Songs in your playlists",
+            powerUndo: "Undo: {name}",
+            powerAdd: "Add the playing song",
+            powerOpen: "Open",
+            listSortName: "Name",
+            listSortOwn: "Your own order",
+            listSortPlayed: "Played last",
+            listSortSpotify: "Order in Spotify",
+            listSortAdded: "Last added to",
+            listSortSize: "Most songs",
+            listReverse: "Reverse",
+            playedAgo: "Played: {when}",
+            addedAgo: "Last added to: {when}",
+            neverPlayed: "Not played yet",
+            onlyAll: "All playlists",
+            onlyOwn: "Only yours",
+            onlyShared: "Shared",
+            onlyCopies: "With duplicates",
+            onlyStale: "Not played for half a year",
+            onlyEmpty: "Empty",
+            logListFacts:
+                "When you played a playlist|The Playlists tab shows when each one was played and when something was added. Sort by that, by size or like in Spotify, turn the order around, or only show shared, empty or long unplayed ones.",
+            logLarge:
+                "Made for very large libraries|Tested with 909 playlists and 59,757 songs. The regular check only writes down what has changed, and opening the settings no longer makes Spotify stand still.",
+            listDragHint: "Drag a playlist with the mouse to put them in your own order.",
+            ticksKey: "Tick",
+            keyMoveRow: "Go from row to row",
+            logListOrder:
+                "Your order, list or grid|Drag playlists into your own order, or sort them by name or by what you played last. Show the tick boxes as a list or a grid, and fold away Recently used. In the search, use the arrow keys, Space to tick and Enter to save.",
+            logTosses:
+                "The bin everywhere|What you remove drops into the bin in every look and on every page, and comes back out on an undo. What you add or move drops into the cover of its playlist.",
+            logSongs:
+                "See every song you chose|With several songs selected, click +3 next to the name to see all of them, however long the list is.",
+            newPlaylist: "New playlist",
+            newPlaylistNamed: "New playlist: {name}",
+            newPlaylistName: "Name of the new playlist",
+            newPlaylistAdd: "Use it",
+            newPlaylistHint:
+                "It is created when you save or move. An undo takes the tracks out again, but the empty playlist stays.",
+            logNewList:
+                "New playlists|Add or move tracks to a playlist that does not exist yet. Type a name wherever you choose a playlist.",
+            logPower:
+                "Search bar|Ctrl+Space opens a search bar in the middle of Spotify. Find a song or a playlist, add the playing song to it, or jump to any cleanup and page. You can change the keys in the settings.",
+            logPlaylist:
+                "Open a playlist|Click a playlist in the Playlists tab to filter, search and sort its tracks, or see who added them. Then remove, move or copy the ones you tick.",
+            logMoveMany:
+                "Move while cleaning up|Tracks you tick in Cleanup can go to another playlist instead of being removed.",
+            logKeys:
+                "More shortcuts|Shift+T adds the current track to playlists. In the panel, keys add, move, undo and search. The settings list them all.",
+            addedTag: "Added to {name}",
+            logTicks:
+                "Tick boxes for playlists|Right-click a track to see all your playlists. Tick to add, untick to remove, and save it all at once. The search answers right away.",
             moveTo: "Move to a playlist",
             moveTitle: "Move to which playlist?",
             movingTo: "Moves to {name}",
@@ -269,7 +366,7 @@
             onlyLocked: "Only locked",
             viewGrid: "Show as grid",
             viewList: "Show as list",
-            lockHint: "Click a playlist to lock or unlock it.",
+            lockHint: "Click a playlist to open it. The padlock locks it.",
             noLocked: "No playlist is locked yet.",
             copiesLockedHint: "This playlist is locked, so nothing is removed here.",
             copiesEmptyOpen: "Only locked playlists have duplicates.",
@@ -411,7 +508,6 @@
             removedSuccessOne: '"{name}" 1 yerden kaldırıldı.',
             removedSuccessMany: '"{name}" {count} yerden kaldırıldı.',
             removedPartial: "{removed} yerden kaldırıldı, {failed} yerde hata oluştu.",
-            historyTitle: "Kaldırma Geçmişi",
             historySummary: "{tracks} şarkı • {playlists} playlist kaldırımı",
             searchPlaceholder: "Şarkı, sanatçı veya playlist ara...",
             historyEmpty: "Henüz kaldırılmış şarkı kaydı yok.",
@@ -519,6 +615,103 @@
             addedByName: "{name} ekledi, {date}",
             addedOn: "Eklenme: {date}",
             someone: "Başka biri",
+            ticksMenu: "Playlistlere ekle / çıkar",
+            ticksShort: "Ekle",
+            ticksHint:
+                "Eklemek için işaretle, çıkarmak için işareti kaldır. Kaydedene kadar hiçbir şey değişmez.",
+            ticksHere: "Şu an içinde",
+            ticksRecent: "Son kullanılanlar",
+            ticksRest: "Diğer playlistler",
+            ticksSome: "bir kısmı",
+            ticksSave: "Kaydet",
+            ticksSaving: "Kaydediliyor...",
+            ticksSaved: "Kaydedildi: {changes}",
+            ticksFailed: "Olmadı: {list}",
+            ticksUndone: "Değişiklikler geri alındı.",
+            ticksWillAdd: "Eklenecek",
+            ticksWillRemove: "Çıkarılacak",
+            ticksHow: "Eklemek için tikle, çıkarmak için tiki kaldır",
+            emptyAdd: "Bir playliste ekle",
+            tracksMoved: "{name} listesine taşınan şarkı: {count}",
+            tracksMoveAsk: "{count} şarkı {name} listesine taşınsın mı?",
+            filterLabel: "Göster",
+            filterAll: "Tüm şarkılar",
+            sortLabel: "Sırala",
+            sortOrder: "Playlist sırası",
+            sortNewest: "Önce en yeni",
+            sortOldest: "Önce en eski",
+            sortTitle: "Şarkı adı",
+            sortArtist: "Sanatçı",
+            sortPerson: "Ekleyen kişi",
+            searchTracks: "Bu playlistte ara",
+            playlistHint:
+                "Şarkıları süz ve sırala, sonra silmek, taşımak veya başka yere eklemek istediklerini tikle.",
+            shortcutAddLabel: "Ekleme kısayolu",
+            shortcutAddDesc: "Çalan şarkının playlistlerini açar, tikleyip kaldırabilirsin",
+            keyAdd: "Playlistlere ekler",
+            keyMove: "Bir playliste taşır",
+            keyAll: "Hepsini tikler veya bırakır",
+            keyTabs: "Panelin bir sayfasına gider",
+            keySearch: "Arar",
+            keySave: "Tikleri kaydeder",
+            powerLabel: "Arama çubuğu kısayolu",
+            powerDesc:
+                "Pencerenin ortasında şarkılar, playlistler ve paneldeki her şey için bir arama çubuğu açar",
+            powerPlaceholder: "Şarkı, playlist veya işlem ara",
+            powerSong: "Şu an çalan",
+            powerPages: "Git",
+            powerTracks: "Playlistlerindeki şarkılar",
+            powerUndo: "Geri al: {name}",
+            powerAdd: "Çalan şarkıyı ekle",
+            powerOpen: "Aç",
+            listSortName: "Ada göre",
+            listSortOwn: "Kendi sıran",
+            listSortPlayed: "Son çalınan",
+            listSortSpotify: "Spotify'daki sıra",
+            listSortAdded: "Son eklenen",
+            listSortSize: "En çok şarkı",
+            listReverse: "Ters çevir",
+            playedAgo: "Çalındı: {when}",
+            addedAgo: "Son ekleme: {when}",
+            neverPlayed: "Henüz çalınmadı",
+            onlyAll: "Tüm playlistler",
+            onlyOwn: "Yalnızca seninkiler",
+            onlyShared: "Paylaşılanlar",
+            onlyCopies: "Kopya olanlar",
+            onlyStale: "Yarım yıldır çalınmayanlar",
+            onlyEmpty: "Boş olanlar",
+            logListFacts:
+                "Playlisti en son ne zaman çaldın|Playlistler sekmesi her birinin ne zaman çalındığını ve ne zaman şarkı eklendiğini gösterir. Buna, boyuta veya Spotify'daki sıraya göre sırala, sırayı ters çevir ya da yalnızca paylaşılan, boş veya uzun süredir çalınmayanları göster.",
+            logLarge:
+                "Çok büyük kütüphaneler için|909 playlist ve 59.757 şarkıyla test edildi. Düzenli kontrol yalnızca değişeni kaydeder, ayarları açmak artık Spotify'ı dondurmaz.",
+            listDragHint: "Kendi sıranı oluşturmak için playlistleri fareyle sürükle.",
+            ticksKey: "Tikle",
+            keyMoveRow: "Satırlar arasında gezinir",
+            logListOrder:
+                "Kendi sıran, liste veya ızgara|Playlistleri sürükleyerek kendi sırana diz ya da ada veya son çalınana göre sırala. Tik ekranını liste veya ızgara olarak göster, Son kullanılanlar bölümünü kapat. Aramada ok tuşlarıyla gez, Boşluk ile tikle, Enter ile kaydet.",
+            logTosses:
+                "Her yerde çöp kutusu|Sildiğin şarkılar her görünümde ve her sayfada çöp kutusuna düşer, geri alınca içinden çıkar. Eklediğin veya taşıdığın şarkı da playlistinin kapağına girer.",
+            logSongs:
+                "Seçtiğin tüm şarkıları gör|Birden fazla şarkı seçiliyken adın yanındaki +3'e tıkla, liste ne kadar uzun olursa olsun hepsini gör.",
+            newPlaylist: "Yeni playlist",
+            newPlaylistNamed: "Yeni playlist: {name}",
+            newPlaylistName: "Yeni playlistin adı",
+            newPlaylistAdd: "Kullan",
+            newPlaylistHint:
+                "Kaydedince veya taşıyınca oluşturulur. Geri alırsan şarkılar çıkar, boş playlist kalır.",
+            logNewList:
+                "Yeni playlist aç|Şarkıları henüz olmayan bir playliste ekle veya taşı. Playlist seçtiğin her yerde bir ad yazman yeter.",
+            logPower:
+                "Arama çubuğu|Ctrl+Space Spotify'ın ortasında bir arama çubuğu açar. Şarkı veya playlist bul, çalan şarkıyı ona ekle, istediğin temizliğe veya sayfaya geç. Tuşları ayarlardan değiştirebilirsin.",
+            logPlaylist:
+                "Playlistin içini aç|Playlistler sekmesinde bir playliste tıkla: şarkıları süz, ara, sırala, kimin eklediğini gör. Tiklediklerini sil, taşı veya başka yere ekle.",
+            logMoveMany:
+                "Temizlerken taşı|Temizlik'te tiklediğin şarkıları silmek yerine başka bir playliste taşıyabilirsin.",
+            logKeys:
+                "Daha çok kısayol|Shift+T çalan şarkıyı playlistlere ekler. Panelde tuşlarla ekler, taşır, geri alır ve ararsın. Tüm liste ayarlarda.",
+            addedTag: "{name} listesine eklendi",
+            logTicks:
+                "Tik kutulu playlist listesi|Şarkıya sağ tıkla, bütün playlistlerini gör. Eklemek için işaretle, çıkarmak için işareti kaldır, hepsini birden kaydet. Arama anında sonuç verir.",
             moveTo: "Playliste taşı",
             moveTitle: "Hangi playliste taşınsın?",
             movingTo: "{name} listesine taşınır",
@@ -578,7 +771,7 @@
             onlyLocked: "Yalnızca kilitliler",
             viewGrid: "Izgara olarak göster",
             viewList: "Liste olarak göster",
-            lockHint: "Kilitlemek veya kilidi açmak için playliste tıkla.",
+            lockHint: "Açmak için playliste tıkla. Asma kilit onu kilitler.",
             noLocked: "Henüz kilitli playlist yok.",
             copiesLockedHint: "Bu playlist kilitli, buradan hiçbir şey silinmez.",
             copiesEmptyOpen: "Yalnızca kilitli playlistlerde kopya var.",
@@ -722,7 +915,6 @@
             removedSuccessOne: '"{name}" eliminada de 1 lugar.',
             removedSuccessMany: '"{name}" eliminada de {count} lugares.',
             removedPartial: "Eliminada de {removed}, falló en {failed}.",
-            historyTitle: "Historial de eliminaciones",
             historySummary: "{tracks} canciones • {playlists} playlists",
             searchPlaceholder: "Buscar canción, artista o playlist...",
             historyEmpty: "Aún no hay canciones eliminadas.",
@@ -832,6 +1024,104 @@
             addedByName: "La añadió {name}, {date}",
             addedOn: "Añadida: {date}",
             someone: "Otra persona",
+            ticksMenu: "Añadir a playlists o quitar",
+            ticksShort: "Añadir",
+            ticksHint:
+                "Marca una playlist para añadir, desmárcala para quitar. Nada cambia hasta que guardes.",
+            ticksHere: "Ya está en",
+            ticksRecent: "Usadas recientemente",
+            ticksRest: "Otras playlists",
+            ticksSome: "algunas",
+            ticksSave: "Guardar",
+            ticksSaving: "Guardando...",
+            ticksSaved: "Guardado: {changes}",
+            ticksFailed: "No funcionó: {list}",
+            ticksUndone: "Cambios deshechos.",
+            ticksWillAdd: "Se añadirá",
+            ticksWillRemove: "Se quitará",
+            ticksHow: "Marca para añadir, desmarca para quitar",
+            emptyAdd: "Añadir a una playlist",
+            tracksMoved: "Canciones movidas a {name}: {count}",
+            tracksMoveAsk: "¿Mover {count} canciones a {name}?",
+            filterLabel: "Mostrar",
+            filterAll: "Todas las canciones",
+            sortLabel: "Ordenar por",
+            sortOrder: "Orden de la playlist",
+            sortNewest: "Más recientes primero",
+            sortOldest: "Más antiguas primero",
+            sortTitle: "Título",
+            sortArtist: "Artista",
+            sortPerson: "Quién la añadió",
+            searchTracks: "Buscar en esta playlist",
+            playlistHint:
+                "Filtra y ordena las canciones, y marca las que quieras eliminar, mover o añadir a otra.",
+            shortcutAddLabel: "Atajo para añadir",
+            shortcutAddDesc:
+                "Abre las playlists de la canción actual para marcarlas o desmarcarlas",
+            keyAdd: "Añadir a playlists",
+            keyMove: "Mover a una playlist",
+            keyAll: "Marcar o desmarcar todo",
+            keyTabs: "Ir a una página del panel",
+            keySearch: "Buscar",
+            keySave: "Guardar las marcas",
+            powerLabel: "Atajo de la barra de búsqueda",
+            powerDesc:
+                "Abre una barra de búsqueda en el centro de la ventana, para canciones, playlists y todo lo que hace el panel",
+            powerPlaceholder: "Busca canciones, playlists y acciones",
+            powerSong: "Sonando ahora",
+            powerPages: "Ir a",
+            powerTracks: "Canciones en tus playlists",
+            powerUndo: "Deshacer: {name}",
+            powerAdd: "Añadir la canción que suena",
+            powerOpen: "Abrir",
+            listSortName: "Nombre",
+            listSortOwn: "Tu propio orden",
+            listSortPlayed: "Última reproducción",
+            listSortSpotify: "Orden en Spotify",
+            listSortAdded: "Último añadido",
+            listSortSize: "Más canciones",
+            listReverse: "Invertir",
+            playedAgo: "Reproducida: {when}",
+            addedAgo: "Último añadido: {when}",
+            neverPlayed: "Aún sin reproducir",
+            onlyAll: "Todas las playlists",
+            onlyOwn: "Solo las tuyas",
+            onlyShared: "Compartidas",
+            onlyCopies: "Con duplicados",
+            onlyStale: "Sin reproducir en medio año",
+            onlyEmpty: "Vacías",
+            logListFacts:
+                "Cuándo escuchaste una playlist|La pestaña Playlists muestra cuándo se reprodujo cada una y cuándo se añadió algo. Ordena por eso, por tamaño o como en Spotify, invierte el orden, o muestra solo las compartidas, vacías o que llevan mucho sin sonar.",
+            logLarge:
+                "Para bibliotecas muy grandes|Probado con 909 playlists y 59.757 canciones. La revisión periódica solo guarda lo que ha cambiado, y abrir los ajustes ya no congela Spotify.",
+            listDragHint: "Arrastra una playlist con el ratón para ordenarlas a tu manera.",
+            ticksKey: "Marcar",
+            keyMoveRow: "Ir de fila en fila",
+            logListOrder:
+                "Tu orden, lista o cuadrícula|Arrastra las playlists a tu propio orden, u ordénalas por nombre o por lo último que escuchaste. Muestra las casillas en lista o cuadrícula y pliega las usadas hace poco. En la búsqueda, usa las flechas, Espacio para marcar y Enter para guardar.",
+            logTosses:
+                "La papelera en todas partes|Lo que quitas cae a la papelera en todos los estilos y páginas, y vuelve a salir al deshacer. Lo que añades o mueves cae en la portada de su playlist.",
+            logSongs:
+                "Mira todas las canciones elegidas|Con varias canciones seleccionadas, pulsa +3 junto al nombre para verlas todas, por larga que sea la lista.",
+            newPlaylist: "Nueva playlist",
+            newPlaylistNamed: "Nueva playlist: {name}",
+            newPlaylistName: "Nombre de la nueva playlist",
+            newPlaylistAdd: "Usar",
+            newPlaylistHint:
+                "Se crea al guardar o mover. Al deshacer salen las canciones, pero la playlist vacía se queda.",
+            logNewList:
+                "Playlists nuevas|Añade o mueve canciones a una playlist que aún no existe. Escribe un nombre donde elijas una playlist.",
+            logPower:
+                "Barra de búsqueda|Ctrl+Espacio abre una barra de búsqueda en el centro de Spotify. Busca una canción o una playlist, añádele la canción que suena o ve a cualquier limpieza o página. Puedes cambiar las teclas en los ajustes.",
+            logPlaylist:
+                "Abre una playlist|Haz clic en una playlist en la pestaña Playlists para filtrar, buscar y ordenar sus canciones o ver quién las añadió. Luego elimina, mueve o copia las que marques.",
+            logMoveMany:
+                "Mover al limpiar|Las canciones que marques en Limpieza pueden ir a otra playlist en vez de eliminarse.",
+            logKeys:
+                "Más atajos|Shift+T añade la canción actual a playlists. En el panel hay teclas para añadir, mover, deshacer y buscar. Están todas en los ajustes.",
+            addedTag: "Añadida a {name}",
+            logTicks:
+                "Casillas para tus playlists|Haz clic derecho en una canción para ver todas tus playlists. Marca para añadir, desmarca para quitar y guarda todo a la vez. La búsqueda responde al instante.",
             moveTo: "Mover a una playlist",
             moveTitle: "¿A qué playlist?",
             movingTo: "Se mueve a {name}",
@@ -890,7 +1180,7 @@
             onlyLocked: "Solo bloqueadas",
             viewGrid: "Ver en cuadrícula",
             viewList: "Ver en lista",
-            lockHint: "Haz clic en una playlist para bloquearla o desbloquearla.",
+            lockHint: "Haz clic en una playlist para abrirla. El candado la bloquea.",
             noLocked: "Aún no hay playlists bloqueadas.",
             copiesLockedHint: "Esta playlist está bloqueada, así que no se elimina nada.",
             copiesEmptyOpen: "Solo las playlists bloqueadas tienen duplicados.",
@@ -1034,7 +1324,6 @@
             removedSuccessOne: '"{name}" removida de 1 lugar.',
             removedSuccessMany: '"{name}" removida de {count} lugares.',
             removedPartial: "Removida de {removed}, falhou em {failed}.",
-            historyTitle: "Histórico de remoções",
             historySummary: "{tracks} músicas • {playlists} playlists",
             searchPlaceholder: "Buscar música, artista ou playlist...",
             historyEmpty: "Nenhuma música removida ainda.",
@@ -1144,6 +1433,103 @@
             addedByName: "{name} adicionou, {date}",
             addedOn: "Adicionada: {date}",
             someone: "Outra pessoa",
+            ticksMenu: "Adicionar a playlists ou remover",
+            ticksShort: "Adicionar",
+            ticksHint:
+                "Marque uma playlist para adicionar, desmarque para remover. Nada muda até você salvar.",
+            ticksHere: "Já está em",
+            ticksRecent: "Usadas recentemente",
+            ticksRest: "Outras playlists",
+            ticksSome: "algumas",
+            ticksSave: "Salvar",
+            ticksSaving: "Salvando...",
+            ticksSaved: "Salvo: {changes}",
+            ticksFailed: "Não funcionou: {list}",
+            ticksUndone: "Alterações desfeitas.",
+            ticksWillAdd: "Será adicionada",
+            ticksWillRemove: "Será removida",
+            ticksHow: "Marque para adicionar, desmarque para remover",
+            emptyAdd: "Adicionar a uma playlist",
+            tracksMoved: "Músicas movidas para {name}: {count}",
+            tracksMoveAsk: "Mover {count} músicas para {name}?",
+            filterLabel: "Mostrar",
+            filterAll: "Todas as músicas",
+            sortLabel: "Ordenar por",
+            sortOrder: "Ordem da playlist",
+            sortNewest: "Mais novas primeiro",
+            sortOldest: "Mais antigas primeiro",
+            sortTitle: "Título",
+            sortArtist: "Artista",
+            sortPerson: "Quem adicionou",
+            searchTracks: "Buscar nesta playlist",
+            playlistHint:
+                "Filtre e ordene as músicas e marque as que quer remover, mover ou adicionar a outra.",
+            shortcutAddLabel: "Atalho para adicionar",
+            shortcutAddDesc: "Abre as playlists da música atual para marcar e desmarcar",
+            keyAdd: "Adicionar a playlists",
+            keyMove: "Mover para uma playlist",
+            keyAll: "Marcar ou desmarcar tudo",
+            keyTabs: "Ir para uma página do painel",
+            keySearch: "Buscar",
+            keySave: "Salvar as marcações",
+            powerLabel: "Atalho da barra de busca",
+            powerDesc:
+                "Abre uma barra de busca no centro da janela, para músicas, playlists e tudo o que o painel faz",
+            powerPlaceholder: "Busque músicas, playlists e ações",
+            powerSong: "Tocando agora",
+            powerPages: "Ir para",
+            powerTracks: "Músicas nas suas playlists",
+            powerUndo: "Desfazer: {name}",
+            powerAdd: "Adicionar a música que está tocando",
+            powerOpen: "Abrir",
+            listSortName: "Nome",
+            listSortOwn: "Sua própria ordem",
+            listSortPlayed: "Tocadas por último",
+            listSortSpotify: "Ordem no Spotify",
+            listSortAdded: "Última adição",
+            listSortSize: "Mais músicas",
+            listReverse: "Inverter",
+            playedAgo: "Tocada: {when}",
+            addedAgo: "Última adição: {when}",
+            neverPlayed: "Ainda não tocada",
+            onlyAll: "Todas as playlists",
+            onlyOwn: "Só as suas",
+            onlyShared: "Compartilhadas",
+            onlyCopies: "Com duplicatas",
+            onlyStale: "Sem tocar há meio ano",
+            onlyEmpty: "Vazias",
+            logListFacts:
+                "Quando você tocou uma playlist|A aba Playlists mostra quando cada uma foi tocada e quando algo foi adicionado. Ordene por isso, por tamanho ou como no Spotify, inverta a ordem, ou veja só as compartilhadas, vazias ou há muito não tocadas.",
+            logLarge:
+                "Para bibliotecas muito grandes|Testado com 909 playlists e 59.757 músicas. A verificação regular só grava o que mudou, e abrir as configurações não trava mais o Spotify.",
+            listDragHint: "Arraste uma playlist com o mouse para montar sua própria ordem.",
+            ticksKey: "Marcar",
+            keyMoveRow: "Ir de linha em linha",
+            logListOrder:
+                "Sua ordem, lista ou grade|Arraste as playlists para a sua própria ordem, ou ordene por nome ou pelo que tocou por último. Mostre as caixas em lista ou grade e recolha as usadas recentemente. Na busca, use as setas, Espaço para marcar e Enter para salvar.",
+            logTosses:
+                "A lixeira em todo lugar|O que você remove cai na lixeira em todos os visuais e páginas, e sai de novo ao desfazer. O que você adiciona ou move cai na capa da playlist.",
+            logSongs:
+                "Veja todas as músicas escolhidas|Com várias músicas selecionadas, clique em +3 ao lado do nome para ver todas, por maior que seja a lista.",
+            newPlaylist: "Nova playlist",
+            newPlaylistNamed: "Nova playlist: {name}",
+            newPlaylistName: "Nome da nova playlist",
+            newPlaylistAdd: "Usar",
+            newPlaylistHint:
+                "Ela é criada ao salvar ou mover. Ao desfazer, as músicas saem, mas a playlist vazia fica.",
+            logNewList:
+                "Playlists novas|Adicione ou mova músicas para uma playlist que ainda não existe. Digite um nome onde você escolhe uma playlist.",
+            logPower:
+                "Barra de busca|Ctrl+Espaço abre uma barra de busca no centro do Spotify. Encontre uma música ou playlist, adicione a ela a música que está tocando ou vá para qualquer limpeza ou página. Você pode mudar as teclas nos ajustes.",
+            logPlaylist:
+                "Abra uma playlist|Clique em uma playlist na aba Playlists para filtrar, buscar e ordenar as músicas ou ver quem as adicionou. Depois remova, mova ou copie as que marcar.",
+            logMoveMany:
+                "Mover ao limpar|As músicas que você marca na Limpeza podem ir para outra playlist em vez de serem removidas.",
+            logKeys:
+                "Mais atalhos|Shift+T adiciona a música atual a playlists. No painel há teclas para adicionar, mover, desfazer e buscar. A lista está nos ajustes.",
+            addedTag: "Adicionada a {name}",
+            logTicks:
+                "Caixas de seleção para playlists|Clique com o botão direito em uma música para ver todas as suas playlists. Marque para adicionar, desmarque para remover e salve tudo de uma vez. A busca responde na hora.",
             moveTo: "Mover para uma playlist",
             moveTitle: "Para qual playlist?",
             movingTo: "Vai para {name}",
@@ -1202,7 +1588,7 @@
             onlyLocked: "Só bloqueadas",
             viewGrid: "Mostrar em grade",
             viewList: "Mostrar em lista",
-            lockHint: "Clique em uma playlist para bloquear ou desbloquear.",
+            lockHint: "Clique em uma playlist para abri-la. O cadeado a bloqueia.",
             noLocked: "Nenhuma playlist bloqueada ainda.",
             copiesLockedHint: "Esta playlist está bloqueada, então nada é removido.",
             copiesEmptyOpen: "Só playlists bloqueadas têm duplicadas.",
@@ -1346,7 +1732,6 @@
             removedSuccessOne: '"{name}" von 1 Ort entfernt.',
             removedSuccessMany: '"{name}" von {count} Orten entfernt.',
             removedPartial: "Von {removed} entfernt, {failed} fehlgeschlagen.",
-            historyTitle: "Entfernungsverlauf",
             historySummary: "{tracks} Titel • {playlists} Playlists",
             searchPlaceholder: "Titel, Künstler oder Playlist suchen...",
             historyEmpty: "Noch keine entfernten Titel.",
@@ -1459,6 +1844,103 @@
             addedByName: "Von {name} hinzugefügt, {date}",
             addedOn: "Hinzugefügt: {date}",
             someone: "Jemand anderes",
+            ticksMenu: "Zu Playlists hinzufügen / entfernen",
+            ticksShort: "Hinzufügen",
+            ticksHint:
+                "Haken setzen fügt hinzu, Haken weg entfernt. Bis du speicherst, ändert sich nichts.",
+            ticksHere: "Schon enthalten in",
+            ticksRecent: "Zuletzt verwendet",
+            ticksRest: "Andere Playlists",
+            ticksSome: "einige davon",
+            ticksSave: "Speichern",
+            ticksSaving: "Speichert...",
+            ticksSaved: "Gespeichert: {changes}",
+            ticksFailed: "Hat nicht geklappt: {list}",
+            ticksUndone: "Änderungen rückgängig gemacht.",
+            ticksWillAdd: "Wird hinzugefügt",
+            ticksWillRemove: "Wird entfernt",
+            ticksHow: "Haken setzen: hinzufügen, Haken weg: entfernen",
+            emptyAdd: "Zu einer Playlist hinzufügen",
+            tracksMoved: "Titel nach {name} verschoben: {count}",
+            tracksMoveAsk: "{count} Titel nach {name} verschieben?",
+            filterLabel: "Anzeigen",
+            filterAll: "Alle Titel",
+            sortLabel: "Sortieren nach",
+            sortOrder: "Reihenfolge der Playlist",
+            sortNewest: "Neueste zuerst",
+            sortOldest: "Älteste zuerst",
+            sortTitle: "Titel",
+            sortArtist: "Künstler",
+            sortPerson: "Hinzugefügt von",
+            searchTracks: "Diese Playlist durchsuchen",
+            playlistHint:
+                "Filtere und sortiere die Titel und hake an, was du entfernen, verschieben oder woanders hinzufügen willst.",
+            shortcutAddLabel: "Tastenkürzel zum Hinzufügen",
+            shortcutAddDesc: "Öffnet die Playlists des aktuellen Titels zum An- und Abhaken",
+            keyAdd: "Zu Playlists hinzufügen",
+            keyMove: "In eine Playlist verschieben",
+            keyAll: "Alles an- oder abhaken",
+            keyTabs: "Zu einer Seite des Fensters",
+            keySearch: "Suchen",
+            keySave: "Haken speichern",
+            powerLabel: "Tastenkürzel für die Suchleiste",
+            powerDesc:
+                "Öffnet eine Suchleiste in der Mitte des Fensters, für Titel, Playlists und alles, was das Fenster kann",
+            powerPlaceholder: "Titel, Playlists und Aktionen suchen",
+            powerSong: "Läuft gerade",
+            powerPages: "Gehe zu",
+            powerTracks: "Titel in deinen Playlists",
+            powerUndo: "Rückgängig: {name}",
+            powerAdd: "Laufenden Titel hinzufügen",
+            powerOpen: "Öffnen",
+            listSortName: "Name",
+            listSortOwn: "Eigene Reihenfolge",
+            listSortPlayed: "Zuletzt gespielt",
+            listSortSpotify: "Reihenfolge in Spotify",
+            listSortAdded: "Zuletzt ergänzt",
+            listSortSize: "Meiste Titel",
+            listReverse: "Umkehren",
+            playedAgo: "Gespielt: {when}",
+            addedAgo: "Zuletzt ergänzt: {when}",
+            neverPlayed: "Noch nicht gespielt",
+            onlyAll: "Alle Playlists",
+            onlyOwn: "Nur eigene",
+            onlyShared: "Geteilte",
+            onlyCopies: "Mit Duplikaten",
+            onlyStale: "Seit einem halben Jahr nicht gespielt",
+            onlyEmpty: "Leere",
+            logListFacts:
+                "Wann du eine Playlist gespielt hast|Der Tab Playlists zeigt, wann jede gespielt und wann etwas hinzugefügt wurde. Sortiere danach, nach Größe oder wie in Spotify, kehre die Reihenfolge um oder zeige nur geteilte, leere oder lange nicht gespielte.",
+            logLarge:
+                "Für sehr große Bibliotheken|Getestet mit 909 Playlists und 59.757 Titeln. Die regelmäßige Prüfung speichert nur, was sich geändert hat, und die Einstellungen halten Spotify nicht mehr an.",
+            listDragHint: "Ziehe Playlists mit der Maus in deine eigene Reihenfolge.",
+            ticksKey: "Anhaken",
+            keyMoveRow: "Von Zeile zu Zeile gehen",
+            logListOrder:
+                "Deine Reihenfolge, Liste oder Raster|Ziehe Playlists in deine eigene Reihenfolge oder sortiere sie nach Name oder zuletzt gespielt. Zeige die Haken als Liste oder Raster und klappe die zuletzt benutzten ein. In der Suche: Pfeiltasten, Leertaste zum Anhaken, Enter zum Speichern.",
+            logTosses:
+                "Der Papierkorb überall|Was du entfernst, fällt in jedem Design und auf jeder Seite in den Papierkorb und kommt beim Rückgängigmachen wieder heraus. Was du hinzufügst oder verschiebst, fällt in das Cover seiner Playlist.",
+            logSongs:
+                "Alle gewählten Titel sehen|Sind mehrere Titel ausgewählt, zeigt ein Klick auf +3 neben dem Namen alle, egal wie lang die Liste ist.",
+            newPlaylist: "Neue Playlist",
+            newPlaylistNamed: "Neue Playlist: {name}",
+            newPlaylistName: "Name der neuen Playlist",
+            newPlaylistAdd: "Verwenden",
+            newPlaylistHint:
+                "Sie entsteht beim Speichern oder Verschieben. Rückgängig nimmt die Titel wieder heraus, die leere Playlist bleibt.",
+            logNewList:
+                "Neue Playlists|Füge Titel einer Playlist hinzu, die es noch nicht gibt, oder verschiebe sie dorthin. Gib einfach dort einen Namen ein, wo du eine Playlist wählst.",
+            logPower:
+                "Suchleiste|Strg+Leertaste öffnet eine Suchleiste in der Mitte von Spotify. Finde einen Titel oder eine Playlist, füge den laufenden Titel hinzu oder springe zu jeder Aufräumliste und Seite. Die Tasten kannst du in den Einstellungen ändern.",
+            logPlaylist:
+                "Playlist öffnen|Klicke im Tab Playlists auf eine Playlist, um ihre Titel zu filtern, zu durchsuchen und zu sortieren oder zu sehen, wer sie hinzugefügt hat. Angehakte kannst du entfernen, verschieben oder kopieren.",
+            logMoveMany:
+                "Beim Aufräumen verschieben|Titel, die du beim Aufräumen anhakst, können in eine andere Playlist wandern, statt entfernt zu werden.",
+            logKeys:
+                "Mehr Tastenkürzel|Umschalt+T fügt den aktuellen Titel zu Playlists hinzu. Im Fenster gibt es Tasten zum Hinzufügen, Verschieben, Rückgängigmachen und Suchen. Alle stehen in den Einstellungen.",
+            addedTag: "Zu {name} hinzugefügt",
+            logTicks:
+                "Kästchen für Playlists|Rechtsklick auf einen Titel zeigt alle deine Playlists. Haken setzen, Haken entfernen und alles auf einmal speichern. Die Suche antwortet sofort.",
             moveTo: "In Playlist verschieben",
             moveTitle: "In welche Playlist?",
             movingTo: "Kommt in {name}",
@@ -1517,7 +1999,7 @@
             onlyLocked: "Nur gesperrte",
             viewGrid: "Als Raster zeigen",
             viewList: "Als Liste zeigen",
-            lockHint: "Klicke auf eine Playlist, um sie zu sperren oder zu entsperren.",
+            lockHint: "Klicke auf eine Playlist, um sie zu öffnen. Das Schloss sperrt sie.",
             noLocked: "Noch keine Playlist gesperrt.",
             copiesLockedHint: "Diese Playlist ist gesperrt, hier wird nichts entfernt.",
             copiesEmptyOpen: "Nur gesperrte Playlists haben Duplikate.",
@@ -1662,7 +2144,6 @@
             removedSuccessOne: '"{name}" retiré de 1 endroit.',
             removedSuccessMany: '"{name}" retiré de {count} endroits.',
             removedPartial: "Retiré de {removed}, échec sur {failed}.",
-            historyTitle: "Historique des suppressions",
             historySummary: "{tracks} titres • {playlists} playlists",
             searchPlaceholder: "Rechercher un titre, artiste ou playlist...",
             historyEmpty: "Aucun titre supprimé pour le moment.",
@@ -1775,6 +2256,104 @@
             addedByName: "Ajouté par {name}, {date}",
             addedOn: "Ajouté : {date}",
             someone: "Quelqu'un d'autre",
+            ticksMenu: "Ajouter à des playlists / retirer",
+            ticksShort: "Ajouter",
+            ticksHint:
+                "Cochez une playlist pour ajouter, décochez-la pour retirer. Rien ne change avant l'enregistrement.",
+            ticksHere: "Déjà dans",
+            ticksRecent: "Utilisées récemment",
+            ticksRest: "Autres playlists",
+            ticksSome: "certains",
+            ticksSave: "Enregistrer",
+            ticksSaving: "Enregistrement...",
+            ticksSaved: "Enregistré : {changes}",
+            ticksFailed: "Échec : {list}",
+            ticksUndone: "Modifications annulées.",
+            ticksWillAdd: "Sera ajouté",
+            ticksWillRemove: "Sera retiré",
+            ticksHow: "Cochez pour ajouter, décochez pour retirer",
+            emptyAdd: "Ajouter à une playlist",
+            tracksMoved: "Titres déplacés vers {name} : {count}",
+            tracksMoveAsk: "Déplacer {count} titres vers {name} ?",
+            filterLabel: "Afficher",
+            filterAll: "Tous les titres",
+            sortLabel: "Trier par",
+            sortOrder: "Ordre de la playlist",
+            sortNewest: "Plus récents d'abord",
+            sortOldest: "Plus anciens d'abord",
+            sortTitle: "Titre",
+            sortArtist: "Artiste",
+            sortPerson: "Ajouté par",
+            searchTracks: "Rechercher dans cette playlist",
+            playlistHint:
+                "Filtrez et triez les titres, puis cochez ceux à retirer, déplacer ou ajouter ailleurs.",
+            shortcutAddLabel: "Raccourci pour ajouter",
+            shortcutAddDesc: "Ouvre les playlists du titre en cours pour les cocher ou décocher",
+            keyAdd: "Ajouter à des playlists",
+            keyMove: "Déplacer vers une playlist",
+            keyAll: "Tout cocher ou décocher",
+            keyTabs: "Aller à une page du panneau",
+            keySearch: "Rechercher",
+            keySave: "Enregistrer les coches",
+            powerLabel: "Raccourci de la barre de recherche",
+            powerDesc:
+                "Ouvre une barre de recherche au centre de la fenêtre, pour les titres, les playlists et tout ce que fait le panneau",
+            powerPlaceholder: "Rechercher titres, playlists et actions",
+            powerSong: "En cours de lecture",
+            powerPages: "Aller à",
+            powerTracks: "Titres dans vos playlists",
+            powerUndo: "Annuler : {name}",
+            powerAdd: "Ajouter le titre en cours",
+            powerOpen: "Ouvrir",
+            listSortName: "Nom",
+            listSortOwn: "Votre propre ordre",
+            listSortPlayed: "Dernière écoute",
+            listSortSpotify: "Ordre dans Spotify",
+            listSortAdded: "Dernier ajout",
+            listSortSize: "Plus de titres",
+            listReverse: "Inverser",
+            playedAgo: "Écoutée : {when}",
+            addedAgo: "Dernier ajout : {when}",
+            neverPlayed: "Pas encore écoutée",
+            onlyAll: "Toutes les playlists",
+            onlyOwn: "Les vôtres seulement",
+            onlyShared: "Partagées",
+            onlyCopies: "Avec doublons",
+            onlyStale: "Pas écoutées depuis six mois",
+            onlyEmpty: "Vides",
+            logListFacts:
+                "Quand vous avez écouté une playlist|L'onglet Playlists montre quand chacune a été écoutée et quand un titre y a été ajouté. Triez par cela, par taille ou comme dans Spotify, inversez l'ordre, ou n'affichez que les partagées, les vides ou celles oubliées.",
+            logLarge:
+                "Pour les très grandes bibliothèques|Testé avec 909 playlists et 59 757 titres. La vérification régulière n'enregistre que ce qui a changé, et ouvrir les réglages ne fige plus Spotify.",
+            listDragHint:
+                "Faites glisser une playlist avec la souris pour créer votre propre ordre.",
+            ticksKey: "Cocher",
+            keyMoveRow: "Aller de ligne en ligne",
+            logListOrder:
+                "Votre ordre, liste ou grille|Faites glisser les playlists dans votre propre ordre, ou triez-les par nom ou par dernière écoute. Affichez les cases en liste ou en grille et repliez les playlists récentes. Dans la recherche : flèches, Espace pour cocher, Entrée pour enregistrer.",
+            logTosses:
+                "La corbeille partout|Ce que vous retirez tombe dans la corbeille dans tous les styles et sur toutes les pages, et en ressort quand vous annulez. Ce que vous ajoutez ou déplacez tombe dans la pochette de sa playlist.",
+            logSongs:
+                "Voir tous les titres choisis|Avec plusieurs titres sélectionnés, cliquez sur +3 à côté du nom pour tous les voir, quelle que soit la longueur de la liste.",
+            newPlaylist: "Nouvelle playlist",
+            newPlaylistNamed: "Nouvelle playlist : {name}",
+            newPlaylistName: "Nom de la nouvelle playlist",
+            newPlaylistAdd: "Utiliser",
+            newPlaylistHint:
+                "Elle est créée quand vous enregistrez ou déplacez. Annuler retire les titres, mais la playlist vide reste.",
+            logNewList:
+                "Nouvelles playlists|Ajoutez ou déplacez des titres vers une playlist qui n'existe pas encore. Tapez un nom là où vous choisissez une playlist.",
+            logPower:
+                "Barre de recherche|Ctrl+Espace ouvre une barre de recherche au centre de Spotify. Trouvez un titre ou une playlist, ajoutez-y le titre en cours, ou allez à n'importe quel nettoyage ou page. Les touches se changent dans les réglages.",
+            logPlaylist:
+                "Ouvrez une playlist|Cliquez sur une playlist dans l'onglet Playlists pour filtrer, rechercher et trier ses titres, ou voir qui les a ajoutés. Retirez, déplacez ou copiez ensuite ceux que vous cochez.",
+            logMoveMany:
+                "Déplacer en nettoyant|Les titres cochés dans Ménage peuvent aller dans une autre playlist au lieu d'être retirés.",
+            logKeys:
+                "Plus de raccourcis|Maj+T ajoute le titre en cours à des playlists. Dans le panneau, des touches ajoutent, déplacent, annulent et recherchent. La liste est dans les réglages.",
+            addedTag: "Ajouté à {name}",
+            logTicks:
+                "Des cases pour vos playlists|Clic droit sur un titre pour voir toutes vos playlists. Cochez pour ajouter, décochez pour retirer, puis enregistrez tout d'un coup. La recherche répond aussitôt.",
             moveTo: "Déplacer vers une playlist",
             moveTitle: "Vers quelle playlist ?",
             movingTo: "Va dans {name}",
@@ -1833,7 +2412,7 @@
             onlyLocked: "Verrouillées seulement",
             viewGrid: "Afficher en grille",
             viewList: "Afficher en liste",
-            lockHint: "Cliquez sur une playlist pour la verrouiller ou la déverrouiller.",
+            lockHint: "Cliquez sur une playlist pour l'ouvrir. Le cadenas la verrouille.",
             noLocked: "Aucune playlist verrouillée.",
             copiesLockedHint: "Cette playlist est verrouillée, rien n'y est retiré.",
             copiesEmptyOpen: "Seules les playlists verrouillées ont des doublons.",
@@ -1978,7 +2557,6 @@
             removedSuccessOne: '"{name}" удалён из 1 места.',
             removedSuccessMany: '"{name}" удалён из {count} мест.',
             removedPartial: "Удалено: {removed}, ошибок: {failed}.",
-            historyTitle: "История удалений",
             historySummary: "{tracks} треков • {playlists} плейлистов",
             searchPlaceholder: "Поиск по треку, исполнителю или плейлисту...",
             historyEmpty: "История удалений пока пуста.",
@@ -2086,6 +2664,103 @@
             addedByName: "Добавил(а) {name}, {date}",
             addedOn: "Добавлено: {date}",
             someone: "Кто-то другой",
+            ticksMenu: "Добавить в плейлисты / убрать",
+            ticksShort: "Добавить",
+            ticksHint:
+                "Отметьте плейлист, чтобы добавить, снимите отметку, чтобы убрать. До сохранения ничего не меняется.",
+            ticksHere: "Уже есть в",
+            ticksRecent: "Недавние",
+            ticksRest: "Другие плейлисты",
+            ticksSome: "часть",
+            ticksSave: "Сохранить",
+            ticksSaving: "Сохранение...",
+            ticksSaved: "Сохранено: {changes}",
+            ticksFailed: "Не получилось: {list}",
+            ticksUndone: "Изменения отменены.",
+            ticksWillAdd: "Будет добавлен",
+            ticksWillRemove: "Будет удалён",
+            ticksHow: "Отметьте, чтобы добавить, снимите, чтобы удалить",
+            emptyAdd: "Добавить в плейлист",
+            tracksMoved: "Перемещено в {name}: {count}",
+            tracksMoveAsk: "Переместить треки ({count}) в {name}?",
+            filterLabel: "Показать",
+            filterAll: "Все треки",
+            sortLabel: "Сортировка",
+            sortOrder: "Порядок плейлиста",
+            sortNewest: "Сначала новые",
+            sortOldest: "Сначала старые",
+            sortTitle: "Название",
+            sortArtist: "Исполнитель",
+            sortPerson: "Кто добавил",
+            searchTracks: "Поиск в этом плейлисте",
+            playlistHint:
+                "Отфильтруйте и отсортируйте треки, затем отметьте те, что нужно удалить, переместить или добавить в другой плейлист.",
+            shortcutAddLabel: "Клавиша для добавления",
+            shortcutAddDesc: "Открывает плейлисты текущего трека, чтобы отметить нужные",
+            keyAdd: "Добавить в плейлисты",
+            keyMove: "Переместить в плейлист",
+            keyAll: "Отметить всё или снять отметки",
+            keyTabs: "Перейти на страницу панели",
+            keySearch: "Поиск",
+            keySave: "Сохранить отметки",
+            powerLabel: "Клавиши строки поиска",
+            powerDesc:
+                "Открывает в центре окна строку поиска по трекам, плейлистам и всем функциям панели",
+            powerPlaceholder: "Поиск треков, плейлистов и действий",
+            powerSong: "Сейчас играет",
+            powerPages: "Перейти",
+            powerTracks: "Треки в ваших плейлистах",
+            powerUndo: "Отменить: {name}",
+            powerAdd: "Добавить играющий трек",
+            powerOpen: "Открыть",
+            listSortName: "По названию",
+            listSortOwn: "Свой порядок",
+            listSortPlayed: "Недавно прослушанные",
+            listSortSpotify: "Как в Spotify",
+            listSortAdded: "Последнее добавление",
+            listSortSize: "Больше треков",
+            listReverse: "В обратном порядке",
+            playedAgo: "Прослушан: {when}",
+            addedAgo: "Последнее добавление: {when}",
+            neverPlayed: "Ещё не прослушан",
+            onlyAll: "Все плейлисты",
+            onlyOwn: "Только свои",
+            onlyShared: "Общие",
+            onlyCopies: "С дубликатами",
+            onlyStale: "Не слушали полгода",
+            onlyEmpty: "Пустые",
+            logListFacts:
+                "Когда вы слушали плейлист|На вкладке плейлистов видно, когда каждый слушали и когда в него что-то добавили. Сортируйте по этому, по размеру или как в Spotify, меняйте порядок на обратный или показывайте только общие, пустые или давно не прослушанные.",
+            logLarge:
+                "Для очень больших медиатек|Проверено на 909 плейлистах и 59 757 треках. Регулярная проверка сохраняет только изменения, а открытие настроек больше не подвешивает Spotify.",
+            listDragHint: "Перетаскивайте плейлисты мышью, чтобы задать свой порядок.",
+            ticksKey: "Отметить",
+            keyMoveRow: "Перейти к соседней строке",
+            logListOrder:
+                "Свой порядок, список или сетка|Перетаскивайте плейлисты в своём порядке или сортируйте по названию и последнему прослушиванию. Показывайте галочки списком или сеткой и сворачивайте недавние. В поиске: стрелки, пробел ставит галочку, Enter сохраняет.",
+            logTosses:
+                "Корзина везде|Удалённое падает в корзину в любом оформлении и на любой странице и возвращается при отмене. Добавленное или перемещённое падает в обложку плейлиста.",
+            logSongs:
+                "Все выбранные треки|Если выбрано несколько треков, нажмите +3 рядом с названием, чтобы увидеть их все, каким бы длинным ни был список.",
+            newPlaylist: "Новый плейлист",
+            newPlaylistNamed: "Новый плейлист: {name}",
+            newPlaylistName: "Название нового плейлиста",
+            newPlaylistAdd: "Выбрать",
+            newPlaylistHint:
+                "Он создаётся при сохранении или перемещении. Отмена уберёт треки, но пустой плейлист останется.",
+            logNewList:
+                "Новые плейлисты|Добавляйте и перемещайте треки в плейлист, которого ещё нет. Введите название там, где выбираете плейлист.",
+            logPower:
+                "Строка поиска|Ctrl+Пробел открывает строку поиска в центре Spotify. Найдите трек или плейлист, добавьте в него играющий трек или перейдите к любой уборке и странице. Клавиши можно изменить в настройках.",
+            logPlaylist:
+                "Откройте плейлист|Нажмите на плейлист на вкладке плейлистов, чтобы фильтровать, искать и сортировать треки или увидеть, кто их добавил. Отмеченные можно удалить, переместить или скопировать.",
+            logMoveMany:
+                "Перемещение при уборке|Отмеченные при уборке треки можно не удалять, а переместить в другой плейлист.",
+            logKeys:
+                "Больше клавиш|Shift+T добавляет текущий трек в плейлисты. В панели есть клавиши для добавления, перемещения, отмены и поиска. Весь список в настройках.",
+            addedTag: "Добавлено в {name}",
+            logTicks:
+                "Флажки для плейлистов|Щёлкните по треку правой кнопкой и увидите все свои плейлисты. Отметьте, чтобы добавить, снимите, чтобы убрать, и сохраните всё сразу. Поиск отвечает мгновенно.",
             moveTo: "Переместить в плейлист",
             moveTitle: "В какой плейлист?",
             movingTo: "Переместится в {name}",
@@ -2144,7 +2819,7 @@
             onlyLocked: "Только закрытые",
             viewGrid: "Показать сеткой",
             viewList: "Показать списком",
-            lockHint: "Нажмите на плейлист, чтобы закрыть его на замок или открыть.",
+            lockHint: "Нажмите на плейлист, чтобы открыть его. Замок закрывает его от изменений.",
             noLocked: "Закрытых плейлистов пока нет.",
             copiesLockedHint: "Этот плейлист закрыт, из него ничего не удаляется.",
             copiesEmptyOpen: "Дубликаты есть только в закрытых плейлистах.",
@@ -2285,7 +2960,6 @@
             removedSuccessOne: "「{name}」を1か所から削除しました。",
             removedSuccessMany: "「{name}」を{count}か所から削除しました。",
             removedPartial: "{removed}か所から削除、{failed}か所で失敗しました。",
-            historyTitle: "削除履歴",
             historySummary: "{tracks}曲 • {playlists}プレイリスト",
             searchPlaceholder: "曲名・アーティスト・プレイリストを検索...",
             historyEmpty: "削除履歴はまだありません。",
@@ -2381,6 +3055,96 @@
             addedByName: "{name} が追加、{date}",
             addedOn: "追加日: {date}",
             someone: "ほかの人",
+            ticksMenu: "プレイリストに追加 / 削除",
+            ticksShort: "追加",
+            ticksHint: "チェックを入れると追加、外すと削除します。保存するまで何も変わりません。",
+            ticksHere: "追加済み",
+            ticksRecent: "最近使用",
+            ticksRest: "その他のプレイリスト",
+            ticksSome: "一部",
+            ticksSave: "保存",
+            ticksSaving: "保存中...",
+            ticksSaved: "保存しました: {changes}",
+            ticksFailed: "失敗: {list}",
+            ticksUndone: "変更を元に戻しました。",
+            ticksWillAdd: "追加されます",
+            ticksWillRemove: "削除されます",
+            ticksHow: "チェックで追加、外すと削除",
+            emptyAdd: "プレイリストに追加",
+            tracksMoved: "{name}へ移動した曲：{count}",
+            tracksMoveAsk: "{count}曲を{name}へ移動しますか？",
+            filterLabel: "表示",
+            filterAll: "すべての曲",
+            sortLabel: "並べ替え",
+            sortOrder: "プレイリスト順",
+            sortNewest: "新しい順",
+            sortOldest: "古い順",
+            sortTitle: "タイトル",
+            sortArtist: "アーティスト",
+            sortPerson: "追加した人",
+            searchTracks: "このプレイリスト内を検索",
+            playlistHint: "曲を絞り込んで並べ替え、削除・移動・別の場所へ追加したい曲にチェックを入れます。",
+            shortcutAddLabel: "追加用のショートカット",
+            shortcutAddDesc: "再生中の曲のプレイリストを開き、チェックを付け外しします",
+            keyAdd: "プレイリストに追加",
+            keyMove: "プレイリストへ移動",
+            keyAll: "すべてチェックまたは解除",
+            keyTabs: "パネルのページへ移動",
+            keySearch: "検索",
+            keySave: "チェックを保存",
+            powerLabel: "検索バーのショートカット",
+            powerDesc: "曲、プレイリスト、パネルのすべての機能を探せる検索バーをウィンドウ中央に開きます",
+            powerPlaceholder: "曲・プレイリスト・操作を検索",
+            powerSong: "再生中",
+            powerPages: "移動",
+            powerTracks: "プレイリスト内の曲",
+            powerUndo: "元に戻す：{name}",
+            powerAdd: "再生中の曲を追加",
+            powerOpen: "開く",
+            listSortName: "名前順",
+            listSortOwn: "自分の順番",
+            listSortPlayed: "最近再生した順",
+            listSortSpotify: "Spotifyの順番",
+            listSortAdded: "最後に追加した順",
+            listSortSize: "曲が多い順",
+            listReverse: "逆順",
+            playedAgo: "再生：{when}",
+            addedAgo: "最後の追加：{when}",
+            neverPlayed: "まだ再生していません",
+            onlyAll: "すべてのプレイリスト",
+            onlyOwn: "自分のものだけ",
+            onlyShared: "共有中",
+            onlyCopies: "重複あり",
+            onlyStale: "半年再生していない",
+            onlyEmpty: "空",
+            logListFacts:
+                "プレイリストを再生した日|プレイリストタブに、最後に再生した時と曲を追加した時が表示されます。それらや曲数、Spotifyの順番で並べ替えたり、逆順にしたり、共有中・空・長く再生していないものだけを表示したりできます。",
+            logLarge:
+                "とても大きなライブラリに対応|909個のプレイリストと59,757曲でテスト済みです。定期チェックは変わった分だけを保存し、設定を開いてもSpotifyが止まらなくなりました。",
+            listDragHint: "マウスでプレイリストをドラッグすると、自分の順番に並べられます。",
+            ticksKey: "チェック",
+            keyMoveRow: "行を移動",
+            logListOrder:
+                "自分の順番、リストとグリッド|プレイリストをドラッグして自分の順番に並べたり、名前順や最近再生した順にしたりできます。チェック画面はリストかグリッドで表示でき、最近使ったものは折りたためます。検索では矢印キーで移動、スペースでチェック、Enterで保存します。",
+            logTosses: "どこでもゴミ箱|削除した曲はどのデザインやページでもゴミ箱に落ち、元に戻すと出てきます。追加や移動をした曲はプレイリストのカバーに入ります。",
+            logSongs:
+                "選んだ曲をすべて表示|複数の曲を選んでいるとき、名前の横の+3をクリックすると、どんなに長いリストでもすべて見られます。",
+            newPlaylist: "新しいプレイリスト",
+            newPlaylistNamed: "新しいプレイリスト：{name}",
+            newPlaylistName: "新しいプレイリストの名前",
+            newPlaylistAdd: "使う",
+            newPlaylistHint: "保存または移動したときに作成されます。元に戻すと曲は消えますが、空のプレイリストは残ります。",
+            logNewList: "新しいプレイリスト|まだないプレイリストに曲を追加・移動できます。プレイリストを選ぶ画面で名前を入力してください。",
+            logPower:
+                "検索バー|Ctrl+SpaceでSpotifyの中央に検索バーが開きます。曲やプレイリストを探す、再生中の曲を追加する、整理や各ページへ移動することができます。キーは設定で変更できます。",
+            logPlaylist:
+                "プレイリストを開く|プレイリストタブでプレイリストをクリックすると、曲の絞り込み・検索・並べ替えや、追加した人の確認ができます。チェックした曲は削除・移動・コピーできます。",
+            logMoveMany: "整理しながら移動|整理タブでチェックした曲を、削除せずに別のプレイリストへ移動できます。",
+            logKeys:
+                "ショートカットを追加|Shift+Tで再生中の曲をプレイリストに追加できます。パネル内では追加・移動・元に戻す・検索をキーで操作できます。一覧は設定にあります。",
+            addedTag: "{name} に追加",
+            logTicks:
+                "プレイリストのチェックボックス|曲を右クリックすると、すべてのプレイリストが表示されます。チェックで追加、外して削除し、まとめて保存できます。検索はすぐに結果が出ます。",
             moveTo: "プレイリストへ移動",
             moveTitle: "どのプレイリストへ移動しますか?",
             movingTo: "移動先: {name}",
@@ -2438,7 +3202,7 @@
             onlyLocked: "ロック中のみ",
             viewGrid: "グリッド表示",
             viewList: "リスト表示",
-            lockHint: "プレイリストをクリックするとロック・解除できます。",
+            lockHint: "プレイリストをクリックすると開きます。南京錠でロックできます。",
             noLocked: "ロック中のプレイリストはまだありません。",
             copiesLockedHint: "このプレイリストはロック中のため、何も削除されません。",
             copiesEmptyOpen: "重複があるのはロック中のプレイリストだけです。",
@@ -2576,7 +3340,6 @@
             removedSuccessOne: '"{name}" 곡을 1곳에서 제거했습니다.',
             removedSuccessMany: '"{name}" 곡을 {count}곳에서 제거했습니다.',
             removedPartial: "{removed}곳에서 제거됨, {failed}곳 실패.",
-            historyTitle: "제거 기록",
             historySummary: "{tracks}곡 • {playlists}개 플레이리스트",
             searchPlaceholder: "곡, 아티스트 또는 플레이리스트 검색...",
             historyEmpty: "아직 제거된 곡 기록이 없습니다.",
@@ -2673,6 +3436,97 @@
             addedByName: "{name} 님이 추가, {date}",
             addedOn: "추가: {date}",
             someone: "다른 사람",
+            ticksMenu: "플레이리스트에 추가 / 제거",
+            ticksShort: "추가",
+            ticksHint: "체크하면 추가되고, 체크를 풀면 제거됩니다. 저장하기 전에는 아무것도 바뀌지 않습니다.",
+            ticksHere: "이미 있는 곳",
+            ticksRecent: "최근 사용",
+            ticksRest: "다른 플레이리스트",
+            ticksSome: "일부",
+            ticksSave: "저장",
+            ticksSaving: "저장 중...",
+            ticksSaved: "저장됨: {changes}",
+            ticksFailed: "실패: {list}",
+            ticksUndone: "변경을 취소했습니다.",
+            ticksWillAdd: "추가됩니다",
+            ticksWillRemove: "삭제됩니다",
+            ticksHow: "체크하면 추가, 해제하면 삭제",
+            emptyAdd: "플레이리스트에 추가",
+            tracksMoved: "{name}(으)로 이동한 곡: {count}",
+            tracksMoveAsk: "{count}곡을 {name}(으)로 이동할까요?",
+            filterLabel: "보기",
+            filterAll: "모든 곡",
+            sortLabel: "정렬",
+            sortOrder: "플레이리스트 순서",
+            sortNewest: "최신순",
+            sortOldest: "오래된순",
+            sortTitle: "제목",
+            sortArtist: "아티스트",
+            sortPerson: "추가한 사람",
+            searchTracks: "이 플레이리스트에서 검색",
+            playlistHint: "곡을 필터링하고 정렬한 다음 삭제하거나 이동하거나 다른 곳에 추가할 곡을 체크하세요.",
+            shortcutAddLabel: "추가 단축키",
+            shortcutAddDesc: "현재 곡의 플레이리스트를 열어 체크하거나 해제합니다",
+            keyAdd: "플레이리스트에 추가",
+            keyMove: "플레이리스트로 이동",
+            keyAll: "모두 체크 또는 해제",
+            keyTabs: "패널의 페이지로 이동",
+            keySearch: "검색",
+            keySave: "체크 저장",
+            powerLabel: "검색창 단축키",
+            powerDesc: "곡, 플레이리스트, 패널의 모든 기능을 찾는 검색창을 창 가운데에 엽니다",
+            powerPlaceholder: "곡, 플레이리스트, 작업 검색",
+            powerSong: "재생 중",
+            powerPages: "이동",
+            powerTracks: "내 플레이리스트의 곡",
+            powerUndo: "실행 취소: {name}",
+            powerAdd: "재생 중인 곡 추가",
+            powerOpen: "열기",
+            listSortName: "이름순",
+            listSortOwn: "내 순서",
+            listSortPlayed: "최근 재생순",
+            listSortSpotify: "Spotify 순서",
+            listSortAdded: "최근 추가순",
+            listSortSize: "곡 많은 순",
+            listReverse: "역순",
+            playedAgo: "재생: {when}",
+            addedAgo: "마지막 추가: {when}",
+            neverPlayed: "아직 재생 안 함",
+            onlyAll: "모든 플레이리스트",
+            onlyOwn: "내 것만",
+            onlyShared: "공유됨",
+            onlyCopies: "중복 있음",
+            onlyStale: "반년간 재생 안 함",
+            onlyEmpty: "비어 있음",
+            logListFacts:
+                "플레이리스트를 재생한 때|플레이리스트 탭에서 각각 언제 재생했고 언제 곡이 추가되었는지 볼 수 있습니다. 이를 기준으로, 또는 곡 수나 Spotify 순서로 정렬하고, 순서를 뒤집거나, 공유됨, 비어 있음, 오래 재생하지 않은 것만 볼 수 있습니다.",
+            logLarge:
+                "아주 큰 라이브러리도 문제없이|플레이리스트 909개와 59,757곡으로 테스트했습니다. 정기 확인은 바뀐 것만 저장하고, 설정을 열어도 Spotify가 멈추지 않습니다.",
+            listDragHint: "마우스로 플레이리스트를 끌어 나만의 순서로 정리하세요.",
+            ticksKey: "체크",
+            keyMoveRow: "행 사이 이동",
+            logListOrder:
+                "내 순서, 목록 또는 그리드|플레이리스트를 끌어 나만의 순서로 정리하거나 이름순, 최근 재생순으로 정렬하세요. 체크 화면을 목록이나 그리드로 보고 최근 사용 항목은 접을 수 있습니다. 검색에서는 화살표 키로 이동, 스페이스로 체크, Enter로 저장합니다.",
+            logTosses:
+                "어디서나 휴지통|삭제한 곡은 모든 디자인과 페이지에서 휴지통으로 떨어지고, 실행 취소하면 다시 나옵니다. 추가하거나 이동한 곡은 플레이리스트 커버 안으로 들어갑니다.",
+            logSongs:
+                "선택한 곡 모두 보기|여러 곡을 선택했을 때 이름 옆의 +3을 클릭하면 목록이 아무리 길어도 모두 볼 수 있습니다.",
+            newPlaylist: "새 플레이리스트",
+            newPlaylistNamed: "새 플레이리스트: {name}",
+            newPlaylistName: "새 플레이리스트 이름",
+            newPlaylistAdd: "사용",
+            newPlaylistHint: "저장하거나 이동할 때 만들어집니다. 실행 취소하면 곡은 빠지지만 빈 플레이리스트는 남습니다.",
+            logNewList: "새 플레이리스트|아직 없는 플레이리스트에 곡을 추가하거나 이동하세요. 플레이리스트를 고르는 곳에서 이름을 입력하면 됩니다.",
+            logPower:
+                "검색창|Ctrl+Space로 Spotify 가운데에 검색창을 엽니다. 곡이나 플레이리스트를 찾고, 재생 중인 곡을 추가하고, 원하는 정리나 페이지로 이동하세요. 키는 설정에서 바꿀 수 있습니다.",
+            logPlaylist:
+                "플레이리스트 열기|플레이리스트 탭에서 플레이리스트를 클릭하면 곡을 필터링, 검색, 정렬하고 누가 추가했는지 볼 수 있습니다. 체크한 곡은 삭제, 이동, 복사할 수 있습니다.",
+            logMoveMany: "정리하면서 이동|정리에서 체크한 곡을 삭제하는 대신 다른 플레이리스트로 옮길 수 있습니다.",
+            logKeys:
+                "더 많은 단축키|Shift+T로 현재 곡을 플레이리스트에 추가합니다. 패널에서는 키로 추가, 이동, 실행 취소, 검색을 할 수 있습니다. 전체 목록은 설정에 있습니다.",
+            addedTag: "{name}에 추가됨",
+            logTicks:
+                "플레이리스트 체크박스|곡을 우클릭하면 모든 플레이리스트가 보입니다. 체크해서 추가하고, 풀어서 제거하고, 한 번에 저장하세요. 검색 결과가 바로 나옵니다.",
             moveTo: "플레이리스트로 이동",
             moveTitle: "어느 플레이리스트로 옮길까요?",
             movingTo: "{name}(으)로 이동",
@@ -2730,7 +3584,7 @@
             onlyLocked: "잠긴 항목만",
             viewGrid: "격자로 보기",
             viewList: "목록으로 보기",
-            lockHint: "플레이리스트를 클릭하면 잠그거나 잠금 해제합니다.",
+            lockHint: "플레이리스트를 클릭하면 열립니다. 자물쇠로 잠급니다.",
             noLocked: "아직 잠긴 플레이리스트가 없습니다.",
             copiesLockedHint: "이 플레이리스트는 잠겨 있어 아무것도 삭제되지 않습니다.",
             copiesEmptyOpen: "잠긴 플레이리스트에만 중복이 있습니다.",
@@ -2867,7 +3721,6 @@
             removedSuccessOne: "已将“{name}”从 1 处移除。",
             removedSuccessMany: "已将“{name}”从 {count} 处移除。",
             removedPartial: "已从 {removed} 处移除，{failed} 处失败。",
-            historyTitle: "移除历史",
             historySummary: "{tracks} 首歌曲 • {playlists} 次歌单移除",
             searchPlaceholder: "搜索歌曲、艺人或歌单...",
             historyEmpty: "暂无移除记录。",
@@ -2962,6 +3815,92 @@
             addedByName: "{name} 添加于 {date}",
             addedOn: "添加于 {date}",
             someone: "其他人",
+            ticksMenu: "添加到歌单 / 移除",
+            ticksShort: "添加",
+            ticksHint: "勾选即添加，取消勾选即移除。保存之前不会有任何更改。",
+            ticksHere: "已在其中",
+            ticksRecent: "最近使用",
+            ticksRest: "其他歌单",
+            ticksSome: "部分",
+            ticksSave: "保存",
+            ticksSaving: "正在保存...",
+            ticksSaved: "已保存：{changes}",
+            ticksFailed: "未成功：{list}",
+            ticksUndone: "已撤销更改。",
+            ticksWillAdd: "将添加",
+            ticksWillRemove: "将移除",
+            ticksHow: "勾选即添加，取消勾选即移除",
+            emptyAdd: "添加到歌单",
+            tracksMoved: "已移动到{name}的歌曲：{count}",
+            tracksMoveAsk: "将 {count} 首歌曲移动到{name}？",
+            filterLabel: "显示",
+            filterAll: "全部歌曲",
+            sortLabel: "排序",
+            sortOrder: "歌单顺序",
+            sortNewest: "最新优先",
+            sortOldest: "最早优先",
+            sortTitle: "标题",
+            sortArtist: "艺人",
+            sortPerson: "添加者",
+            searchTracks: "在此歌单中搜索",
+            playlistHint: "筛选并排序歌曲，然后勾选要移除、移动或添加到别处的歌曲。",
+            shortcutAddLabel: "添加快捷键",
+            shortcutAddDesc: "打开当前歌曲的歌单列表，以便勾选或取消",
+            keyAdd: "添加到歌单",
+            keyMove: "移动到歌单",
+            keyAll: "全部勾选或取消",
+            keyTabs: "前往面板的某一页",
+            keySearch: "搜索",
+            keySave: "保存勾选",
+            powerLabel: "搜索栏快捷键",
+            powerDesc: "在窗口中央打开搜索栏，可搜索歌曲、歌单和面板的所有功能",
+            powerPlaceholder: "搜索歌曲、歌单和操作",
+            powerSong: "正在播放",
+            powerPages: "前往",
+            powerTracks: "你歌单中的歌曲",
+            powerUndo: "撤销：{name}",
+            powerAdd: "添加正在播放的歌曲",
+            powerOpen: "打开",
+            listSortName: "按名称",
+            listSortOwn: "自定义顺序",
+            listSortPlayed: "最近播放",
+            listSortSpotify: "Spotify 中的顺序",
+            listSortAdded: "最近添加",
+            listSortSize: "歌曲最多",
+            listReverse: "反向",
+            playedAgo: "播放：{when}",
+            addedAgo: "最近添加：{when}",
+            neverPlayed: "尚未播放",
+            onlyAll: "所有歌单",
+            onlyOwn: "仅自己的",
+            onlyShared: "共享的",
+            onlyCopies: "有重复的",
+            onlyStale: "半年未播放",
+            onlyEmpty: "空的",
+            logListFacts:
+                "上次播放歌单的时间|歌单页会显示每个歌单上次播放和上次添加歌曲的时间。可以据此、按大小或按 Spotify 中的顺序排序，也可以反向排列，或只看共享的、空的或很久没播放的。",
+            logLarge:
+                "适合超大的音乐库|已用 909 个歌单和 59,757 首歌曲测试。定期检查只保存有变化的内容，打开设置也不再让 Spotify 卡住。",
+            listDragHint: "用鼠标拖动歌单，排成你自己的顺序。",
+            ticksKey: "勾选",
+            keyMoveRow: "在各行之间移动",
+            logListOrder:
+                "自定义顺序，列表或网格|拖动歌单排成自己的顺序，或按名称、最近播放排序。勾选界面可用列表或网格显示，最近使用的部分可以折叠。在搜索框中用方向键移动，空格勾选，Enter 保存。",
+            logTosses: "处处都有垃圾桶|在每种外观和每个页面，移除的歌曲都会落入垃圾桶，撤销时再出来。添加或移动的歌曲会落入歌单的封面。",
+            logSongs:
+                "查看选中的所有歌曲|选中多首歌曲时，点击名称旁的 +3 即可查看全部，无论列表多长。",
+            newPlaylist: "新建歌单",
+            newPlaylistNamed: "新建歌单：{name}",
+            newPlaylistName: "新歌单的名称",
+            newPlaylistAdd: "使用",
+            newPlaylistHint: "保存或移动时才会创建。撤销会移出歌曲，但空歌单会保留。",
+            logNewList: "新建歌单|可以把歌曲添加或移动到尚不存在的歌单。在选择歌单的地方输入名称即可。",
+            logPower: "搜索栏|Ctrl+空格 可在 Spotify 中央打开搜索栏。查找歌曲或歌单，把正在播放的歌曲添加进去，或前往任意清理和页面。按键可在设置中更改。",
+            logPlaylist: "打开歌单|在歌单标签页点击一个歌单，即可筛选、搜索、排序其中的歌曲，或查看是谁添加的。勾选的歌曲可以移除、移动或复制。",
+            logMoveMany: "清理时移动|在清理中勾选的歌曲可以移动到其他歌单，而不是移除。",
+            logKeys: "更多快捷键|Shift+T 可将当前歌曲添加到歌单。在面板中可用按键添加、移动、撤销和搜索。完整列表在设置中。",
+            addedTag: "已添加到 {name}",
+            logTicks: "歌单复选框|右键点击歌曲即可查看所有歌单。勾选添加，取消勾选移除，然后一次保存。搜索立即出结果。",
             moveTo: "移动到歌单",
             moveTitle: "移动到哪个歌单？",
             movingTo: "移动到 {name}",
@@ -3019,7 +3958,7 @@
             onlyLocked: "仅看已锁定",
             viewGrid: "网格显示",
             viewList: "列表显示",
-            lockHint: "点击歌单即可锁定或解锁。",
+            lockHint: "点击歌单即可打开。点击挂锁可锁定。",
             noLocked: "还没有锁定的歌单。",
             copiesLockedHint: "此歌单已锁定，不会移除任何内容。",
             copiesEmptyOpen: "只有已锁定的歌单有重复歌曲。",
@@ -3157,7 +4096,6 @@
             removedSuccessOne: '"{name}" rimosso da 1 posizione.',
             removedSuccessMany: '"{name}" rimosso da {count} posizioni.',
             removedPartial: "Rimosso da {removed}, errore in {failed}.",
-            historyTitle: "Cronologia rimozioni",
             historySummary: "{tracks} brani • {playlists} playlist",
             searchPlaceholder: "Cerca brano, artista o playlist...",
             historyEmpty: "Nessun brano rimosso finora.",
@@ -3269,6 +4207,103 @@
             addedByName: "Aggiunto da {name}, {date}",
             addedOn: "Aggiunto: {date}",
             someone: "Un'altra persona",
+            ticksMenu: "Aggiungi a playlist / rimuovi",
+            ticksShort: "Aggiungi",
+            ticksHint:
+                "Spunta una playlist per aggiungere, togli la spunta per rimuovere. Nulla cambia finché non salvi.",
+            ticksHere: "Già in",
+            ticksRecent: "Usate di recente",
+            ticksRest: "Altre playlist",
+            ticksSome: "alcuni",
+            ticksSave: "Salva",
+            ticksSaving: "Salvataggio...",
+            ticksSaved: "Salvato: {changes}",
+            ticksFailed: "Non riuscito: {list}",
+            ticksUndone: "Modifiche annullate.",
+            ticksWillAdd: "Verrà aggiunto",
+            ticksWillRemove: "Verrà rimosso",
+            ticksHow: "Spunta per aggiungere, togli la spunta per rimuovere",
+            emptyAdd: "Aggiungi a una playlist",
+            tracksMoved: "Brani spostati in {name}: {count}",
+            tracksMoveAsk: "Spostare {count} brani in {name}?",
+            filterLabel: "Mostra",
+            filterAll: "Tutti i brani",
+            sortLabel: "Ordina per",
+            sortOrder: "Ordine della playlist",
+            sortNewest: "Prima i più recenti",
+            sortOldest: "Prima i più vecchi",
+            sortTitle: "Titolo",
+            sortArtist: "Artista",
+            sortPerson: "Chi l'ha aggiunto",
+            searchTracks: "Cerca in questa playlist",
+            playlistHint:
+                "Filtra e ordina i brani, poi spunta quelli da rimuovere, spostare o aggiungere altrove.",
+            shortcutAddLabel: "Scorciatoia per aggiungere",
+            shortcutAddDesc: "Apre le playlist del brano attuale, da spuntare o togliere",
+            keyAdd: "Aggiungi alle playlist",
+            keyMove: "Sposta in una playlist",
+            keyAll: "Spunta o togli tutto",
+            keyTabs: "Vai a una pagina del pannello",
+            keySearch: "Cerca",
+            keySave: "Salva le spunte",
+            powerLabel: "Scorciatoia della barra di ricerca",
+            powerDesc:
+                "Apre una barra di ricerca al centro della finestra, per brani, playlist e tutto ciò che fa il pannello",
+            powerPlaceholder: "Cerca brani, playlist e azioni",
+            powerSong: "In riproduzione",
+            powerPages: "Vai a",
+            powerTracks: "Brani nelle tue playlist",
+            powerUndo: "Annulla: {name}",
+            powerAdd: "Aggiungi il brano in riproduzione",
+            powerOpen: "Apri",
+            listSortName: "Nome",
+            listSortOwn: "Il tuo ordine",
+            listSortPlayed: "Ascoltate di recente",
+            listSortSpotify: "Ordine in Spotify",
+            listSortAdded: "Ultima aggiunta",
+            listSortSize: "Più brani",
+            listReverse: "Inverti",
+            playedAgo: "Ascoltata: {when}",
+            addedAgo: "Ultima aggiunta: {when}",
+            neverPlayed: "Non ancora ascoltata",
+            onlyAll: "Tutte le playlist",
+            onlyOwn: "Solo le tue",
+            onlyShared: "Condivise",
+            onlyCopies: "Con duplicati",
+            onlyStale: "Non ascoltate da sei mesi",
+            onlyEmpty: "Vuote",
+            logListFacts:
+                "Quando hai ascoltato una playlist|La scheda Playlist mostra quando ognuna è stata ascoltata e quando è stato aggiunto qualcosa. Ordina per questo, per dimensione o come in Spotify, inverti l'ordine, o mostra solo quelle condivise, vuote o non ascoltate da tempo.",
+            logLarge:
+                "Per librerie molto grandi|Testato con 909 playlist e 59.757 brani. Il controllo regolare salva solo ciò che è cambiato, e aprire le impostazioni non blocca più Spotify.",
+            listDragHint: "Trascina una playlist con il mouse per creare il tuo ordine.",
+            ticksKey: "Spunta",
+            keyMoveRow: "Passa da una riga all'altra",
+            logListOrder:
+                "Il tuo ordine, elenco o griglia|Trascina le playlist nel tuo ordine, oppure ordinale per nome o per ultimo ascolto. Mostra le caselle come elenco o griglia e chiudi quelle usate di recente. Nella ricerca usa le frecce, Spazio per spuntare e Invio per salvare.",
+            logTosses:
+                "Il cestino ovunque|Ciò che rimuovi cade nel cestino in ogni stile e in ogni pagina, e ne esce quando annulli. Ciò che aggiungi o sposti cade nella copertina della sua playlist.",
+            logSongs:
+                "Vedi tutti i brani scelti|Con più brani selezionati, fai clic su +3 accanto al nome per vederli tutti, per quanto lungo sia l'elenco.",
+            newPlaylist: "Nuova playlist",
+            newPlaylistNamed: "Nuova playlist: {name}",
+            newPlaylistName: "Nome della nuova playlist",
+            newPlaylistAdd: "Usa",
+            newPlaylistHint:
+                "Viene creata quando salvi o sposti. Annullando, i brani escono ma la playlist vuota resta.",
+            logNewList:
+                "Nuove playlist|Aggiungi o sposta brani in una playlist che non esiste ancora. Scrivi un nome dove scegli una playlist.",
+            logPower:
+                "Barra di ricerca|Ctrl+Spazio apre una barra di ricerca al centro di Spotify. Trova un brano o una playlist, aggiungici il brano in riproduzione o vai a qualsiasi pulizia o pagina. Puoi cambiare i tasti nelle impostazioni.",
+            logPlaylist:
+                "Apri una playlist|Fai clic su una playlist nella scheda Playlist per filtrare, cercare e ordinare i brani o vedere chi li ha aggiunti. Poi rimuovi, sposta o copia quelli spuntati.",
+            logMoveMany:
+                "Sposta mentre pulisci|I brani che spunti in Pulizia possono andare in un'altra playlist invece di essere rimossi.",
+            logKeys:
+                "Più scorciatoie|Shift+T aggiunge il brano attuale alle playlist. Nel pannello ci sono tasti per aggiungere, spostare, annullare e cercare. L'elenco è nelle impostazioni.",
+            addedTag: "Aggiunto a {name}",
+            logTicks:
+                "Caselle per le playlist|Fai clic destro su un brano per vedere tutte le tue playlist. Spunta per aggiungere, togli la spunta per rimuovere e salva tutto insieme. La ricerca risponde subito.",
             moveTo: "Sposta in una playlist",
             moveTitle: "In quale playlist?",
             movingTo: "Va in {name}",
@@ -3327,7 +4362,7 @@
             onlyLocked: "Solo bloccate",
             viewGrid: "Mostra a griglia",
             viewList: "Mostra a elenco",
-            lockHint: "Fai clic su una playlist per bloccarla o sbloccarla.",
+            lockHint: "Fai clic su una playlist per aprirla. Il lucchetto la blocca.",
             noLocked: "Nessuna playlist bloccata.",
             copiesLockedHint: "Questa playlist è bloccata, qui non si rimuove nulla.",
             copiesEmptyOpen: "Solo le playlist bloccate hanno duplicati.",
@@ -3609,6 +4644,8 @@
     ];
     const DEFAULT_ACCENT = "spotify";
 
+    const LIST_SORTS = ["name", "own", "spotify", "played", "added", "size"];
+
     const clampYears = (count) => Math.max(1, Math.min(MAX_YEARS, Math.round(count) || 1));
 
     function loadPrefs() {
@@ -3625,6 +4662,14 @@
             showLockMark: saved?.showLockMark !== false,
             checkUpdates: saved?.checkUpdates !== false,
             playlistView: saved?.playlistView === "list" ? "list" : "grid",
+            ticksView: saved?.ticksView === "grid" ? "grid" : "list",
+            ticksRecent: saved?.ticksRecent !== false, // is "Recently used" open
+            listSort: LIST_SORTS.includes(saved?.listSort) ? saved.listSort : "name",
+            listReverse: saved?.listReverse === true,
+            // The order you dragged the playlists into: uris (or LIKED_KEY)
+            listOrder: Array.isArray(saved?.listOrder)
+                ? saved.listOrder.filter((key) => typeof key === "string")
+                : [],
             skipAfterRemove: saved?.skipAfterRemove === true,
             findVersions: saved?.findVersions !== false,
             sharedOff: saved?.sharedOff === true,
@@ -3635,6 +4680,9 @@
             // A calendar year instead, like 2024. null: go by the number of years.
             forgottenIn: Number.isInteger(saved?.forgottenIn) ? saved.forgottenIn : null,
             shortcut: typeof saved?.shortcut === "string" ? saved.shortcut : "t", // "": off
+            shortcutPower:
+                typeof saved?.shortcutPower === "string" ? saved.shortcutPower : "ctrl+space",
+            shortcutAdd: typeof saved?.shortcutAdd === "string" ? saved.shortcutAdd : "shift+t",
             accent: ACCENTS.some(({ id }) => id === saved?.accent) ? saved.accent : DEFAULT_ACCENT,
             language: Object.hasOwn(LANGUAGE_NAMES, saved?.language) ? saved.language : "", // "": like Spotify
             // uri (or LIKED_KEY) -> { name, imageUrl }: never ticked on their own
@@ -3888,6 +4936,23 @@
     // What each version brought, the newest first: [icon, text]. The texts are in
     // TRANSLATIONS, with the title before the bar.
     const CHANGELOG = [
+        {
+            version: "1.4.0",
+            date: "2026-12-26",
+            items: [
+                ["search", "logPower"],
+                ["plus", "logTicks"],
+                ["library", "logPlaylist"],
+                ["playlist", "logNewList"],
+                ["grip", "logListOrder"],
+                ["history", "logListFacts"],
+                ["trash", "logTosses"],
+                ["library", "logLarge"],
+                ["track", "logSongs"],
+                ["move", "logMoveMany"],
+                ["settings", "logKeys"],
+            ],
+        },
         {
             version: "1.3.0",
             date: "2026-12-26",
@@ -4194,6 +5259,8 @@
         out: lineIcon(14, `<path d="M5.5 10.5l5-5M6.25 5.25h4.5v4.5"/>`),
         info: lineIcon(13, `<circle cx="8" cy="8" r="6.25"/><path d="M8 7.5v3.6M8 4.9v.1"/>`),
         stats: lineIcon(16, `<path d="M3.25 13V9M8 13V3M12.75 13V6.5"/>`),
+        filter: lineIcon(16, `<path d="M2.25 4h11.5M4.5 8h7M6.75 12h2.5"/>`),
+        sort: lineIcon(16, `<path d="M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5"/>`),
         library: lineIcon(16, `<path d="M3 2.75v10.5M6.5 2.75v10.5M9.75 3.1l3.4 9.9"/>`),
         note: lineIcon(
             12,
@@ -4204,6 +5271,11 @@
             `<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>`
         ),
         list: lineIcon(15, `<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>`),
+        play: lineIcon(12, `<path d="M4.5 2.8v10.4L13 8z"/>`),
+        grip: lineIcon(
+            16,
+            `<path stroke-width="2.4" stroke-linecap="round" d="M5.5 3.5v.01M10.5 3.5v.01M5.5 8v.01M10.5 8v.01M5.5 12.5v.01M10.5 12.5v.01"/>`
+        ),
         people: lineIcon(
             16,
             '<circle cx="6" cy="5.5" r="2.5"/><path d="M1.75 13.25c.3-2.6 2-4 4.25-4s3.95 1.4 4.25 4M10.75 3.2a2.5 2.5 0 0 1 0 4.6M12 9.6c1.35.55 2.1 1.8 2.3 3.65"/>'
@@ -4790,7 +5862,6 @@
             .tp-row[aria-checked="false"] .tp-row-art,
             .tp-row[aria-checked="false"] .tp-row-label { opacity: 0.55; }
             .tp-row[aria-disabled="true"] { cursor: default; }
-            .tp-row-gone { opacity: 0; transform: translateX(28px); }
             .tp-row-art {
                 width: 32px;
                 height: 32px;
@@ -4997,6 +6068,23 @@
             .tp-index-ask > span { flex: 1; font-size: 12px; line-height: 1.4; }
 
             .tp-title-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+            .tp-title-line > .tp-title { min-width: 0; }
+            .tp-songs-more { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 21px; padding: 0 7px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--tp-ink) 15%, transparent); color: var(--tp-ink); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0; vertical-align: middle; cursor: pointer; }
+            .tp-songs-more:hover, .tp-songs-more[aria-expanded="true"] { background: color-mix(in srgb, var(--tp-ink) 26%, transparent); }
+            .tp-songs-more svg:last-child { width: 9px; height: 9px; transform: rotate(-90deg); }
+            .tps-title .tp-songs-more { margin-inline-start: 7px; }
+            .tp-songs { position: absolute; z-index: 8; box-sizing: border-box; overflow-y: auto; padding: 0 6px 6px; border-radius: 13px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; color: var(--tp-ink); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 1px color-mix(in srgb, var(--tp-ink) 12%, transparent); outline: 0; animation: tp-info-in 0.16s ease; }
+            .tp-songs-count { position: sticky; top: 0; z-index: 1; padding: 10px 8px 7px; background: inherit; font-size: 12px; font-weight: 700; }
+            .tp-songs ol { margin: 0; padding: 0; list-style: none; }
+            .tp-songs li { display: flex; align-items: center; gap: 9px; padding: 4px 8px; border-radius: 8px; content-visibility: auto; contain-intrinsic-size: auto 42px; }
+            .tp-songs li:hover { background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }
+            .tp-songs-at { min-width: 18px; flex-shrink: 0; font-size: 11.5px; font-variant-numeric: tabular-nums; text-align: end; opacity: 0.6; }
+            .tp-songs :is(img, .tp-songs-art) { width: 34px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; }
+            .tp-songs-art { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tp-ink) 12%, transparent); }
+            .tp-songs-name { min-width: 0; display: flex; flex-direction: column; }
+            .tp-songs-name > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .tp-songs-name b { font-size: 13px; font-weight: 600; }
+            .tp-songs-name small { font-size: 11.5px; opacity: 0.7; }
             .tp-info { display: inline-flex; flex-shrink: 0; margin: -4px 0; padding: 5px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.5; cursor: help; vertical-align: middle; transition: opacity 0.15s ease; }
             .tp-info:hover, .tp-info:focus-visible { opacity: 1; }
             .tp-toggle-title:has(> .tp-info) { display: flex; align-items: center; }
@@ -5022,6 +6110,76 @@
             .tp-about-links .tp-btn { background: var(--tp-row-hover); color: var(--tp-ink); }
             .tp-about-links .tp-btn:hover { background: var(--tp-cut); color: var(--tp-on-cut); }
             .tp-footer .tp-play-egg { margin-inline-start: auto; }
+
+            .tp-new-row { flex-shrink: 0; }
+            .tp-row-art.tp-new-art { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); color: var(--tp-ink); }
+            .tp-new-row input { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; outline: 0; background: none; color: var(--tp-ink); font: inherit; font-size: 13.5px; font-weight: 600; }
+            .tp-panel .tp-new-row input:focus-visible { outline: none; }
+            .tp-new-row input::placeholder { color: var(--tp-dim); }
+            .tp-new-asking { cursor: default; outline: 2px solid color-mix(in srgb, var(--tp-ink) 45%, transparent); outline-offset: -2px; }
+
+            /* The search bar in the middle of the window */
+            .tp-power {
+                position: fixed;
+                inset: 0;
+                z-index: 100000;
+                display: flex;
+                justify-content: center;
+                align-items: flex-start;
+                padding: min(17vh, 150px) 16px 16px;
+                background: rgba(0, 0, 0, 0.5);
+                color: var(--tp-ink);
+                font-family: var(--font-family, CircularSp, "Helvetica Neue", Helvetica, Arial, sans-serif);
+                user-select: none;
+                animation: tp-power-dim 0.14s ease;
+            }
+            @keyframes tp-power-dim { from { background: transparent; } }
+            .tp-power-box {
+                width: min(620px, 100%);
+                max-height: min(520px, 100%);
+                box-sizing: border-box;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                border-radius: 20px;
+                background: linear-gradient(var(--tp-bg), var(--tp-bg)), #17181c;
+                box-shadow: 0 0 0 1px var(--tp-edge), 0 28px 80px rgba(0, 0, 0, 0.65);
+                animation: tp-enter 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            .tp-skin-glass .tp-power-box { background: var(--tp-bg); backdrop-filter: blur(32px) saturate(180%); }
+            .tp-power-top { display: flex; align-items: center; gap: 13px; height: 66px; padding: 0 16px; flex-shrink: 0; border-bottom: 1px solid var(--tp-line); }
+            .tp-power-mark { width: 34px; height: 34px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tp-cut); color: var(--tp-on-cut); }
+            .tp-power-mark svg { width: 20px; height: 20px; }
+            .tp-power input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--tp-ink); font: inherit; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; user-select: text; }
+            .tp-power input::placeholder { color: var(--tp-dim); opacity: 0.75; font-weight: 500; }
+            .tp-power-song { max-width: 32%; min-width: 0; height: 34px; display: inline-flex; align-items: center; gap: 8px; padding-inline: 4px 10px; box-sizing: border-box; border-radius: 9px; background: var(--tp-row); font-size: 12px; }
+            .tp-power-song img { width: 26px; height: 26px; flex-shrink: 0; border-radius: 6px; object-fit: cover; }
+            .tp-power-song b { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .tp-power-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px 8px; }
+            .tp-power-group { padding: 10px 10px 5px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }
+            .tp-power-row { display: flex; align-items: center; gap: 11px; height: 42px; box-sizing: border-box; padding: 0 8px; border-radius: 11px; cursor: pointer; }
+            .tp-power-row[aria-selected="true"] { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); }
+            .tp-power-row > img, .tp-power-icon { width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; object-fit: cover; }
+            .tp-power-icon { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }
+            .tp-power-row[aria-selected="true"] .tp-power-icon { background: var(--tp-cut); color: var(--tp-on-cut); }
+            .tp-power-icon svg { width: 16px; height: 16px; }
+            .tp-power-label { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+            .tp-power-label > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+            .tp-power-label b { font-size: 14px; font-weight: 600; }
+            .tp-power-label small { flex: 1 1 0; font-size: 12.5px; color: var(--tp-dim); }
+            .tp-power-count { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tp-dim); }
+            .tp-power-in, .tp-power-also { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+            .tp-power-in { color: var(--tp-dim); }
+            .tp-power-also { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--tp-ink) 12%, transparent); color: var(--tp-ink); font-family: inherit; cursor: pointer; }
+            .tp-power-also:hover:not(:disabled) { background: var(--tp-cut); color: var(--tp-on-cut); }
+            .tp-power-in svg, .tp-power-also svg { width: 12px; height: 12px; }
+            .tp-power-none { padding: 34px 16px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--tp-dim); }
+            .tp-power-foot { display: flex; align-items: center; gap: 16px; height: 42px; padding: 0 14px; flex-shrink: 0; border-top: 1px solid var(--tp-line); font-size: 12px; color: var(--tp-dim); white-space: nowrap; overflow: hidden; }
+            .tp-power-foot > span:not(.tp-keys) { display: inline-flex; align-items: center; gap: 7px; }
+            .tp-power-foot .tp-power-esc { margin-inline-start: auto; }
+            .tp-power-foot kbd { min-width: 22px; height: 21px; padding-inline: 6px; font-size: 11px; }
+            @media (max-width: 560px) { .tp-power-song, .tp-power-esc { display: none !important; } }
+            @media (max-height: 480px) { .tp-power { padding-top: 16px; } }
 
             /* The shortcuts, over the whole panel */
             .tp-guide {
@@ -5078,6 +6236,11 @@
                 animation-delay: calc(var(--n) * 45ms + 140ms);
             }
             @keyframes tp-guide-row { from { opacity: 0; transform: translateY(8px); } }
+            .tp-guide-again .tp-guide-mark { display: none; }
+            .tp-guide-again .tp-guide-body { padding: 18px 14px 10px; align-items: stretch; text-align: start; }
+            .tp-guide-again .tp-guide-title { margin: 0 4px; font-size: 21px; }
+            .tp-guide-again .tp-guide-rows { margin-top: 12px; gap: 3px; }
+            .tp-guide-again .tp-guide-rows > div { min-height: 36px; padding-block: 4px; font-size: 12.5px; flex-shrink: 0; animation: none; }
             .tp-guide-note { margin-top: 12px; font-size: 12px; color: var(--tp-dim); }
             .tp-guide-end { padding: 8px 14px 19px; flex-shrink: 0; }
             .tp-guide-end .tp-btn { position: relative; width: 100%; height: 46px; justify-content: center; border-radius: 12px; font-size: 15px; font-weight: 700; }
@@ -5162,7 +6325,7 @@
             .tp-copies-closed svg { width: 14px; height: 14px; }
 
             /* All playlists */
-            .tp-lists-tools { display: flex; gap: 6px; padding: 2px 14px 8px; flex-shrink: 0; }
+            .tp-lists-tools { position: relative; z-index: 6; display: flex; gap: 6px; padding: 2px 14px 8px; flex-shrink: 0; }
             .tp-panel:not(.tps) .tp-lists-tools { padding: 9px 8px 7px; }
             .tp-lists-tools .tp-search-box { flex: 1; min-width: 0; }
             .tp-tool {
@@ -5205,6 +6368,13 @@
             .tp-pl-info { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--tp-dim); }
             .tp-pl-info > span { display: inline-flex; align-items: center; gap: 4px; }
             .tp-pl-info svg { width: 11px; height: 11px; }
+            .tp-panel .tp-pl-info { min-width: 0; overflow: hidden; white-space: nowrap; }
+            .tp-pl-info > :not(.tp-pl-fact) { flex-shrink: 0; }
+            .tp-pl-fact { min-width: 0; }
+            .tp-pl-fact:last-child { flex-shrink: 4; }
+            .tp-pl-fact > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+            .tp-row-fact { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 500; opacity: 0.68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .tp-menu-more { margin-top: 6px; }
             .tp-pl-info button { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border: 0; border-radius: 6px; background: color-mix(in srgb, var(--tp-ink) 14%, transparent); color: var(--tp-ink); font: inherit; font-weight: 700; cursor: pointer; }
             .tp-pl-info button:hover { background: var(--tp-cut); color: var(--tp-on-cut); }
             .tp-pl .tp-lock { margin: 0; width: 28px; height: 26px; }
@@ -5410,7 +6580,8 @@
             .tp-hero-parts b { font-size: 15px; font-variant-numeric: tabular-nums; }
             .tp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
             .tp-tiles > div { min-width: 0; padding: 10px 11px; border-radius: 10px; background: var(--tp-row); font-size: 11.5px; line-height: 1.3; color: var(--tp-dim); text-align: start; overflow-wrap: anywhere; }
-            .tp-tiles b { display: block; font-size: 21px; line-height: 1.2; letter-spacing: -0.02em; color: var(--tp-ink); font-variant-numeric: tabular-nums; }
+            .tp-tiles b { white-space: nowrap; display: block; font-size: 21px; line-height: 1.2; letter-spacing: -0.02em; color: var(--tp-ink); font-variant-numeric: tabular-nums; }
+            .tp-tiles.tp-tiles-long b { font-size: 16.5px; line-height: 25px; }
             .tp-index { container-type: inline-size; }
             @container (max-width: 280px) {
                 .tp-tiles > div { padding-inline: 6px; font-size: 10.5px; letter-spacing: -0.02em; }
@@ -6139,6 +7310,9 @@
             .tp-kind > span:nth-of-type(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
             .tp-kind b { font-variant-numeric: tabular-nums; }
             .tp-panel:not(.tps) .tp-kind { padding: 0 5px; font-size: 11.5px; gap: 4px; }
+            /* Each as wide as its name, so long ones fit. */
+            .tp-panel:not(.tps) .tp-kinds { display: flex; flex-wrap: wrap; }
+            .tp-panel:not(.tps) .tp-kind { flex: 1 1 auto; }
             .tp-panel { container-name: tp-panel; container-type: size; }
             /* A low panel: one line, the names are in the tooltips. */
             @container tp-panel (max-height: 360px) {
@@ -6272,6 +7446,8 @@
             .tp-side-text > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .tp-side-text b { font-size: 12.5px; font-weight: 700; line-height: 16px; }
             .tp-side-text small { font-size: 11px; line-height: 14px; color: var(--tp-dim); }
+            .tp-side-none { padding-inline-start: 5px; }
+            .tp-panel:not(.tps) .tp-side-none b { font-size: 11px; letter-spacing: -0.03em; }
             .tp-side-mark { display: inline-flex; flex-shrink: 0; }
             .tp-side-mark svg { width: 17px; height: 17px; }
             .tp-side-goes { box-shadow: inset 0 0 0 1.5px var(--tp-cut); }
@@ -6285,6 +7461,7 @@
             .tp-title-tab[aria-pressed="false"] { opacity: 0.38; }
             @container tp-panel (max-width: 350px) {
                 .tp-item-action b { display: none; }
+                .tp-ticks-undo span { display: none; }
                 .tp-main .tp-footer-slim { gap: 0; padding-inline: 8px; }
                 .tp-main .tp-files { gap: 0; }
                 .tp-main .tp-footer-slim .tp-btn { margin: 0; padding-inline: 6px; }
@@ -6308,22 +7485,113 @@
                 .tp-tidy-bar { height: 38px; padding-bottom: 4px; }
                 .tp-side, .tp-pair .tp-tool { height: 34px; }
                 .tp-side > img, .tp-side-art { width: 26px; height: 26px; }
+            }
+            @container tp-panel (max-height: 380px) {
                 /* Little room: the message lies over the end of the list. */
                 .tp-copies > .tp-options { position: relative; z-index: 2; height: 0; min-height: 0; padding: 0; }
                 .tp-copies > .tp-options > * { position: absolute; inset: auto 14px 2px; max-width: none; justify-content: flex-end; padding: 4px 9px; border-radius: 9px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; }
             }
+            /* With a footer the message stands next to the button, so nothing moves. */
+            .tp-footer > .tp-options { flex: 1; min-width: 0; height: auto; padding: 0; gap: 6px; }
+            .tp-footer > .tp-options .tp-copies-done { justify-content: flex-start; gap: 8px; font-size: 12px; }
+            .tp-footer > .tp-options :is(.tp-copies-done, .tp-shared-note) b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }
+            .tp-footer > .tp-options .tp-shared-note { flex-shrink: 1; min-width: 0; max-width: none; margin-inline-start: 0; font-size: 11.5px; }
+            .tp-footer > .tp-options .tp-option-on { flex: 1 1 90px; min-width: 84px; max-width: max-content; }
+            .tp-footer > .tp-options .tp-option-on ~ .tp-shared-note, .tp-footer > .tp-options .tp-acts:has(.tp-option-on) ~ .tp-shared-note { flex: 1 1 90px; }
+            .tp-footer > .tp-options .tp-acts { flex: 0 1 auto; gap: 6px; }
+            .tp-footer > .tp-options:empty, .tp-footer:has(.tp-sure) > .tp-options { display: none; }
+            .tp-footer > .tp-options ~ * { flex-shrink: 0; margin-inline-start: auto; }
+            @container tp-panel (max-width: 560px) {
+                .tp-footer > .tp-options .tp-option:not(.tp-option-on) b { display: none; }
+            }
             .tp-more { align-self: center; }
-            button.tp-pick { width: 100%; border: 0; font: inherit; text-align: start; color: var(--tp-ink); }
+            .tp-acts { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+            .tp-acts-undo { flex-shrink: 0; }
+            .tp-filter { flex-shrink: 1; }
+            .tp-search-wrap + .tp-tidy-bar { margin-top: 5px; }
+            /* Adding is the thing to do there, not closing. */
+            .tps .tps-slide .tps-close-quiet, .tps .tps-slide .tps-close-quiet:hover { background: transparent; box-shadow: none; color: var(--tp-ink); }
+            .tp-menu-row small { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tp-dim); }
+            .tp-menu-row:disabled { opacity: 0.4; cursor: default; }
+            .tp-tidy .tp-header .tp-cover { flex-shrink: 0; cursor: pointer; }
+            .tp-empty-add { margin-top: 18px; min-height: 48px; padding: 0 26px; gap: 9px; font-size: 15px; font-weight: 700; border-radius: 14px; }
+            .tp-empty-add svg { width: 18px; height: 18px; }
+            @container tp-panel (max-height: 380px) {
+                .tp-copies > .tp-options > .tp-acts-idle, .tp-copies > .tp-options:has(> .tp-acts-idle:only-child) { display: none; }
+                .tp-empty:has(.tp-empty-add) .tp-empty-icon { display: none; }
+                .tp-empty-add { margin-top: 8px; min-height: 38px; padding: 0 18px; font-size: 13.5px; }
+            }
+            /* Tick boxes. A tick means the track is in there, so it has the color of coming back. */
+            .tp-tick-heading { padding: 8px 4px 2px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }
+            .tp-tick-heading:first-child { padding-top: 2px; }
+            .tp-tick-fold { display: flex; align-items: center; gap: 5px; align-self: flex-start; border: 0; background: none; font-family: inherit; text-align: start; cursor: pointer; }
+            .tp-tick-fold:hover { color: var(--tp-ink); }
+            .tp-tick-fold svg { width: 11px; height: 11px; transform: rotate(180deg); transition: transform 0.15s ease; }
+            .tp-tick-fold[aria-expanded="true"] svg { transform: rotate(-90deg); }
+            .tp-ticks-keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+            .tp-ticks-keys > span { display: inline-flex; align-items: center; gap: 6px; }
+            .tp-lists-tools .tp-option { height: 34px; }
+            /* Dragging: the row follows the pointer, inside its list */
+            .tp-sortable { position: relative; }
+            .tp-dragged { position: relative; z-index: 3; cursor: grabbing !important; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5) !important; }
+            .tp-tick.tp-dragged, .tp-pl.tp-dragged { background: color-mix(in srgb, var(--tp-ink) 18%, var(--tp-bg)); }
+            /* The tick boxes as a grid of covers */
+            .tp-ticks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 6px; }
+            .tp-ticks-grid > :not(.tp-tick), .tp-ticks-grid > .tp-tick:has(.tp-ask) { grid-column: 1 / -1; }
+            .tp-ticks-grid > .tp-tick-fold { justify-self: start; }
+            .tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) { position: relative; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; margin: 0; padding: 6px 6px 7px; }
+            .tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tp-row-art { width: 100%; height: auto; aspect-ratio: 1; border-radius: 7px; }
+            .tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tp-row-art > span { width: 34%; height: 34%; }
+            .tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tp-row-art svg { width: 100%; height: 100%; }
+            .tp-ticks-grid .tp-row-label { flex: none; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .tp-ticks-grid .tp-check { position: absolute; top: 11px; inset-inline-end: 11px; width: 20px; height: 20px; }
+            .tp-ticks-grid .tp-check:not(.tp-check-in) { background: rgba(0, 0, 0, 0.6); border-color: rgba(255, 255, 255, 0.75); color: #ffffff; }
+            .tp-ticks-grid .tp-tick-will { position: absolute; top: 11px; inset-inline-start: 11px; width: 20px; height: 20px; justify-content: center; gap: 0; border-radius: 5px; background: rgba(0, 0, 0, 0.72); color: #ffffff; font-size: 0; }
+            .tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tps-shared { position: absolute; top: 35px; inset-inline-end: 11px; padding: 3px; border-radius: 5px; background: rgba(0, 0, 0, 0.72); color: #ffffff; }
+            .tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tps-shared ~ .tps-shared { top: 59px; }
+            .tp-tick .tps-shared { color: var(--tp-dim); }
+            .tp-tick-active { outline: 2px solid color-mix(in srgb, var(--tp-ink) 55%, transparent); outline-offset: -2px; }
+            .tp-check-in { background: var(--tp-keep); border-color: var(--tp-keep); color: var(--tp-on-keep); }
+            .tp-tick[data-change="add"] { box-shadow: inset 3px 0 0 var(--tp-keep); }
+            .tp-tick[data-change="remove"] { box-shadow: inset 3px 0 0 var(--tp-cut); }
+            .tp-tick[data-change="remove"] .tp-row-label { text-decoration: line-through; opacity: 0.7; }
+            .tp-tick[data-change="remove"] .tp-check { border-color: var(--tp-cut); }
+            .tp-tick-will { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; }
+            .tp-tick-will svg { width: 11px; height: 11px; }
+            .tp-ticks-how { font-weight: 500; color: var(--tp-dim); }
+            .tp-ticks .tp-header .tp-cover { flex-shrink: 0; }
+            .tp-ticks-note { min-width: 0; font-size: 12px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+            .tp-ticks .tp-shared-note { flex-shrink: 1; min-width: 0; max-width: none; margin-inline-start: 0; }
+            .tp-ticks .tp-footer-end { flex-shrink: 0; }
+            .tp-ticks-open { flex-shrink: 0; }
+            .tp-move { margin-inline-end: auto; }
+            @container tp-panel (max-width: 400px) {
+                .tp-options:has(.tp-shared-note) .tp-option:not(.tp-option-on) b { display: none; }
+                .tp-options:has(.tp-shared-note) .tp-option:not(.tp-option-on) { flex-shrink: 0; }
+            }
+            button.tp-pick, button.tp-new-row { width: 100%; border: 0; font: inherit; text-align: start; color: var(--tp-ink); }
 
             /* Into the bin, and back out. The script moves the pieces. */
             .tp-copies .tps-strip { transition: opacity 0.2s ease, background 0.15s ease; }
             .tp-copies-gone { opacity: 0.35; }
             .tps-toss { position: relative; z-index: 2; height: 84px; flex-shrink: 0; pointer-events: none; }
-            .tps-bin, .tps-lid { position: absolute; left: calc(50% - 31px); bottom: 2px; transform-origin: 50% 100%; opacity: 0; }
+            .tps-goals { position: absolute; inset: 0 8px 2px; display: flex; align-items: flex-end; justify-content: center; gap: 12px; }
+            .tps-goals > span { flex-shrink: 0; transform-origin: 50% 100%; opacity: 0; }
+            .tps-bin, .tps-lid { width: 62px; }
+            .tps-sleeve, .tps-sleeve-back { box-sizing: border-box; width: 60px; height: 60px; border-radius: 9px; }
+            .tps-sleeve { display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--tp-keep); color: var(--tp-on-keep); box-shadow: 0 -2px 7px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.16); }
+            .tps-sleeve img { width: 100%; height: 100%; object-fit: cover; }
+            .tps-sleeve svg { width: 24px; height: 24px; }
+            .tps-sleeve b { font-size: 17px; }
+            .tps-sleeve-liked { background: linear-gradient(135deg, #4b12ff, #8e8ee5); color: #ffffff; }
+            .tps-sleeve-back { background: linear-gradient(color-mix(in srgb, var(--tp-ink) 62%, var(--tp-bg)), color-mix(in srgb, var(--tp-ink) 24%, var(--tp-bg)) 14px); }
             .tps-bin svg, .tps-lid svg { display: block; }
             .tps-lid g { transform-origin: 74px 24px; }
             .tps-fly { position: absolute; will-change: transform; }
-            .tps-fly > .tps-pic { will-change: transform; }
+            .tps-fly > * { box-sizing: border-box; width: 100% !important; height: 100% !important; margin: 0; border-radius: var(--round); object-fit: cover; will-change: transform; }
+            .tp-row-away { opacity: 0.42; }
+            .tp-row-away .tp-row-art, .tp-cover-away .tp-header .tp-cover { opacity: 0; }
+            .tp-power-drop { position: fixed; z-index: 3; border-radius: 6px; object-fit: cover; pointer-events: none; }
             .tps-note { display: flex; align-items: center; gap: 11px; padding: 10px 18px 0; font-size: 13px; line-height: 1.35; flex-shrink: 0; overflow-wrap: anywhere; }
             .tps-note > span:last-child { flex: 1; min-width: 0; }
             .tps-note b { font-size: 14px; }
@@ -6548,7 +7816,7 @@
             .tp-skin-card-wide { grid-column: 1 / -1; }
 
             @media (prefers-reduced-motion: reduce) {
-                .tp-panel, .tp-result-mark, .tp-select-list, .tp-keys kbd, .tp-guide, .tp-guide-mark, .tp-guide-rows > div { animation: none; }
+                .tp-panel, .tp-power, .tp-power-box, .tp-result-mark, .tp-select-list, .tp-keys kbd, .tp-guide, .tp-guide-mark, .tp-guide-rows > div { animation: none; }
                 .tp-row, .tp-switch::after, .tp-btn, .tp-np-btn, .tp-accent, .tp-row-count { transition: none; }
                 .tp-row-gone { transform: none; }
                 .tp-spin { animation-duration: 2s; }
@@ -6664,7 +7932,21 @@
                 restored: pl.restored === true,
             });
         }
-        const moved = raw.movedTo;
+        const readAdded = (added) =>
+            isList(added?.uri)
+                ? {
+                      uri: added.uri,
+                      id: getIdFromUri(added.uri),
+                      name: text(added.name),
+                      uris: only(added.uris),
+                      uids: (Array.isArray(added.uids) ? added.uids : []).filter(text),
+                      undone: added.undone === true,
+                  }
+                : undefined;
+        const addedTo = (Array.isArray(raw.addedTo) ? raw.addedTo : [])
+            .map(readAdded)
+            .filter(Boolean);
+        const addedToLiked = only(raw.addedToLiked);
         const uris = only(track.uris);
         const likedUris = only(raw.likedUris);
         return {
@@ -6685,16 +7967,10 @@
             likedRestored: raw.likedRestored === true,
             removedFromPlaylists,
             cleanup: readCleanup(raw.cleanup),
-            movedTo: isList(moved?.uri)
-                ? {
-                      uri: moved.uri,
-                      id: getIdFromUri(moved.uri),
-                      name: text(moved.name),
-                      uris: only(moved.uris),
-                      uids: (Array.isArray(moved.uids) ? moved.uids : []).filter(text),
-                      undone: moved.undone === true,
-                  }
-                : undefined,
+            movedTo: readAdded(raw.movedTo),
+            addedTo: addedTo.length > 0 ? addedTo : undefined,
+            addedToLiked: addedToLiked.length > 0 ? addedToLiked : undefined,
+            addedLikedUndone: raw.addedLikedUndone === true,
             restored: raw.restored === true,
             restoredAt: number(raw.restoredAt) || null,
         };
@@ -6764,8 +8040,7 @@
 
     function getIdFromUri(uri) {
         if (!uri) return "";
-        const parts = uri.split(":");
-        return parts[parts.length - 1] || "";
+        return uri.slice(uri.lastIndexOf(":") + 1);
     }
 
     function formatDate(ts) {
@@ -7252,15 +8527,49 @@
     const idsOf = (item) =>
         [item?.uri, item?.linkedFrom?.uri].filter(Boolean).map((uri) => getIdFromUri(uri));
 
-    // The first half of a move. Tracks that are already in the playlist are not added
-    // again, so an undo can take out exactly what came in.
-    async function addMoved(entry, target) {
-        const items = await getPlaylistItems(target.uri);
+    const saveEntry = (entry) =>
+        loadHistory().some((item) => item.id === entry.id)
+            ? updateHistoryEntry(entry.id, entry)
+            : addHistoryEntry(entry);
+
+    // A playlist that is only made once tracks go there. The address is a stand-in until then.
+    let newTargets = 0;
+    const newTarget = (name) => ({ isNew: true, uri: `new:${++newTargets}`, id: "", name });
+
+    // The target itself gets the address, so another try does not make a second one.
+    async function createTarget(target) {
+        const made = await Spicetify.Platform.RootlistAPI.createPlaylist(target.name, {
+            before: "start",
+        });
+        const uri = typeof made === "string" ? made : made?.uri;
+        if (!/^spotify:playlist:/.test(uri)) throw new Error("the playlist was not created");
+        Object.assign(target, { isNew: false, uri, id: getIdFromUri(uri) });
+        playlistIndex.storePlaylistContents({ ...target, own: true, totalLength: 0 }, []);
+        playlistIndex.onLocalRestore(uri);
+    }
+
+    // Adds the tracks to a playlist and writes it down first. Tracks that are already
+    // there are not added again, so an undo can take out exactly what came in.
+    // attach puts the record into the entry, detach takes it out again.
+    async function addRecorded(entry, target, attach, detach) {
+        const isFresh = target.isNew;
+        if (isFresh) await createTarget(target);
+        const items = isFresh ? [] : await getPlaylistItems(target.uri);
         const present = new Set(items.flatMap(idsOf));
         const uris = urisOf(entry.track).filter((uri) => !present.has(getIdFromUri(uri)));
         const { uri, id, name } = target;
-        entry.movedTo = { uri, id, name, uris, uids: [] };
-        if (!addHistoryEntry(entry)) throw new Error("history could not be saved");
+        const record = { uri, id, name, uris, uids: [] };
+        const isNew = !loadHistory().some((item) => item.id === entry.id);
+        const drop = () => {
+            detach();
+            if (isNew) deleteHistoryEntry(entry.id);
+            else updateHistoryEntry(entry.id, entry);
+        };
+        attach(record);
+        if (!saveEntry(entry)) {
+            drop();
+            throw new Error("history could not be saved");
+        }
         try {
             for (const part of chunks(uris, ADD_CHUNK)) {
                 await addToPlaylist(target, part, items, null, async () => {
@@ -7271,49 +8580,376 @@
         } catch (err) {
             // Some of them may have arrived. If they cannot be taken out, the
             // entry stays in the history and can still be undone there.
-            await undoMove(entry);
-            deleteHistoryEntry(entry.id);
+            await takeOut(record);
+            drop();
             throw err;
         }
         if (uris.length > 0) {
             const old = new Set(items.map((item) => item?.uid));
             const now = await getPlaylistItems(uri).catch(() => []);
-            entry.movedTo.uids = now.map((item) => item?.uid).filter((uid) => uid && !old.has(uid));
+            record.uids = now.map((item) => item?.uid).filter((uid) => uid && !old.has(uid));
             updateHistoryEntry(entry.id, entry);
             playlistIndex.onLocalRestore(uri);
         }
     }
 
-    // Takes the moved tracks out of their new playlist, one entry for each.
-    async function undoMove(entry) {
-        const { uri, uris, uids } = entry.movedTo;
-        if (uris.length > 0) {
-            const items = await getPlaylistItems(uri);
-            const added = new Set(uids);
-            const chosen = new Set();
-            for (const wanted of uris) {
-                const id = getIdFromUri(wanted);
-                const same = items.filter((item) => idsOf(item).includes(id) && !chosen.has(item));
-                const item = same.find(({ uid }) => added.has(uid)) || same[0];
-                if (item) chosen.add(item);
-            }
-            for (const part of chunks([...chosen], 100)) {
-                await Spicetify.Platform.PlaylistAPI.remove(
-                    uri,
-                    part.map((item) => ({ uri: item.uri, uid: item.uid || "" }))
-                );
-            }
-            playlistIndex.onLocalRestore(uri);
+    // The first half of a move.
+    const addMoved = (entry, target) =>
+        addRecorded(
+            entry,
+            target,
+            (record) => (entry.movedTo = record),
+            () => delete entry.movedTo
+        );
+
+    // Takes added tracks out of their new playlist, one entry for each.
+    async function takeOut({ uri, uris, uids }) {
+        if (uris.length === 0) return;
+        const items = await getPlaylistItems(uri);
+        const added = new Set(uids);
+        const chosen = new Set();
+        for (const wanted of uris) {
+            const id = getIdFromUri(wanted);
+            const same = items.filter((item) => idsOf(item).includes(id) && !chosen.has(item));
+            const item = same.find(({ uid }) => added.has(uid)) || same[0];
+            if (item) chosen.add(item);
         }
-        entry.movedTo.undone = true;
-        updateHistoryEntry(entry.id, { movedTo: entry.movedTo });
+        for (const part of chunks([...chosen], 100)) {
+            await Spicetify.Platform.PlaylistAPI.remove(
+                uri,
+                part.map((item) => ({ uri: item.uri, uid: item.uid || "" }))
+            );
+        }
+        playlistIndex.onLocalRestore(uri);
+    }
+
+    // For searching: no accents, no case. Ranks a name: 0 none, 3 the best.
+    const searchable = (text) =>
+        String(text)
+            .replace(/[ıİ]/g, "i")
+            .normalize("NFKD")
+            .replace(/\p{M}/gu, "")
+            .toLowerCase();
+
+    function rankOf(text, words) {
+        if (!words.every((word) => text.includes(word))) return 0;
+        if (text.startsWith(words[0])) return 3;
+        return ` ${text}`.includes(` ${words[0]}`) ? 2 : 1;
+    }
+
+    // Every track in a playlist, ready to be searched. Built again after a change.
+    const trackSearch = {
+        revision: null,
+        size: 0,
+        rows: [],
+
+        find(words, most) {
+            const { revision, trackMeta, trackToPlaylists } = playlistIndex;
+            if (this.revision !== revision || this.size !== trackMeta.size) {
+                Object.assign(this, { revision, size: trackMeta.size, rows: [] });
+                for (const [id, { name, artists, imageUrl }] of trackMeta) {
+                    if (!name || !trackToPlaylists.get(id)?.size) continue;
+                    const text = searchable(`${name} ${artists || ""}`);
+                    this.rows.push({ uri: `spotify:track:${id}`, name, artists, imageUrl, text });
+                }
+            }
+            const found = [[], [], [], []];
+            const seen = new Set(); // one song can have several IDs
+            for (const row of this.rows) {
+                const rank = rankOf(row.text, words);
+                if (rank === 0 || seen.has(row.text) || found[rank].length >= most) continue;
+                seen.add(row.text);
+                found[rank].push(row);
+            }
+            return [...found[3], ...found[2], ...found[1]].slice(0, most);
+        },
+    };
+
+    // Adds one track to one playlist, with an entry in the history. Says true if it is
+    // in there now.
+    async function quickAdd(uri, pl) {
+        const track = await describeTracks([uri], []);
+        const { entry, failures } = await saveTicks(
+            track,
+            { [pl.uri]: true },
+            undefined,
+            new Map([[pl.uri, pl]])
+        );
+        const failed = failures.length > 0;
+        const { name } = pl;
+        Spicetify.showNotification(
+            failed
+                ? t("ticksFailed", { list: name })
+                : entry
+                  ? `${track.name}: ${t("addedTag", { name })}`
+                  : `${name}: ${t("moveHas")}`,
+            failed
+        );
+        return !failed;
+    }
+
+    // When each playlist was played last. Spotify keeps that for its own library.
+    const lastPlayed = {
+        times: new Map(),
+
+        async load() {
+            const times = new Map();
+            const limit = 200;
+            for (let offset = 0; offset < 10000; offset += limit) {
+                const page = await Spicetify.Platform.LibraryAPI.getContents({
+                    flattenTree: true,
+                    offset,
+                    limit,
+                });
+                const items = page?.items || [];
+                for (const { uri, lastPlayedAt } of items) {
+                    const time = lastPlayedAt ? new Date(lastPlayedAt).getTime() : 0;
+                    if (!uri || !(time > 0)) continue;
+                    times.set(/:collection(:tracks)?$/.test(uri) ? LIKED_KEY : uri, time);
+                }
+                if (items.length < limit) break;
+            }
+            this.times = times;
+        },
+    };
+
+    // Playlists in the order that was chosen, everywhere the same. Returns a new list.
+    function sortLists(rows, keyOf = ({ uri }) => uri) {
+        const { listSort, listOrder, listReverse } = userPrefs;
+        const { compare } = new Intl.Collator(activeLocaleTag || "en");
+        const places = new Map(listOrder.map((key, i) => [key, i]));
+        const ofList = (read) => (key) => {
+            const pl = playlistIndex.playlists.get(key);
+            return pl ? -read(pl) : 0;
+        };
+        const rank = {
+            name: () => 0,
+            // One that is newer than your order comes first, like in Spotify.
+            own: (key) => places.get(key) ?? (key === LIKED_KEY ? -2 : -1),
+            spotify: (key) => playlistIndex.places.get(key) ?? 0,
+            played: (key) => -(lastPlayed.times.get(key) || 0),
+            added: ofList(lastAddTo),
+            size: ofList((pl) => pl.totalLength || 0),
+        }[listSort];
+        const turn = listReverse && listSort !== "own" ? -1 : 1;
+        // Only the play dates know Liked Songs. Elsewhere they stay on top.
+        const top = (key) => (key === LIKED_KEY && !["own", "played"].includes(listSort) ? 0 : 1);
+        return [...rows].sort((a, b) => {
+            const [x, y] = [keyOf(a), keyOf(b)];
+            return (
+                top(x) - top(y) || turn * (rank(x) - rank(y) || compare(a.name, b.name))
+            );
+        });
+    }
+
+    // "3 days ago", in the language of the panel
+    function formatAgo(ts) {
+        const minutes = (ts - Date.now()) / 60000;
+        const units = [
+            ["year", 525600],
+            ["month", 43800],
+            ["day", 1440],
+            ["hour", 60],
+            ["minute", 1],
+        ];
+        const [unit, size] = units.find(([, length]) => -minutes >= length) || units.at(-1);
+        return new Intl.RelativeTimeFormat(activeLocaleTag || "en", { numeric: "auto" }).format(
+            Math.round(Math.min(0, minutes) / size),
+            unit
+        );
+    }
+
+    // When a playlist was played, and when something was added to it: { text, title } or null
+    const listFacts = {
+        played(key) {
+            const time = lastPlayed.times.get(key);
+            return time
+                ? { text: formatAgo(time), title: t("playedAgo", { when: formatDate(time) }) }
+                : null;
+        },
+        added(key) {
+            const pl = playlistIndex.playlists.get(key);
+            const time = pl && lastAddTo(pl);
+            return time
+                ? { text: formatAgo(time), title: t("addedAgo", { when: formatDate(time) }) }
+                : null;
+        },
+    };
+
+    // Puts one playlist between its new neighbours. shown can be a part of all.
+    function moveList(all, shown, key) {
+        const rest = all.filter((other) => other !== key);
+        const at = shown.indexOf(key);
+        const [before, after] = [shown[at - 1], shown[at + 1]].map((other) => rest.indexOf(other));
+        rest.splice(before >= 0 ? before + 1 : Math.max(0, after), 0, key);
+        // One that cannot be read right now keeps its place for later.
+        const known = new Set(rest);
+        const others = userPrefs.listOrder.filter((other) => !known.has(other));
+        updatePrefs({ listSort: "own", listOrder: [...rest, ...others] });
+    }
+
+    const allLists = () =>
+        sortLists([...playlistIndex.playlists.values(), { uri: LIKED_KEY, name: t("likedSongs") }]);
+
+    // The playlists you added a track to last, the newest first. The index knows the dates,
+    // so what you add in Spotify itself counts too.
+    const lastAdds = new WeakMap(); // for each time a playlist is read: { mine, any }
+    function lastAddsOf(pl) {
+        if (!lastAdds.has(pl)) {
+            const last = { mine: 0, any: 0 };
+            for (const occurrences of pl.tracksById.values()) {
+                for (const occ of occurrences) {
+                    if (occ.addedAt > last.any) last.any = occ.addedAt;
+                    if (occ.addedAt > last.mine && !isByOther(occ)) last.mine = occ.addedAt;
+                }
+            }
+            lastAdds.set(pl, last);
+        }
+        return lastAdds.get(pl);
+    }
+    const lastAddTo = (pl) => lastAddsOf(pl).any;
+
+    function recentPlaylists() {
+        const lastAdd = (pl) => lastAddsOf(pl).mine;
+        return [...playlistIndex.playlists.values()]
+            .filter((pl) => lastAdd(pl) > 0)
+            .sort((a, b) => lastAdd(b) - lastAdd(a))
+            .map((pl) => pl.uri);
+    }
+
+    // Which places have the tracks: uri (or LIKED_KEY) -> "all" or "some"
+    function placesOf(track) {
+        const uris = urisOf(track);
+        const counts = new Map();
+        for (const id of new Set(uris.map(getIdFromUri))) {
+            for (const uri of playlistIndex.trackToPlaylists.get(id) || []) {
+                counts.set(uri, (counts.get(uri) || 0) + 1);
+            }
+        }
+        const liked = track.likedUris?.length || 0;
+        if (liked > 0) counts.set(LIKED_KEY, liked);
+        return new Map([...counts].map(([key, n]) => [key, n >= uris.length ? "all" : "some"]));
+    }
+
+    // Saves the tick boxes: { key: true (add) or false (remove) }, as one entry. If
+    // something cannot be added nothing is removed, so a track is never left nowhere.
+    // made: the targets of playlists that do not exist yet, by key.
+    // Returns { entry, added, removed, failures }.
+    async function saveTicks(track, changes, onStep = () => {}, made = new Map()) {
+        const entry = createEntry(track);
+        const pick = (on) => Object.keys(changes).filter((key) => changes[key] === on);
+        const failures = [];
+        let added = 0;
+
+        for (const key of pick(true)) {
+            onStep(key, "working");
+            const pl = made.get(key) || playlistIndex.playlists.get(key);
+            try {
+                if (key === LIKED_KEY) await likeRecorded(entry);
+                else {
+                    entry.addedTo ||= [];
+                    await addRecorded(
+                        entry,
+                        pl,
+                        (record) => entry.addedTo.push(record),
+                        () => entry.addedTo.pop()
+                    );
+                }
+                added++;
+                onStep(key, "done");
+            } catch (err) {
+                console.error(`[WhoAddedThis] Failed to add to ${pl?.name || key}:`, err);
+                failures.push(pl?.name || t("likedSongs"));
+                onStep(key, "failed");
+            }
+        }
+
+        const off = pick(false);
+        const addFailed = failures.length > 0;
+        const ids = urisOf(track).map(getIdFromUri);
+        const playlists = off
+            .map((key) => playlistIndex.playlists.get(key))
+            .filter(Boolean)
+            .map((pl) => ({ ...pl, occurrences: playlistIndex.findOccurrences(pl.uri, ids) }));
+        const result = await purgeTrack(
+            track,
+            addFailed
+                ? { liked: false, playlists: [], entry }
+                : { liked: off.includes(LIKED_KEY), playlists, entry },
+            onStep
+        );
+        return {
+            entry: result.entry,
+            added,
+            addFailed,
+            removed: result.removed,
+            failures: [...failures, ...result.failures],
+        };
+    }
+
+    // Only what is not liked yet, so an undo leaves the others liked.
+    async function likeRecorded(entry) {
+        const known = new Set([
+            ...(entry.track.likedUris || []),
+            ...(await filterLiked(urisOf(entry.track))),
+        ]);
+        const uris = urisOf(entry.track).filter((uri) => !known.has(uri));
+        if (uris.length === 0) return;
+        entry.addedToLiked = [];
+        for (const part of chunks(uris, LIKED_CHUNK)) {
+            entry.addedToLiked.push(...part);
+            const saved = saveEntry(entry);
+            try {
+                if (!saved) throw new Error("history could not be saved");
+                await addToLiked(part);
+            } catch (err) {
+                entry.addedToLiked.splice(-part.length);
+                saveEntry(entry);
+                throw err;
+            }
+            if (part.includes(currentLikedUri)) currentLikedValue = true;
+        }
+        updateNowPlayingButton();
+    }
+
+    // The other half of an undo: what was added goes again. Returns the places that failed.
+    async function undoAdded(entry) {
+        const failures = [];
+        if (entry.addedToLiked?.length > 0 && !entry.addedLikedUndone) {
+            try {
+                for (const part of chunks(entry.addedToLiked, LIKED_CHUNK)) {
+                    await removeFromLiked(part);
+                    if (part.includes(currentLikedUri)) currentLikedValue = false;
+                }
+                updateHistoryEntry(entry.id, { addedLikedUndone: true });
+                updateNowPlayingButton();
+            } catch (err) {
+                console.error("[WhoAddedThis] Failed to take out of Liked Songs:", err);
+                failures.push(t("likedSongs"));
+            }
+        }
+        for (const record of [entry.movedTo, ...(entry.addedTo || [])]) {
+            if (!record || record.undone) continue;
+            try {
+                await takeOut(record);
+                record.undone = true;
+                updateHistoryEntry(entry.id, { movedTo: entry.movedTo, addedTo: entry.addedTo });
+            } catch (err) {
+                console.error(`[WhoAddedThis] Failed to take out of ${record.name}:`, err);
+                failures.push(record.name);
+            }
+        }
+        return failures;
     }
 
     // Returns { entry, removed, failures, target, moveFailed }. With a target the tracks
     // are added there first. If that fails, they stay where they are.
-    async function purgeTrack(track, { liked, playlists, target = null }, onStep = () => {}) {
+    async function purgeTrack(
+        track,
+        { liked, playlists, target = null, entry = createEntry(track) },
+        onStep = () => {}
+    ) {
         const uris = urisOf(track);
-        const entry = createEntry(track);
         const failures = [];
         let removed = 0;
 
@@ -7392,7 +9028,9 @@
         const any =
             entry.removedFromLiked ||
             entry.removedFromPlaylists.length > 0 ||
-            entry.movedTo?.uris.length > 0;
+            entry.movedTo?.uris.length > 0 ||
+            entry.addedToLiked?.length > 0 ||
+            entry.addedTo?.some((record) => record.uris.length > 0);
         if (!any) deleteHistoryEntry(entry.id);
         if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
         return { entry: any ? entry : null, removed, failures, target };
@@ -7436,11 +9074,24 @@
     // only remove all copies of a track, and an old index could point at the wrong one.
     // Such a playlist counts as failed and stays as it is. pick chooses the entries from
     // the playlist as it is now, describe is what the history shows for them.
-    // cleanup says for the history which kind it was, with which filter.
-    async function purgeGroups(groups, cleanup, pick, describe, onStep) {
+    // cleanup says for the history which kind it was, with which filter. With a target the
+    // tracks are added there first. If that fails, they stay where they are.
+    async function purgeGroups(groups, cleanup, pick, describe, onStep, target = null) {
         const entry = { ...createEntry({ name: "", artists: "" }), cleanup };
         const failures = [];
         const gone = [];
+
+        if (target) {
+            // What is in the target already stays there.
+            groups = groups.filter(({ uri }) => uri !== target.uri && !isProtected(uri));
+            entry.track = describe(groups.flatMap(({ tracks }) => tracks));
+            try {
+                if (groups.length > 0) await addMoved(entry, target);
+            } catch (err) {
+                console.error(`[WhoAddedThis] Failed to add to ${target.name}:`, err);
+                return { entry: null, removed: 0, failures: [target.name], target, moveFailed: true };
+            }
+        }
 
         for (const group of groups) {
             if (isProtected(group.uri)) continue;
@@ -7492,9 +9143,11 @@
                 }
             }
         }
-        const any = entry.removedFromPlaylists.length > 0;
+        const any = entry.removedFromPlaylists.length > 0 || entry.movedTo?.uris.length > 0;
+        if (!any && target) deleteHistoryEntry(entry.id);
         if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
-        return { entry: any ? entry : null, removed: gone.length, failures };
+        const result = { entry: any ? entry : null, removed: gone.length, failures };
+        return target ? { ...result, target } : result;
     }
 
     // Keeps one copy of each track, see copiesIn.
@@ -7517,7 +9170,7 @@
 
     // Removes exactly the entries that were ticked. IDs of entries can change between two
     // starts of Spotify: then the entry has to be at its old place, or be the only one.
-    function purgePicked(groups, cleanup) {
+    function purgePicked(groups, cleanup, target = null, onStep = () => {}) {
         return purgeGroups(
             groups,
             cleanup,
@@ -7544,7 +9197,8 @@
                     uris,
                 };
             },
-            () => {}
+            onStep,
+            target
         );
     }
 
@@ -7819,6 +9473,30 @@
         );
     }
 
+    // The tracks of one playlist, all of them or what a filter leaves. Of the duplicates
+    // only the extra copies.
+    function findIn(uri, filter = "all") {
+        const pl = playlistIndex.playlists.get(uri);
+        if (!pl) return [];
+        const digest = digestOf(pl);
+        const keep = kept.load();
+        const matches = forgottenTest();
+        const tracks = {
+            all: () => entriesOf(pl),
+            copies: () =>
+                digest.copies
+                    .flatMap(({ copies }) => copies.slice(1))
+                    .sort((a, b) => a.index - b.index),
+            versions: () => digest.versions,
+            unplayable: () => digest.unplayable,
+            forgotten: () =>
+                entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
+                    (entry) => !keep.has(kept.key(entry))
+                ),
+        }[filter]();
+        return tracks.length > 0 ? [cleanupGroup(pl, tracks)] : [];
+    }
+
     // The entries of the second playlist that the first one has too.
     function findCommon(firstUri, secondUri) {
         const first = playlistIndex.playlists.get(firstUri);
@@ -8013,12 +9691,21 @@
         },
     };
 
+    // Making a formatter is slow, and a long playlist needs thousands of dates.
+    const dayFormats = new Map();
     function formatDay(ts) {
-        return new Intl.DateTimeFormat(activeLocaleTag || "en", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-        }).format(new Date(ts));
+        const locale = activeLocaleTag || "en";
+        if (!dayFormats.has(locale)) {
+            dayFormats.set(
+                locale,
+                new Intl.DateTimeFormat(locale, {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                })
+            );
+        }
+        return dayFormats.get(locale).format(new Date(ts));
     }
 
     // Your own playlist can have guests who never added anything. Only its own page says so.
@@ -8120,14 +9807,7 @@
             }
 
             // Only once it is back everywhere. Before that the new place may be the last one.
-            if (entry.movedTo && !entry.movedTo.undone && failures.length === 0) {
-                try {
-                    await undoMove(entry);
-                } catch (err) {
-                    console.error("[WhoAddedThis] Failed to undo the move:", err);
-                    failures.push(entry.movedTo.name);
-                }
-            }
+            if (failures.length === 0) failures.push(...(await undoAdded(entry)));
 
             if (failures.length === 0) {
                 updateHistoryEntry(entry.id, { restored: true, restoredAt: Date.now() });
@@ -8163,6 +9843,60 @@
     // -------------------------------------------------------------------------
     // Saved Index (IndexedDB: localStorage is too small and shared with Spotify)
     // -------------------------------------------------------------------------
+    const INDEX_PART = 25; // playlists read at once
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    // A short stand-in for the contents of a playlist, to see whether any of it changed.
+    function fingerprint(items) {
+        let a = 0xdeadbeef;
+        let b = 0x41c6ce57;
+        for (const item of items) {
+            const text = [
+                item?.uri,
+                item?.uid,
+                item?.linkedFrom?.uri,
+                item?.addedAt,
+                item?.addedBy?.uri,
+                item?.isPlayable,
+                item?.name,
+                (item?.artists || []).map(({ name }) => name),
+                item?.album?.name,
+                item?.album?.images?.[0]?.url,
+                item?.duration?.milliseconds,
+                item?.isExplicit,
+            ].join("\n");
+            for (let i = 0; i < text.length; i++) {
+                const code = text.charCodeAt(i);
+                a = Math.imul(a ^ code, 2654435761);
+                b = Math.imul(b ^ code, 1597334677);
+            }
+            // Where one track ends, so two lists cannot run together.
+            a = Math.imul(a ^ (a >>> 16), 2246822507);
+            b = Math.imul(b ^ (b >>> 13), 3266489909);
+        }
+        return `${items.length}-${(a >>> 0).toString(36)}-${(b >>> 0).toString(36)}`;
+    }
+
+    // Until when every saved playlist was compared with Spotify, for each account
+    const checkedUntil = {
+        all() {
+            try {
+                return JSON.parse(localStorage.getItem(CHECKED_STORAGE_KEY)) || {};
+            } catch {
+                return {};
+            }
+        },
+        read: () => Number(checkedUntil.all()[indexStore.userUri]) || 0,
+        write(time) {
+            try {
+                const all = { ...this.all(), [indexStore.userUri]: time };
+                localStorage.setItem(CHECKED_STORAGE_KEY, JSON.stringify(all));
+            } catch {
+                // They are only read once more after the next start.
+            }
+        },
+    };
+
     const indexStore = {
         dbPromise: null,
         userUri: null,
@@ -8198,23 +9932,32 @@
             return `${this.userUri}|${playlistUri}`;
         },
 
-        async load() {
+        // Hands over the saved playlists in parts, so a very large index never holds up
+        // Spotify.
+        async load(onPart) {
             this.userUri = await getCurrentUserUri();
             const db = this.userUri && (await this.open());
-            if (!db) return [];
-            return new Promise((resolve) => {
-                try {
-                    const range = IDBKeyRange.bound(this.key(""), this.key("\uffff"));
-                    const request = db
-                        .transaction("playlists")
-                        .objectStore("playlists")
-                        .getAll(range);
-                    request.onsuccess = () => resolve(request.result);
-                    request.onerror = () => resolve([]);
-                } catch {
-                    resolve([]);
-                }
-            });
+            if (!db) return;
+            const end = this.key("\uffff");
+            let after = this.key("");
+            while (true) {
+                const records = await new Promise((resolve) => {
+                    try {
+                        const request = db
+                            .transaction("playlists")
+                            .objectStore("playlists")
+                            .getAll(IDBKeyRange.bound(after, end, true), INDEX_PART);
+                        request.onsuccess = () => resolve(request.result);
+                        request.onerror = () => resolve([]);
+                    } catch {
+                        resolve([]);
+                    }
+                });
+                onPart(records);
+                if (records.length < INDEX_PART) return;
+                after = records.at(-1).key;
+                await pause();
+            }
         },
 
         async write(change) {
@@ -8241,11 +9984,28 @@
             );
         },
 
-        // About what it takes up on disk, in bytes.
+        // About what it takes up on disk, in bytes. Each playlist is only measured again
+        // after a change.
+        sizes: new WeakMap(),
         async size() {
             const plain = (_, value) => (value instanceof Map ? [...value] : value);
-            const records = await this.load();
-            return new Blob(records.map((record) => JSON.stringify(record, plain))).size;
+            let sum = 0;
+            let since = Date.now();
+            for (const pl of [...playlistIndex.playlists.values()]) {
+                if (!this.sizes.has(pl)) {
+                    const meta = [...pl.tracksById.keys()].map((id) => [
+                        id,
+                        playlistIndex.trackMeta.get(id),
+                    ]);
+                    this.sizes.set(pl, new Blob([JSON.stringify([pl, meta], plain)]).size);
+                    if (Date.now() - since > 12) {
+                        await pause();
+                        since = Date.now();
+                    }
+                }
+                sum += this.sizes.get(pl);
+            }
+            return sum;
         },
     };
 
@@ -8253,6 +10013,7 @@
     // Playlist Index (saved between sessions, reads only what changed)
     // -------------------------------------------------------------------------
     const playlistIndex = {
+        places: new Map(), // the order in Spotify: uri -> place
         playlists: new Map(),
         trackToPlaylists: new Map(),
         trackMeta: new Map(),
@@ -8269,14 +10030,18 @@
 
         // Loads the index saved in an earlier session.
         hydrate() {
-            this.hydratePromise ??= indexStore.load().then((records) => {
+            const store = (records) => {
+                const checked = checkedUntil.read();
                 for (const { key, meta, ...entry } of records) {
                     if (this.playlists.has(entry.uri)) continue;
+                    entry.fetchedAt = Math.max(entry.fetchedAt, checked);
                     this.playlists.set(entry.uri, entry);
                     for (const id of entry.tracksById.keys()) this.linkTrack(id, entry.uri);
                     for (const [id, details] of meta) this.trackMeta.set(id, details);
                 }
-                if (records.length > 0) {
+            };
+            this.hydratePromise ??= indexStore.load(store).then(() => {
+                if (this.playlists.size > 0) {
                     this.initialized = true;
                     updateNowPlayingButton();
                 }
@@ -8325,10 +10090,16 @@
                         // Skip if it was edited or read again in the meantime.
                         if (this.playlists.get(pl.uri) !== pl || this.dirtyPlaylists.has(pl.uri))
                             continue;
-                        this.storePlaylistContents(pl, items);
+                        // Nothing to write, and nothing on screen has to be built again.
+                        if (pl.print && pl.print === fingerprint(items)) pl.fetchedAt = Date.now();
+                        else this.storePlaylistContents(pl, items);
                     } catch {
                         // Still old, so the next round tries again
                     }
+                }
+                if (old.length > 0) {
+                    const times = Array.from(this.playlists.values(), (pl) => pl.fetchedAt);
+                    checkedUntil.write(times.reduce((a, b) => Math.min(a, b), Date.now()));
                 }
             } finally {
                 this.rechecking = false;
@@ -8410,6 +10181,7 @@
                 totalLength:
                     typeof plMeta.totalLength === "number" ? plMeta.totalLength : items.length,
                 fetchedAt: Date.now(),
+                print: fingerprint(items),
                 open: Boolean(plMeta.open),
                 own: Boolean(plMeta.own),
                 mixed,
@@ -8441,6 +10213,8 @@
             if (!pl) return;
             this.revision++;
             digests.delete(pl);
+            indexStore.sizes.delete(pl);
+            pl.print = null;
             const gone = this.findOccurrences(playlistUri, trackIds).length;
             pl.totalLength = Math.max(0, pl.totalLength - gone);
             for (const trackId of trackIds) {
@@ -8492,6 +10266,7 @@
             const run = async () => {
                 await this.hydrate();
                 const currentPlaylists = await getAllEditablePlaylists();
+                this.places = new Map(currentPlaylists.map(({ uri }, i) => [uri, i]));
                 const currentUris = new Set(currentPlaylists.map((p) => p.uri));
 
                 for (const existingUri of Array.from(this.playlists.keys())) {
@@ -8996,7 +10771,7 @@
                 el.innerHTML = ICONS.lockClosed;
                 el.addEventListener("click", (e) => {
                     e.stopPropagation();
-                    updateOverlay({ open: true, tab: "playlists" });
+                    updateOverlay({ open: true, tab: "playlists", playlist: null });
                 });
                 line.append(el);
             }
@@ -9059,10 +10834,14 @@
     let overlayListener = null;
     let overlayState = {
         open: false,
-        tab: "purge", // "purge" | "playlists" | "copies" | "history" | "stats" | "settings"
+        tab: "purge", // "purge" | "ticks" | "playlists" | "copies" | "history" | "stats" | "settings"
         purgeData: null, // { track, scanResult, refreshedAt }
+        ticks: null, // { track, back, openedAt }: the tracks whose playlists are ticked
         kind: "copies", // "copies" | "versions" | "unplayable" | "forgotten" | "compare"
         copiesOf: null, // the one playlist whose duplicates are shown
+        playlist: null, // the one that is open in the Playlists tab
+        undo: null, // the entry that History undoes as soon as it opens
+        power: false, // the search bar in the middle of the window
         news: null, // { from }: what is new, over the panel
         guide: null, // "first" on the first start, "again" from the settings
         support: null, // the support screen: "moment" when it opened by itself, "weekly" or "asked"
@@ -9116,6 +10895,7 @@
         names[0] = first.name;
         return {
             ...first,
+            first: first.name,
             name: `${first.name} +${uris.length - 1}`,
             artists: names.filter(Boolean).slice(0, 20).join(", "),
             uris,
@@ -9205,6 +10985,46 @@
         }
     }
 
+    // The tick boxes. With a saved index they open at once, and the view catches up with
+    // what changed in the meantime. back: came from the panel of these tracks.
+    // back: true for the page of the track, or what the overlay goes back to.
+    async function openTicks(trackUris, { back = false } = {}) {
+        const uris = [...new Set([trackUris].flat())].filter(isTrackUri);
+        if (uris.length === 0) {
+            Spicetify.showNotification(t("invalidTrack"), true);
+            return;
+        }
+        if (isBusyLookup) {
+            Spicetify.showNotification(t("scanningAlready"));
+            return;
+        }
+        isBusyLookup = true;
+        try {
+            await playlistIndex.hydrate();
+            if (!playlistIndex.initialized) {
+                setTriggerLoading(true, "...");
+                await playlistIndex.sync({
+                    onProgress: (done, total) => {
+                        if (total > 0) setTriggerLoading(true, `${done}/${total}`);
+                    },
+                });
+            }
+            const likedUris = await filterLiked(uris);
+            const track = { ...(await describeTracks(uris, likedUris)), likedUris };
+            updateOverlay({
+                open: true,
+                tab: "ticks",
+                ticks: { track, back, openedAt: Date.now() },
+            });
+        } catch (err) {
+            console.error("[WhoAddedThis] Scan error:", err);
+            Spicetify.showNotification(t("scanError"), true);
+        } finally {
+            isBusyLookup = false;
+            if (npLoadingText) setTriggerLoading(false);
+        }
+    }
+
     function openPanelForCurrentTrack() {
         const currentUri = Spicetify.Player.data?.item?.uri;
         if (currentUri && isTrackUri(currentUri)) {
@@ -9252,18 +11072,56 @@
             posRef.current = pos;
             sizeRef.current = size;
 
-            // Keep the panel reachable when the Spotify window shrinks.
+            // What the user chose, not what a small window made of it. spot: how far from the
+            // nearest edges it was put, or null while it stands over its button.
+            const homeRef = useRef({ size, spot: null });
+            function remember() {
+                const { width, height } = sizeRef.current;
+                const { left, top } = posRef.current;
+                const right = window.innerWidth - left - width;
+                const bottom = window.innerHeight - top - height;
+                homeRef.current = {
+                    size: { width, height },
+                    spot: {
+                        ...(right < left ? { right } : { left }),
+                        ...(bottom < top ? { bottom } : { top }),
+                    },
+                };
+            }
+
+            // The panel stays reachable in a small window, and goes back to its place and
+            // size when there is room again.
             useEffect(() => {
-                const onWindowResize = () => {
-                    const next = fitSize(sizeRef.current);
+                const place = () => {
+                    if (interactingRef.current) return;
+                    const { size: wanted, spot } = homeRef.current;
+                    const next = fitSize(wanted);
+                    const room = {
+                        x: window.innerWidth - next.width,
+                        y: window.innerHeight - next.height,
+                    };
+                    const clamp = (at, most) => Math.max(10, Math.min(at, most - 10));
                     setSize(next);
-                    setPos(({ left, top }) => ({
-                        left: Math.max(10, Math.min(left, window.innerWidth - next.width - 10)),
-                        top: Math.max(10, Math.min(top, window.innerHeight - next.height - 10)),
-                    }));
+                    const at = spot
+                        ? {
+                              left: spot.left ?? room.x - spot.right,
+                              top: spot.top ?? room.y - spot.bottom,
+                          }
+                        : getInitialPanelRect(next);
+                    setPos({ left: clamp(at.left, room.x), top: clamp(at.top, room.y) });
+                };
+                let timer;
+                const onWindowResize = () => {
+                    place();
+                    // Spotify moves its own bar a moment later.
+                    clearTimeout(timer);
+                    timer = setTimeout(place, 200);
                 };
                 window.addEventListener("resize", onWindowResize);
-                return () => window.removeEventListener("resize", onWindowResize);
+                return () => {
+                    clearTimeout(timer);
+                    window.removeEventListener("resize", onWindowResize);
+                };
             }, []);
 
             function onDragStart(e) {
@@ -9275,6 +11133,7 @@
                 const startY = e.clientY;
                 const origLeft = posRef.current.left;
                 const origTop = posRef.current.top;
+                let moved = false;
 
                 setInteracting(true);
                 interactingRef.current = true;
@@ -9298,10 +11157,12 @@
                         Math.min(origTop + (ev.clientY - startY), maxTop)
                     );
                     setPos({ left: Math.round(nextLeft), top: Math.round(nextTop) });
+                    moved = true;
                 };
 
                 const onUp = () => {
                     setInteracting(false);
+                    if (moved) remember();
                     setTimeout(() => {
                         interactingRef.current = false;
                     }, 50);
@@ -9356,6 +11217,7 @@
                 const onUp = () => {
                     setInteracting(false);
                     savePanelSize(storageKey, sizeRef.current);
+                    remember();
                     setTimeout(() => {
                         interactingRef.current = false;
                     }, 50);
@@ -9370,6 +11232,7 @@
             function onResetSize(e) {
                 e.stopPropagation();
                 setSize(defaultSize);
+                homeRef.current = { ...homeRef.current, size: defaultSize };
                 savePanelSize(storageKey, defaultSize);
             }
 
@@ -9488,6 +11351,159 @@
             );
         }
 
+        // How many rows of a long list are drawn at once. More come while scrolling.
+        const SONGS_SHOWN = 100;
+
+        // Several tracks stand under one name: this opens the list of all of them.
+        function Songs({ uris, label }) {
+            const [spot, setSpot] = useState(null);
+            const [limit, setLimit] = useState(SONGS_SHOWN);
+            const [, redraw] = useState(null);
+            const buttonRef = useRef(null);
+            const listRef = useRef(null);
+            const nameOf = (uri) => playlistIndex.trackMeta.get(getIdFromUri(uri));
+
+            function toggle() {
+                if (spot) return setSpot(null);
+                const panel = buttonRef.current.closest(".tp-panel");
+                const main = buttonRef.current.closest(".tp-main");
+                const [box, page, button] = [panel, main, buttonRef.current].map((el) =>
+                    el.getBoundingClientRect()
+                );
+                const room = page.bottom - button.bottom - 14;
+                setLimit(SONGS_SHOWN);
+                setSpot({
+                    panel,
+                    style: {
+                        left: `${page.left - box.left - panel.clientLeft + 8}px`,
+                        width: `${page.width - 16}px`,
+                        // Low on the page it opens upwards.
+                        ...(room > 150
+                            ? { top: `${button.bottom - box.top + 6}px`, maxHeight: `${room}px` }
+                            : {
+                                  bottom: `${box.bottom - button.top + 6}px`,
+                                  maxHeight: `${button.top - page.top - 14}px`,
+                              }),
+                    },
+                });
+            }
+
+            useEffect(() => {
+                if (!spot) return;
+                listRef.current.focus({ preventScroll: true });
+                const onDown = (e) => {
+                    const inside = [buttonRef, listRef].some((ref) => ref.current?.contains(e.target));
+                    if (!inside) setSpot(null);
+                };
+                window.addEventListener("mousedown", onDown, true);
+                return () => window.removeEventListener("mousedown", onDown, true);
+            }, [spot]);
+
+            // Tracks that are in none of your playlists are not in the index.
+            const shown = spot ? uris.slice(0, limit) : [];
+            const missing = shown.filter((uri) => !nameOf(uri)).join();
+            useEffect(() => {
+                if (!missing) return;
+                let alive = true;
+                (async () => {
+                    for (const part of chunks(missing.split(","), 5)) {
+                        const list = await Promise.all(part.map(getTrackMetadata));
+                        if (!alive) return;
+                        for (const meta of list) playlistIndex.trackMeta.set(meta.id, meta);
+                        redraw({});
+                    }
+                })().catch(() => {});
+                return () => {
+                    alive = false;
+                };
+            }, [missing]);
+
+            const text = t("tracksFound", { count: uris.length });
+            return h(
+                React.Fragment,
+                null,
+                h(
+                    "button",
+                    {
+                        ref: buttonRef,
+                        type: "button",
+                        className: "tp-songs-more",
+                        "aria-haspopup": "dialog",
+                        "aria-expanded": Boolean(spot),
+                        title: text,
+                        "aria-label": text,
+                        onMouseDown: (e) => e.stopPropagation(),
+                        onClick: (e) => {
+                            e.stopPropagation();
+                            toggle();
+                        },
+                    },
+                    label ? h("span", null, label) : svgNode(ICONS.list),
+                    svgNode(ICONS.chevron)
+                ),
+                spot
+                    ? Spicetify.ReactDOM.createPortal(
+                          h(
+                              "div",
+                              {
+                                  ref: listRef,
+                                  className: "tp-songs",
+                                  role: "dialog",
+                                  "aria-label": text,
+                                  tabIndex: -1,
+                                  style: spot.style,
+                                  onScroll: ({ currentTarget: el }) => {
+                                      const left = el.scrollHeight - el.scrollTop - el.clientHeight;
+                                      if (left < 400 && limit < uris.length) {
+                                          setLimit(limit + SONGS_SHOWN);
+                                      }
+                                  },
+                                  onKeyDown: (e) => {
+                                      if (e.key !== "Escape") return;
+                                      e.stopPropagation(); // Only the list closes
+                                      setSpot(null);
+                                      buttonRef.current.focus();
+                                  },
+                              },
+                              h("div", { className: "tp-songs-count" }, text),
+                              h(
+                                  "ol",
+                                  null,
+                                  shown.map((uri, i) => {
+                                      const meta = nameOf(uri);
+                                      return h(
+                                          "li",
+                                          { key: uri },
+                                          h("span", { className: "tp-songs-at" }, i + 1),
+                                          meta?.imageUrl
+                                              ? h("img", {
+                                                    src: meta.imageUrl,
+                                                    alt: "",
+                                                    loading: "lazy",
+                                                })
+                                              : h("span", { className: "tp-songs-art" }, svgNode(ICONS.track)),
+                                          h(
+                                              "span",
+                                              { className: "tp-songs-name" },
+                                              h("b", { title: meta?.name }, meta?.name || "…"),
+                                              h("small", null, meta?.artists)
+                                          )
+                                      );
+                                  })
+                              )
+                          ),
+                          spot.panel
+                      )
+                    : null
+            );
+        }
+
+        // The name of a track. For several of them "+3" opens the whole list.
+        const songsOf = (track) =>
+            track?.uris?.length > 1
+                ? h(Songs, { uris: track.uris, label: track.first ? `+${track.uris.length - 1}` : null })
+                : null;
+
         function Header({ title, tabs, subtitle, info, track, onDragStart }) {
             return h(
                 "div",
@@ -9508,7 +11524,8 @@
                     h(
                         "div",
                         { className: "tp-title-line" },
-                        tabs || h("div", { className: "tp-title", title }, title),
+                        tabs || h("div", { className: "tp-title", title }, track?.first || title),
+                        songsOf(track),
                         info ? h(Info, { text: info }) : null
                     ),
                     subtitle
@@ -9649,6 +11666,8 @@
         }
 
         function PlaceRow({
+            id,
+            away,
             label,
             art,
             count,
@@ -9668,7 +11687,8 @@
             return h(
                 "div",
                 {
-                    className: `tp-row${step === "done" ? " tp-row-gone" : ""}`,
+                    className: `tp-row${away ? " tp-row-away" : ""}`,
+                    "data-place": id,
                     role: "checkbox",
                     tabIndex: locked ? -1 : 0,
                     "aria-checked": checked,
@@ -9704,12 +11724,32 @@
             );
         }
 
-        function EmptyState({ icon, text }) {
+        function EmptyState({ icon, text, children }) {
             return h(
                 "div",
                 { className: "tp-empty", role: "status" },
                 h("span", { className: "tp-empty-icon" }, svgNode(icon)),
-                text
+                text,
+                children
+            );
+        }
+
+        // The track is nowhere yet, so the next thing to do is to add it.
+        function EmptyTrack({ track }) {
+            return h(
+                EmptyState,
+                { icon: ICONS.emptyTrack, text: t("notFound", { name: track.name }) },
+                h(
+                    "button",
+                    {
+                        type: "button",
+                        className: "tp-btn tp-btn-primary tp-ticks-open tp-empty-add",
+                        "data-key": "a",
+                        onClick: () => openTicks(urisOf(track), { back: true }),
+                    },
+                    svgNode(ICONS.plus),
+                    t("emptyAdd")
+                )
             );
         }
 
@@ -9835,6 +11875,7 @@
                 {
                     type: "button",
                     className: "tp-master",
+                    "data-key": "all",
                     role: "checkbox",
                     "aria-checked": picked === 0 ? false : picked >= total ? true : "mixed",
                     title: label,
@@ -10002,6 +12043,65 @@
             );
         }
 
+        // One choice from a list: [id, label, icon, count]
+        // more: a switch below the choices, { label, icon, on, onToggle }
+        function PickMenu({
+            className,
+            icon,
+            title,
+            choices,
+            value,
+            bare,
+            on,
+            disabled,
+            more,
+            onChange,
+        }) {
+            const [, label] = choices.find(([id]) => id === value);
+            return h(
+                Menu,
+                { className, icon, label: bare ? `${title}: ${label}` : label, bare, on, disabled },
+                (close) => [
+                    h("div", { key: "title", className: "tp-menu-title" }, title),
+                    ...choices.map(([id, text, mark, count]) =>
+                        h(
+                            "button",
+                            {
+                                key: id,
+                                type: "button",
+                                className: "tp-menu-row",
+                                "aria-pressed": id === value,
+                                disabled: count === 0 && id !== value,
+                                onClick: () => {
+                                    onChange(id);
+                                    close();
+                                },
+                            },
+                            h("span", { className: "tp-face" }, svgNode(mark)),
+                            h("span", null, text),
+                            count === undefined ? null : h("small", null, count),
+                            id === value ? svgNode(ICONS.check) : null
+                        )
+                    ),
+                    more
+                        ? h(
+                              "button",
+                              {
+                                  key: "more",
+                                  type: "button",
+                                  className: "tp-menu-row tp-menu-more",
+                                  "aria-pressed": more.on,
+                                  onClick: more.onToggle,
+                              },
+                              h("span", { className: "tp-face" }, svgNode(more.icon)),
+                              h("span", null, more.label),
+                              more.on ? svgNode(ICONS.check) : null
+                          )
+                        : null,
+                ]
+            );
+        }
+
         const adderName = (id) =>
             ({ all: t("byAnyone"), others: t("byOthers"), me: t("byMe") })[id] ||
             t("byName", { name: people.get(id).name });
@@ -10097,17 +12197,318 @@
             ];
         }
 
+        // Reads when the playlists were played, if they are sorted by that.
+        function useLastPlayed(on) {
+            const [, redraw] = useState(null);
+            useEffect(() => {
+                if (!on) return;
+                let alive = true;
+                lastPlayed
+                    .load()
+                    .then(() => alive && redraw({}))
+                    .catch((err) => console.warn("[WhoAddedThis] No play dates:", err));
+                return () => {
+                    alive = false;
+                };
+            }, [on]);
+            return lastPlayed.times;
+        }
+
+        const listSortMenu = (disabled) =>
+            h(PickMenu, {
+                className: "tp-sort",
+                icon: ICONS.sort,
+                title: t("sortLabel"),
+                choices: [
+                    ["name", t("listSortName"), ICONS.list],
+                    ["own", t("listSortOwn"), ICONS.grip],
+                    ["spotify", t("listSortSpotify"), ICONS.library],
+                    ["played", t("listSortPlayed"), ICONS.history],
+                    ["added", t("listSortAdded"), ICONS.plus],
+                    ["size", t("listSortSize"), ICONS.note],
+                ],
+                value: userPrefs.listSort,
+                bare: true,
+                on: userPrefs.listSort !== "name" || userPrefs.listReverse,
+                more:
+                    userPrefs.listSort === "own"
+                        ? null
+                        : {
+                              label: t("listReverse"),
+                              icon: ICONS.swap,
+                              on: userPrefs.listReverse,
+                              onToggle: () => updatePrefs({ listReverse: !userPrefs.listReverse }),
+                          },
+                disabled,
+                onChange: (listSort) => updatePrefs({ listSort }),
+            });
+
+        // What a playlist is sorted by, below its name.
+        function sortedBy(key) {
+            const { listSort } = userPrefs;
+            const { totalLength } = playlistIndex.playlists.get(key) || {};
+            const fact = {
+                played: () => listFacts.played(key) || { text: t("neverPlayed") },
+                added: () => listFacts.added(key),
+                size: () =>
+                    Number.isInteger(totalLength)
+                        ? { text: t("tracksFound", { count: totalLength }) }
+                        : null,
+            }[listSort]?.();
+            // Without any play dates nothing is known about one of them either.
+            if (!fact || (listSort === "played" && lastPlayed.times.size === 0)) return null;
+            return h("small", { className: "tp-row-fact", title: fact.title }, fact.text);
+        }
+
+        // Rows with data-drag (their key) and data-group can be dragged with the mouse, each
+        // within its group. The row itself follows the pointer and the others make room.
+        function useReorder({ listRef, enabled, onDrop }) {
+            const [drag, setDrag] = useState(null); // { key, group, order }
+            const session = useRef(null);
+            const latest = useRef(null);
+            latest.current = onDrop;
+            const rowsOf = (group) =>
+                [...listRef.current.querySelectorAll("[data-drag]")].filter(
+                    (el) => el.dataset.group === group
+                );
+            const keysOf = (rows) => rows.map((el) => el.dataset.drag);
+
+            useEffect(() => () => session.current?.stop(false), []);
+
+            React.useLayoutEffect(() => {
+                const now = session.current;
+                if (!drag || !now) return;
+                if (!isStill()) {
+                    for (const el of rowsOf(drag.group)) {
+                        const old = now.spots.get(el.dataset.drag);
+                        if (!old || el.dataset.drag === drag.key) continue;
+                        const [x, y] = [old[0] - el.offsetLeft, old[1] - el.offsetTop];
+                        if (!x && !y) continue;
+                        el.animate(
+                            [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }],
+                            { duration: 160, easing: "ease" }
+                        );
+                    }
+                }
+                now.hold();
+            }, [drag]);
+
+            function start(e, key, group) {
+                if (!enabled || e.button !== 0 || session.current) return;
+                if (e.target.closest("button, input, .tp-ask")) return;
+                const row = e.currentTarget;
+                const list = listRef.current;
+                const box = row.getBoundingClientRect();
+                const grab = [e.clientX - box.left, e.clientY - box.top];
+                let [x, y] = [e.clientX, e.clientY];
+                let order = null; // set once the row has left its place
+                let frame = 0;
+
+                // Where the row would lie in the list if it was let go here.
+                const at = () => {
+                    const view = list.getBoundingClientRect();
+                    return [
+                        x - view.left + list.scrollLeft - grab[0],
+                        y - view.top + list.scrollTop - grab[1],
+                    ];
+                };
+                const now = {
+                    spots: new Map(),
+                    hold() {
+                        const [left, top] = at();
+                        row.style.translate = `${left - row.offsetLeft}px ${top - row.offsetTop}px`;
+                    },
+                    stop(done) {
+                        cancelAnimationFrame(frame);
+                        window.removeEventListener("mousemove", onMove, true);
+                        window.removeEventListener("mouseup", onUp, true);
+                        window.removeEventListener("keydown", onKey, true);
+                        session.current = null;
+                        if (!order) return;
+                        const from = row.style.translate;
+                        row.style.translate = "";
+                        // The end of a drag is not a click.
+                        const skip = (click) => {
+                            click.stopPropagation();
+                            click.preventDefault();
+                        };
+                        window.addEventListener("click", skip, true);
+                        setTimeout(() => window.removeEventListener("click", skip, true), 0);
+                        if (done) latest.current(order, key);
+                        setDrag(null);
+                        if (!isStill()) {
+                            row.animate([{ translate: from }, { translate: "none" }], {
+                                duration: 140,
+                                easing: "ease-out",
+                            });
+                        }
+                    },
+                };
+                session.current = now;
+
+                function settle() {
+                    const [left, top] = at();
+                    const rows = rowsOf(group);
+                    let best = null;
+                    for (const el of rows) {
+                        const far = Math.hypot(el.offsetLeft - left, el.offsetTop - top);
+                        if (!best || far < best.far) best = { far, key: el.dataset.drag };
+                    }
+                    if (best && best.key !== key) {
+                        const next = order.filter((other) => other !== key);
+                        next.splice(order.indexOf(best.key), 0, key);
+                        order = next;
+                        for (const el of rows) {
+                            now.spots.set(el.dataset.drag, [el.offsetLeft, el.offsetTop]);
+                        }
+                        setDrag({ key, group, order });
+                    } else now.hold();
+                }
+
+                // Near the edges the list scrolls along.
+                function tick() {
+                    const view = list.getBoundingClientRect();
+                    const over = Math.min(0, y - view.top - 34) + Math.max(0, y - view.bottom + 34);
+                    if (over) list.scrollTop += Math.max(-14, Math.min(14, over / 3));
+                    settle();
+                    frame = requestAnimationFrame(tick);
+                }
+
+                function onMove(move) {
+                    [x, y] = [move.clientX, move.clientY];
+                    if (order || Math.hypot(x - e.clientX, y - e.clientY) < 5) return;
+                    order = keysOf(rowsOf(group));
+                    setDrag({ key, group, order });
+                    frame = requestAnimationFrame(tick);
+                }
+                function onUp() {
+                    if (order) settle();
+                    now.stop(true);
+                }
+                function onKey(press) {
+                    if (press.key !== "Escape" || !order) return;
+                    press.preventDefault();
+                    press.stopImmediatePropagation(); // Only the drag is given up
+                    now.stop(false);
+                }
+                window.addEventListener("mousemove", onMove, true);
+                window.addEventListener("mouseup", onUp, true);
+                window.addEventListener("keydown", onKey, true);
+            }
+
+            // The same with the keyboard, one place at a time.
+            function nudge(key, group, step) {
+                const order = keysOf(rowsOf(group));
+                const from = order.indexOf(key);
+                const to = from + step;
+                if (!enabled || from < 0 || to < 0 || to >= order.length) return;
+                order.splice(from, 1);
+                order.splice(to, 0, key);
+                latest.current(order, key);
+            }
+
+            // The rows as they lie during a drag.
+            function arrange(rows, keyOf, groupOf) {
+                if (!drag) return rows;
+                const known = new Map(rows.map((row) => [keyOf(row), row]));
+                let i = 0;
+                const next = rows.map((row) =>
+                    groupOf(row) === drag.group ? known.get(drag.order[i++]) : row
+                );
+                return next.includes(undefined) || i !== drag.order.length ? rows : next;
+            }
+
+            return { dragged: drag?.key, start, nudge, arrange };
+        }
+
+        // The first row where a playlist is chosen. What was searched for is the name, else
+        // it asks for one.
+        function NewPlaylistRow({ name, active, onCreate, onCancel }) {
+            const [asking, setAsking] = useState(false);
+            const [text, setText] = useState("");
+            const create = () => {
+                if (!text.trim()) return;
+                onCreate(text.trim());
+                setAsking(false);
+                setText("");
+            };
+            if (asking && !name) {
+                return h(
+                    "div",
+                    { className: "tp-row tp-new-row tp-new-asking" },
+                    h("span", { className: "tp-row-art tp-new-art" }, svgNode(ICONS.plus)),
+                    h("input", {
+                        type: "text",
+                        autoFocus: true,
+                        maxLength: 100,
+                        placeholder: t("newPlaylistName"),
+                        "aria-label": t("newPlaylistName"),
+                        value: text,
+                        onChange: (e) => setText(e.target.value),
+                        onKeyDown: (e) => {
+                            if (e.nativeEvent.isComposing) return;
+                            if (e.key === "Enter") create();
+                            else if (e.key === "Escape") {
+                                setAsking(false);
+                                setText("");
+                                onCancel();
+                            } else return;
+                            e.preventDefault();
+                            e.stopPropagation(); // Only the name is given up
+                        },
+                    }),
+                    h(
+                        "button",
+                        {
+                            type: "button",
+                            className: "tp-btn tp-btn-primary tp-btn-xs",
+                            disabled: !text.trim(),
+                            onClick: create,
+                        },
+                        t("newPlaylistAdd")
+                    )
+                );
+            }
+            return h(
+                "button",
+                {
+                    type: "button",
+                    id: "tp-tick-new",
+                    className: `tp-row tp-new-row${active ? " tp-tick-active" : ""}`,
+                    title: t("newPlaylistHint"),
+                    onClick: () => (name ? onCreate(name) : setAsking(true)),
+                },
+                h("span", { className: "tp-row-art tp-new-art" }, svgNode(ICONS.plus)),
+                h(
+                    "span",
+                    { className: "tp-row-label" },
+                    name ? t("newPlaylistNamed", { name }) : t("newPlaylist")
+                )
+            );
+        }
+
         // Takes the place of a view while a playlist is chosen. has: already in there.
-        function PlaylistPicker({ title, has = [], without = null, onPick, onBack, onDragStart }) {
+        // fresh: a new playlist can be chosen too.
+        function PlaylistPicker({
+            title,
+            has = [],
+            without = null,
+            fresh = false,
+            onPick,
+            onBack,
+            onDragStart,
+        }) {
             const [query, setQuery] = useState("");
+            const [active, setActive] = useState(null); // a row, or -1: the new playlist
+            const inputRef = useRef(null);
+            const listRef = useRef(null);
+            useLastPlayed(userPrefs.listSort === "played");
+            useEffect(() => showActive(listRef.current), [active]);
             const locale = activeLocaleTag || "en";
             const needle = query.trim().toLocaleLowerCase(locale);
-            const shown = [...playlistIndex.playlists.values()]
-                .filter(
-                    (pl) =>
-                        pl.uri !== without && pl.name.toLocaleLowerCase(locale).includes(needle)
-                )
-                .sort((a, b) => a.name.localeCompare(b.name, locale));
+            const shown = sortLists(playlistIndex.playlists.values()).filter(
+                (pl) => pl.uri !== without && pl.name.toLocaleLowerCase(locale).includes(needle)
+            );
             return h(
                 "div",
                 {
@@ -10147,31 +12548,63 @@
                         { className: "tp-search-box" },
                         svgNode(ICONS.search),
                         h("input", {
+                            ref: inputRef,
                             className: "tp-search-input",
                             type: "text",
+                            role: "combobox",
+                            "aria-expanded": true,
+                            "aria-controls": "tp-pick-list",
+                            "aria-activedescendant":
+                                active === -1 ? "tp-tick-new" : active !== null ? `tp-pick-${active}` : undefined,
                             autoFocus: true,
                             placeholder: t("playlistsSearch"),
                             "aria-label": t("playlistsSearch"),
                             value: query,
-                            onChange: (e) => setQuery(e.target.value),
+                            onChange: (e) => {
+                                setQuery(e.target.value);
+                                setActive(null);
+                            },
                             onKeyDown: (e) => {
-                                if (e.key === "Enter" && needle && shown[0]) onPick(shown[0]);
+                                if (e.nativeEvent.isComposing || e.repeat && e.key === "Enter") return;
+                                const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+                                if (step) {
+                                    e.preventDefault();
+                                    const next = active === null ? (step > 0 ? 0 : -1) : active + step;
+                                    const first = fresh ? -1 : 0;
+                                    setActive(Math.max(first, Math.min(shown.length - 1, next)));
+                                    return;
+                                }
+                                if (e.key !== "Enter" && (e.key !== " " || active === null)) return;
+                                if (active === null && !needle) return;
+                                e.preventDefault();
+                                if (active === -1) pressNew(listRef.current);
+                                else if (shown[active ?? 0]) onPick(shown[active ?? 0]);
+                                else if (fresh) onPick(newTarget(query.trim()));
                             },
                         })
                     )
                 ),
                 h(
                     "div",
-                    { className: "tp-scroll" },
+                    { className: "tp-scroll", ref: listRef, id: "tp-pick-list" },
+                    fresh
+                        ? h(NewPlaylistRow, {
+                              name: query.trim(),
+                              active: active === -1,
+                              onCancel: () => inputRef.current.focus(),
+                              onCreate: (name) => onPick(newTarget(name)),
+                          })
+                        : null,
                     shown.length === 0
                         ? h(EmptyState, { icon: ICONS.emptySearch, text: t("historyNoMatch") })
-                        : shown.map((pl) =>
+                        : shown.map((pl, i) =>
                               h(
                                   "button",
                                   {
                                       key: pl.uri,
                                       type: "button",
-                                      className: "tp-row tp-pick",
+                                      id: `tp-pick-${i}`,
+                                      className: `tp-row tp-pick${i === active ? " tp-tick-active" : ""}`,
                                       onClick: () => onPick(pl),
                                   },
                                   pl.imageUrl
@@ -10197,17 +12630,736 @@
             );
         }
 
+        // The row the arrow keys are on.
+        const showActive = (list) => {
+            list?.querySelector(".tp-tick-active")?.scrollIntoView({ block: "nearest" });
+        };
+        const pressNew = (list) => list.querySelector(".tp-new-row").click();
+
+        const TICKS_SHOWN = 80; // rows at first, so a filter stays fast with many playlists
+
+        // Every playlist with a tick box: ticked means the tracks are in it. Nothing
+        // happens before Save.
+        function TicksView({ ticks, prefs, refreshing, onDragStart }) {
+            const [track, setTrack] = useState(ticks.track);
+            const [places, setPlaces] = useState(() => placesOf(ticks.track));
+            const [changes, setChanges] = useState({}); // key: true (add) or false (remove)
+            const [query, setQuery] = useState("");
+            // The row that the keys tick. -1: the new playlist, null: none
+            const [active, setActive] = useState(null);
+            const [moving, setMoving] = useState(false); // with the arrows, so Space ticks
+            const [limit, setLimit] = useState(TICKS_SHOWN);
+            const [asking, setAsking] = useState(null);
+            const [steps, setSteps] = useState({});
+            const [phase, setPhase] = useState("select"); // select | saving | saved | undoing | undone
+            const [outcome, setOutcome] = useState(null);
+            const [rows, setRows] = useState(() => readPlaces(placesOf(ticks.track)));
+            const toss = useToss();
+            const mainRef = useRef(null);
+            const inputRef = useRef(null);
+            const listRef = useRef(null);
+            const mountedRef = useRef(true);
+            const madeRef = useRef(new Map()); // the playlists that come with Save
+            const busy = phase === "saving" || phase === "undoing";
+            const latest = useRef(null);
+            latest.current = { track, busy, idle: !query && Object.keys(changes).length === 0 };
+
+            // The rows keep their places while you work, so nothing jumps under the pointer.
+            function readPlaces(now) {
+                const locale = activeLocaleTag || "en";
+                const recent = recentPlaylists()
+                    .filter((uri) => !now.has(uri))
+                    .slice(0, 5);
+                const list = [...playlistIndex.playlists.values()].map((pl) => ({
+                    key: pl.uri,
+                    name: pl.name,
+                    imageUrl: pl.imageUrl,
+                    group: now.has(pl.uri) ? 0 : recent.includes(pl.uri) ? 1 : 2,
+                    recent: recent.indexOf(pl.uri),
+                }));
+                list.push({
+                    key: LIKED_KEY,
+                    name: t("likedSongs"),
+                    group: now.has(LIKED_KEY) ? 0 : 2,
+                });
+                for (const row of list) row.search = row.name.toLocaleLowerCase(locale);
+                return list;
+            }
+
+            const grid = prefs.ticksView === "grid";
+            const played = useLastPlayed(prefs.listSort === "played");
+            // Closed, the ones used last lie between the others, at their own places.
+            const groupOf = ({ group }) => (group === 1 && !prefs.ticksRecent ? 2 : group);
+            const order = React.useMemo(
+                () =>
+                    sortLists(rows, ({ key }) => key).sort(
+                        (a, b) =>
+                            groupOf(a) - groupOf(b) ||
+                            (groupOf(a) === 1 ? a.recent - b.recent : 0)
+                    ),
+                [rows, prefs.listSort, prefs.listReverse, prefs.listOrder, prefs.ticksRecent, played]
+            );
+
+            function readAgain() {
+                if (!mountedRef.current || latest.current.busy) return;
+                const now = placesOf(latest.current.track);
+                setPlaces(now);
+                if (latest.current.idle) setRows(readPlaces(now));
+            }
+
+            useEffect(() => {
+                mountedRef.current = true;
+                return () => {
+                    mountedRef.current = false;
+                };
+            }, []);
+
+            // Opened from the saved index: look for changes behind it. After a save the view
+            // knows more than an index that was still being read. Rescan always counts.
+            const savedRef = useRef(false);
+            const rescanRef = useRef(false);
+            useEffect(() => {
+                if (refreshing) {
+                    rescanRef.current = true;
+                    return;
+                }
+                if (rescanRef.current) {
+                    readAgain();
+                    return;
+                }
+                const before = playlistIndex.revision;
+                playlistIndex
+                    .sync()
+                    .then(() => learnShared(playlistIndex.lookup(...urisOf(ticks.track))))
+                    .then(() => {
+                        if (playlistIndex.revision !== before && !savedRef.current) readAgain();
+                    })
+                    .catch(() => {});
+            }, [refreshing]);
+
+            useEffect(() => showActive(listRef.current), [active, order]);
+
+            const needle = query.trim().toLocaleLowerCase(activeLocaleTag || "en");
+            const reorder = useReorder({
+                listRef,
+                enabled: !busy && !needle,
+                onDrop: (keys, key) => moveList(allLists().map(({ uri }) => uri), keys, key),
+            });
+            const arranged = reorder.arrange(order, ({ key }) => key, (row) => String(groupOf(row)));
+            const found = needle ? order.filter((row) => row.search.includes(needle)) : arranged;
+            const shown = found.slice(0, limit);
+            const keys = Object.keys(changes);
+            const adds = keys.filter((key) => changes[key]).length;
+            const removes = keys.length - adds;
+            const signed = (plus, minus) =>
+                [plus && `+${plus}`, minus && `−${minus}`].filter(Boolean).join(" ");
+            const summary = signed(adds, removes);
+
+            const stateOf = (key) =>
+                key in changes ? (changes[key] ? "all" : "none") : places.get(key) || "none";
+
+            function setChange(key, value) {
+                setChanges((prev) => {
+                    const next = { ...prev };
+                    if (value === undefined) delete next[key];
+                    else next[key] = value;
+                    return next;
+                });
+                if (phase !== "select") {
+                    setPhase("select");
+                    setOutcome(null);
+                    setSteps({});
+                }
+            }
+
+            // Ticked, unticked, and with several tracks also back to "some of them".
+            function toggle(key) {
+                if (busy) return;
+                setAsking(null);
+                const was = places.get(key) || "none";
+                const now = stateOf(key);
+                if (now === "all") {
+                    if (was === "none") setChange(key, undefined);
+                    else if (isProtected(key)) setAsking(key);
+                    else setChange(key, false);
+                } else if (now === "some") setChange(key, true);
+                else setChange(key, was === "none" ? true : undefined);
+            }
+
+            function answer(yes) {
+                if (yes && asking) setChange(asking, false);
+                setAsking(null);
+                inputRef.current?.focus();
+            }
+
+            function addNew(name) {
+                const target = newTarget(name);
+                madeRef.current.set(target.uri, target);
+                const search = name.toLocaleLowerCase(activeLocaleTag || "en");
+                setRows((prev) => [{ key: target.uri, name, group: -1, search }, ...prev]);
+                setChange(target.uri, true);
+                setQuery("");
+                setActive(null);
+                setMoving(false);
+                listRef.current.scrollTop = 0;
+                inputRef.current.focus();
+            }
+
+            function onSearchKey(e) {
+                if (e.nativeEvent.isComposing) return;
+                const { key } = e;
+                const row = shown[active];
+                const up = key === "ArrowUp" || key === "ArrowLeft";
+                const sideways = key === "ArrowLeft" || key === "ArrowRight";
+                if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === "z") {
+                    if (query || !outcome?.entry || phase === "undone") return;
+                    e.preventDefault();
+                    undo();
+                } else if (e.altKey && (key === "ArrowUp" || key === "ArrowDown")) {
+                    e.preventDefault();
+                    if (row) reorder.nudge(row.key, String(groupOf(row)), up ? -1 : 1);
+                } else if (/^Arrow/.test(key)) {
+                    // In the search the cursor moves sideways, in the grid the row does.
+                    if (sideways && !(grid && moving)) return;
+                    e.preventDefault();
+                    step(key, up);
+                } else if (key === " " && moving && active !== null && !busy) {
+                    e.preventDefault();
+                    if (row) toggle(row.key);
+                    else pressNew(listRef.current);
+                } else if (key === "Enter" && !e.repeat && !busy) {
+                    e.preventDefault();
+                    if (active === -1) pressNew(listRef.current);
+                    else if (row && (needle || keys.length === 0)) {
+                        toggle(row.key);
+                        // On to the next name, or Enter once more to save.
+                        if (needle && !(stateOf(row.key) === "all" && isProtected(row.key))) {
+                            setQuery("");
+                            setActive(null);
+                            setMoving(false);
+                        }
+                    } else if (needle && shown.length === 0) addNew(query.trim());
+                    else save();
+                }
+            }
+
+            // From nowhere down to the first playlist, and up to the new one.
+            function step(key, up) {
+                setMoving(true);
+                const last = shown.length - 1;
+                if (active === null || active < 0) {
+                    setActive(up || last < 0 ? -1 : 0);
+                    return;
+                }
+                const els = [...listRef.current.querySelectorAll(".tp-tick")];
+                const next = els.indexOf(rowBeside(els, els[active], key));
+                if (next >= 0) setActive(next);
+                else if (up) setActive(-1);
+                else if (found.length > shown.length) setLimit(limit + 200);
+            }
+
+            // What flies on Save: the song into each playlist, or out of one into the bin.
+            function flightOf(made) {
+                const goes = Object.keys(changes);
+                const adding = goes.filter((key) => changes[key]);
+                const off = goes.filter((key) => !changes[key]);
+                const room = off.length > 0 ? 3 : 4;
+                const single = adding.length > room ? room - 1 : adding.length;
+                const goals = adding.slice(0, single).map((key) => goalOf(key, made.get(key)));
+                if (adding.length > single) goals.push({ more: adding.length - single });
+                if (off.length > 0) goals.push(null);
+                const did = new Set();
+                return {
+                    keys: [...adding, ...off],
+                    did, // what really happened, for the way back
+                    goals,
+                    goalOf: (key) =>
+                        off.includes(key) ? goals.length - 1 : Math.min(adding.indexOf(key), single),
+                    coverOf: () => track.imageUrl,
+                    onPiece: (key) => did.add(key),
+                    // Into a playlist from the song above, out of one from its row.
+                    findFrame: (key) => {
+                        const main = mainRef.current;
+                        const list = listRef.current.getBoundingClientRect();
+                        const row = off.includes(key) && findByKey(main, "tick", key);
+                        const box = row && row.getBoundingClientRect();
+                        const seen = box && box.top >= list.top && box.bottom <= list.bottom;
+                        return (
+                            (seen && row.querySelector(".tp-row-art")) ||
+                            main.querySelector(".tp-header .tp-cover") ||
+                            "air"
+                        );
+                    },
+                };
+            }
+
+            const applied = (from, done) => {
+                const next = new Map(from);
+                for (const [key, on] of Object.entries(done)) {
+                    if (on) next.set(key, "all");
+                    else next.delete(key);
+                }
+                return next;
+            };
+
+            function report(result) {
+                if (result.failures.length === 0) {
+                    return t("ticksSaved", { changes: signed(result.added, result.removed) });
+                }
+                const list = result.failures.join(", ");
+                return result.addFailed
+                    ? t("moveFailed", { name: list })
+                    : t("ticksFailed", { list });
+            }
+
+            async function save() {
+                if (busy || keys.length === 0) return;
+                setAsking(null);
+                savedRef.current = true;
+                setPhase("saving");
+                const done = {};
+                const made = madeRef.current;
+                const flight = flightOf(made);
+                toss.start("in", flight.keys, flight);
+                const result = await saveTicks(
+                    track,
+                    changes,
+                    (key, step) => {
+                        if (step === "done") done[key] = changes[key];
+                        if (step !== "working") toss.land(key, step === "done");
+                        if (mountedRef.current) setSteps((prev) => ({ ...prev, [key]: step }));
+                    },
+                    made
+                );
+                await toss.settle();
+                if (!mountedRef.current) {
+                    Spicetify.showNotification(report(result), result.failures.length > 0);
+                    return;
+                }
+                toss.clear();
+                const left = Object.fromEntries(
+                    Object.entries(changes).filter(([key]) => !(key in done))
+                );
+                // From here on a new playlist is one like the others.
+                for (const [key, target] of made) {
+                    if (!(key in done)) continue;
+                    const { uri } = target;
+                    done[uri] = done[key];
+                    delete done[key];
+                    made.delete(key);
+                    setRows((prev) =>
+                        prev.map((row) => (row.key === key ? { ...row, key: uri } : row))
+                    );
+                }
+                setOutcome({ ...result, places, likedUris: track.likedUris, flight, done });
+                setPlaces(applied(places, done));
+                if (LIKED_KEY in done) {
+                    setTrack({ ...track, likedUris: done[LIKED_KEY] ? urisOf(track) : [] });
+                }
+                setChanges(left); // what failed stays as you set it
+                setSteps({});
+                setPhase("saved");
+                inputRef.current?.focus();
+            }
+
+            async function undo() {
+                if (busy || !outcome?.entry) return;
+                setPhase("undoing");
+                const { flight } = outcome;
+                const back = flight.keys.filter((key) => flight.did.has(key)).reverse();
+                toss.start("out", back, flight);
+                const failures = await restoreEntry(outcome.entry);
+                for (const key of back) toss.land(key, failures?.length === 0);
+                await toss.settle();
+                toss.clear();
+                if (failures === null) return;
+                if (!mountedRef.current || failures.length > 0) {
+                    notifyRestored(outcome.entry, failures);
+                }
+                if (!mountedRef.current) return;
+                if (failures.length > 0) {
+                    setPhase("saved");
+                    return;
+                }
+                setPlaces(outcome.places);
+                setTrack({ ...track, likedUris: outcome.likedUris });
+                setChanges({});
+                setPhase("undone");
+            }
+
+            const goesFor = keys
+                .filter((key) => !changes[key] && isShared(key))
+                .map((key) => playlistIndex.playlists.get(key));
+            const message =
+                phase === "undone" ? t("ticksUndone") : outcome && !busy ? report(outcome) : null;
+            const headings = {
+                [-1]: t("newPlaylist"),
+                0: t("ticksHere"),
+                1: t("ticksRecent"),
+                2: t("ticksRest"),
+            };
+            const heading = (group) =>
+                group === 1
+                    ? h(
+                          "button",
+                          {
+                              key: "recent",
+                              type: "button",
+                              className: "tp-tick-heading tp-tick-fold",
+                              "aria-expanded": prefs.ticksRecent,
+                              onMouseDown: (e) => e.preventDefault(), // The search keeps the focus.
+                              onClick: () => {
+                                  setActive(null);
+                                  updatePrefs({ ticksRecent: !prefs.ticksRecent });
+                              },
+                          },
+                          svgNode(ICONS.chevron),
+                          headings[1]
+                      )
+                    : h(
+                          "div",
+                          { key: group, className: "tp-tick-heading", role: "presentation" },
+                          headings[group]
+                      );
+            const hasRecent = rows.some(({ group }) => group === 1);
+            const unreadable = playlistIndex.failedPlaylists.size;
+
+            return h(
+                "div",
+                { className: "tp-main tp-copies-one tp-ticks", ref: mainRef },
+                h(
+                    "div",
+                    { className: "tp-header", onMouseDown: onDragStart },
+                    ticks.back
+                        ? h(
+                              "button",
+                              {
+                                  type: "button",
+                                  className: "tp-back",
+                                  title: t("back"),
+                                  "aria-label": t("back"),
+                                  disabled: busy,
+                                  onClick: () =>
+                                      ticks.back === true
+                                          ? startScanAndOpenPurge(urisOf(track), {
+                                                openIfEmpty: true,
+                                            })
+                                          : updateOverlay(ticks.back),
+                              },
+                              svgNode(ICONS.chevron)
+                          )
+                        : null,
+                    track.imageUrl
+                        ? h("img", {
+                              className: "tp-cover",
+                              src: track.imageUrl,
+                              alt: "",
+                              draggable: false,
+                          })
+                        : null,
+                    h(
+                        "div",
+                        { className: "tp-title-wrap" },
+                        h(
+                            "div",
+                            { className: "tp-title-line" },
+                            h(
+                                "div",
+                                { className: "tp-title", title: track.name },
+                                track.first || track.name
+                            ),
+                            songsOf(track),
+                            h(Info, { text: `${t("ticksHint")} ${t("listDragHint")}` })
+                        ),
+                        h(
+                            "div",
+                            { className: "tp-subtitle", title: track.artists },
+                            track.artists
+                        )
+                    ),
+                    h(CloseButton)
+                ),
+                h(
+                    "div",
+                    { className: "tp-lists-tools" },
+                    h(
+                        "div",
+                        { className: "tp-search-box" },
+                        svgNode(ICONS.search),
+                        h("input", {
+                            ref: inputRef,
+                            className: "tp-search-input",
+                            type: "text",
+                            autoFocus: true,
+                            role: "combobox",
+                            "aria-expanded": true,
+                            "aria-controls": "tp-ticks-list",
+                            "aria-activedescendant":
+                                active === -1
+                                    ? "tp-tick-new"
+                                    : shown[active]
+                                      ? `tp-tick-${active}`
+                                      : undefined,
+                            placeholder: t("playlistsSearch"),
+                            "aria-label": t("playlistsSearch"),
+                            value: query,
+                            onChange: (e) => {
+                                setQuery(e.target.value);
+                                setActive(e.target.value.trim() ? 0 : null);
+                                setMoving(false);
+                                setLimit(TICKS_SHOWN);
+                                listRef.current.scrollTop = 0;
+                            },
+                            onKeyDown: onSearchKey,
+                        })
+                    ),
+                    listSortMenu(busy),
+                    h(
+                        "button",
+                        {
+                            type: "button",
+                            className: "tp-tool tp-ticks-view",
+                            title: grid ? t("viewList") : t("viewGrid"),
+                            "aria-label": grid ? t("viewList") : t("viewGrid"),
+                            onMouseDown: (e) => e.preventDefault(),
+                            onClick: () => updatePrefs({ ticksView: grid ? "list" : "grid" }),
+                        },
+                        svgNode(grid ? ICONS.list : ICONS.grid)
+                    )
+                ),
+                unreadable > 0
+                    ? h(
+                          "div",
+                          { className: "tp-warning", role: "status" },
+                          t("unreadable", { count: unreadable })
+                      )
+                    : null,
+                h(
+                    "div",
+                    {
+                        className: `tp-scroll tp-sortable${grid ? " tp-ticks-grid" : ""}`,
+                        ref: listRef,
+                        id: "tp-ticks-list",
+                        role: "listbox",
+                        "aria-multiselectable": true,
+                        "aria-label": t("tabPlaylists"),
+                    },
+                    busy ? null : h(NewPlaylistRow, {
+                              name: query.trim(),
+                              active: active === -1,
+                              onCreate: addNew,
+                              onCancel: () => inputRef.current.focus(),
+                          }),
+                    shown.length === 0
+                        ? h(EmptyState, { icon: ICONS.emptySearch, text: t("historyNoMatch") })
+                        : null,
+                    shown.map((row, i) => {
+                        const state = stateOf(row.key);
+                        const change = changes[row.key];
+                        const step = steps[row.key];
+                        const group = groupOf(row);
+                        const isFirst = !needle && (i === 0 || group !== groupOf(shown[i - 1]));
+                        const canDrag = group === 0 || group === 2;
+                        return h(
+                            React.Fragment,
+                            { key: row.key },
+                            // Closed, only its title is left.
+                            isFirst && group === 2 && hasRecent && !prefs.ticksRecent
+                                ? heading(1)
+                                : null,
+                            isFirst ? heading(group) : null,
+                            h(
+                                "div",
+                                {
+                                    id: `tp-tick-${i}`,
+                                    className: `tp-row tp-tick${i === active ? " tp-tick-active" : ""}${reorder.dragged === row.key ? " tp-dragged" : ""}`,
+                                    "data-tick": row.key,
+                                    ...(canDrag ? { "data-drag": row.key, "data-group": group } : null),
+                                    role: "option",
+                                    "aria-selected": state === "all",
+                                    "aria-label": `${row.name}${state === "some" ? ` (${t("ticksSome")})` : ""}`,
+                                    "aria-disabled": busy,
+                                    "data-change":
+                                        change === undefined ? undefined : change ? "add" : "remove",
+                                    // The search keeps the focus.
+                                    onMouseDown: (e) => {
+                                        if (!e.target.closest(".tp-ask")) e.preventDefault();
+                                        if (canDrag) reorder.start(e, row.key, String(group));
+                                    },
+                                    onClick: () => {
+                                        inputRef.current.focus();
+                                        setMoving(true);
+                                        setActive(i);
+                                        toggle(row.key);
+                                    },
+                                },
+                                row.key === LIKED_KEY
+                                    ? h(
+                                          "span",
+                                          { className: "tp-row-art tp-row-art-liked" },
+                                          svgNode(ICONS.heart)
+                                      )
+                                    : row.imageUrl
+                                      ? h("img", {
+                                            className: "tp-row-art",
+                                            src: row.imageUrl,
+                                            alt: "",
+                                            loading: "lazy",
+                                            draggable: false,
+                                        })
+                                      : h(
+                                            "span",
+                                            { className: "tp-row-art" },
+                                            svgNode(ICONS.playlist)
+                                        ),
+                                asking === row.key
+                                    ? h(LockQuestion, { onAnswer: answer })
+                                    : h(
+                                          "span",
+                                          { className: "tp-row-label", title: row.name },
+                                          row.name,
+                                          sortedBy(row.key)
+                                      ),
+                                change === undefined || asking === row.key || step
+                                    ? null
+                                    : h(
+                                          "span",
+                                          { className: "tp-tick-will" },
+                                          svgNode(change ? ICONS.plus : ICONS.minus),
+                                          change ? t("ticksWillAdd") : t("ticksWillRemove")
+                                      ),
+                                isProtected(row.key)
+                                    ? h(
+                                          "span",
+                                          { className: "tps-shared" },
+                                          svgNode(ICONS.lockClosed)
+                                      )
+                                    : null,
+                                isShared(row.key) ? h(SharedMark) : null,
+                                step === "working"
+                                    ? h(
+                                          "span",
+                                          { className: "tp-check tp-check-busy" },
+                                          svgNode(ICONS.spinner)
+                                      )
+                                    : h(
+                                          "span",
+                                          {
+                                              className: `tp-check${state === "none" ? "" : " tp-check-in"}`,
+                                          },
+                                          state === "none"
+                                              ? null
+                                              : svgNode(
+                                                    state === "all" ? ICONS.check : ICONS.minus
+                                                )
+                                      )
+                            )
+                        );
+                    }),
+                    found.length > shown.length
+                        ? h(
+                              "button",
+                              {
+                                  type: "button",
+                                  className: "tp-text-btn tp-more",
+                                  onClick: () => setLimit(limit + 200),
+                              },
+                              t("showMore")
+                          )
+                        : null
+                ),
+                toss.tray,
+                h(
+                    Footer,
+                    null,
+                    message
+                        ? h("span", { className: "tp-ticks-note", role: "status" }, message)
+                        : goesFor.length > 0
+                          ? h(SharedNote, { playlists: goesFor })
+                          : active === null && keys.length === 0
+                            ? h("span", { className: "tp-ticks-note tp-ticks-how" }, t("ticksHow"))
+                            : h(
+                                  "span",
+                                  { className: "tp-ticks-note tp-ticks-how tp-ticks-keys" },
+                                  moving
+                                      ? h("span", null, h(Keys, { keys: [t("keySpace")] }), t("ticksKey"))
+                                      : null,
+                                  h(
+                                      "span",
+                                      null,
+                                      h(Keys, { keys: ["Enter"] }),
+                                      needle || keys.length === 0 ? t("ticksKey") : t("ticksSave")
+                                  )
+                              ),
+                    h(
+                        "div",
+                        { className: "tp-footer-end" },
+                        outcome?.entry && phase !== "undone"
+                            ? h(
+                                  "button",
+                                  {
+                                      type: "button",
+                                      className: "tp-btn tp-btn-ghost tp-ticks-undo",
+                                      "data-key": "undo",
+                                      title: t("undo"),
+                                      "aria-label": t("undo"),
+                                      disabled: busy,
+                                      onClick: undo,
+                                  },
+                                  svgNode(phase === "undoing" ? ICONS.spinner : ICONS.undo),
+                                  h("span", null, t("undo"))
+                              )
+                            : null,
+                        h(
+                            "button",
+                            {
+                                type: "button",
+                                className: "tp-btn tp-btn-primary tp-ticks-save",
+                                "data-key": "save",
+                                disabled: busy || keys.length === 0,
+                                onClick: save,
+                            },
+                            phase === "saving" ? svgNode(ICONS.spinner) : null,
+                            phase === "saving"
+                                ? t("ticksSaving")
+                                : summary
+                                  ? `${t("ticksSave")}: ${summary}`
+                                  : t("ticksSave")
+                        )
+                    )
+                )
+            );
+        }
+
         // Between the list and the slider: move instead of remove, and who else it affects.
-        function PurgeOptions({ purge, onMove }) {
+        function PurgeOptions({ purge, track, onMove }) {
             const { target } = purge;
+            if (purge.totalFound === 0) return null;
             const label = target ? t("movingTo", { name: target.name }) : t("moveTo");
             return h(
                 "div",
                 { className: "tp-options" },
+                target
+                    ? null
+                    : h(
+                          "button",
+                          {
+                              type: "button",
+                              className: "tp-option tp-ticks-open",
+                              "data-key": "a",
+                              disabled: purge.phase !== "select",
+                              title: t("ticksMenu"),
+                              "aria-label": t("ticksMenu"),
+                              onClick: () => openTicks(urisOf(track), { back: true }),
+                          },
+                          svgNode(ICONS.plus),
+                          h("b", null, t("ticksShort"))
+                      ),
                 h(
                     "button",
                     {
                         type: "button",
+                        "data-key": "m",
                         className: `tp-option tp-move${target ? " tp-option-on" : ""}`,
                         disabled: purge.phase !== "select",
                         title: target ? t("moveStop") : label,
@@ -10224,9 +13376,10 @@
 
         const pickerFor = (purge, scanResult, onDragStart, close) => ({
             title: t("moveTitle"),
+            fresh: true,
             has: scanResult.playlists.map((pl) => pl.uri),
             onPick: (pl) => {
-                purge.moveTo({ uri: pl.uri, id: pl.id, name: pl.name });
+                purge.moveTo({ uri: pl.uri, id: pl.id, name: pl.name, isNew: pl.isNew });
                 close();
             },
             onBack: close,
@@ -10490,7 +13643,21 @@
             const purge = usePurge(purgeData);
             const { phase, steps, outcome, removeLiked, selectedMap } = purge;
             const { totalFound, totalSelected, allSelected } = purge;
-            const removing = phase === "removing";
+            const mainRef = useRef(null);
+            const places = [
+                ...(scanResult.liked ? [{ key: LIKED_KEY }] : []),
+                ...scanResult.playlists.map(({ uri }) => ({ key: uri })),
+            ];
+            const { toss, view, away, isAway, remove, undo, tray } = usePurgeToss(
+                purge,
+                places,
+                track,
+                (key) =>
+                    key === COVER_KEY
+                        ? mainRef.current.querySelector(".tp-header .tp-cover")
+                        : findByKey(mainRef.current, "place", key)?.querySelector(".tp-row-art")
+            );
+            const removing = view === "removing" || view === "restoring";
             const [picking, setPicking] = useState(false);
             usePeople(addersOf(scanResult.playlists));
             if (picking) {
@@ -10507,7 +13674,7 @@
                 onDragStart,
             });
 
-            if (outcome) {
+            if (outcome && !toss) {
                 const restored = phase === "restored";
                 const restoring = phase === "restoring";
                 const partial = outcome.failures.length > 0;
@@ -10559,7 +13726,8 @@
                                           type: "button",
                                           className: "tp-btn tp-btn-primary",
                                           disabled: restoring,
-                                          onClick: purge.undo,
+                                          "data-key": "undo",
+                                          onClick: undo,
                                       },
                                       svgNode(restoring ? ICONS.spinner : ICONS.undo),
                                       t("undo")
@@ -10572,7 +13740,10 @@
 
             return h(
                 "div",
-                { className: "tp-main" },
+                {
+                    className: `tp-main${toss && away.has(COVER_KEY) ? " tp-cover-away" : ""}`,
+                    ref: mainRef,
+                },
                 header,
                 scanResult.unreadable > 0
                     ? h(
@@ -10593,6 +13764,7 @@
                                         type: "button",
                                         className: "tp-text-btn",
                                         disabled: removing,
+                                        "data-key": "all",
                                         onClick: purge.toggleAll,
                                     },
                                     allSelected ? t("deselectAll") : t("selectAll")
@@ -10604,14 +13776,13 @@
                     "div",
                     { className: "tp-scroll" },
                     totalFound === 0
-                        ? h(EmptyState, {
-                              icon: ICONS.emptyTrack,
-                              text: t("notFound", { name: track.name }),
-                          })
+                        ? h(EmptyTrack, { track })
                         : null,
                     scanResult.liked
                         ? h(PlaceRow, {
                               key: LIKED_KEY,
+                              id: LIKED_KEY,
+                              away: isAway(LIKED_KEY),
                               label: t("likedSongs"),
                               art: h(
                                   "span",
@@ -10632,6 +13803,8 @@
                     ...scanResult.playlists.map((pl) =>
                         h(PlaceRow, {
                             key: pl.uri,
+                            id: pl.uri,
+                            away: isAway(pl.uri),
                             label: pl.name,
                             art: pl.imageUrl
                                 ? h("img", { className: "tp-row-art", src: pl.imageUrl, alt: "" })
@@ -10652,13 +13825,27 @@
                         })
                     )
                 ),
-                totalFound > 0
-                    ? h(PurgeOptions, { purge, onMove: () => setPicking(true) })
-                    : null,
+                tray,
+                toss ? null : h(PurgeOptions, { purge, track, onMove: () => setPicking(true) }),
                 h(
                     Footer,
                     null,
-                    totalFound > 0
+                    view === "restoring"
+                        ? h(
+                              "div",
+                              { className: "tp-footer-end" },
+                              h(
+                                  "button",
+                                  {
+                                      type: "button",
+                                      className: "tp-btn tp-btn-primary",
+                                      disabled: true,
+                                  },
+                                  svgNode(ICONS.spinner),
+                                  t("undo")
+                              )
+                          )
+                        : totalFound > 0
                         ? h(
                               RemoveButton,
                               {
@@ -10670,7 +13857,7 @@
                                       : t("removeAsk", { count: totalSelected }),
                                   busy: removing,
                                   disabled: totalSelected === 0,
-                                  onRemove: purge.remove,
+                                  onRemove: remove,
                               },
                               h(
                                   "button",
@@ -10943,6 +14130,7 @@
                         ref: knobRef,
                         type: "button",
                         className: "tps-knob",
+                        "data-key": clickRuns ? "undo" : undefined,
                         "aria-label": count ? `${label} (${count})` : label,
                         disabled: disabled || busy,
                         onPointerDown,
@@ -10971,15 +14159,66 @@
             );
         }
 
-        // Throws the cover and then every playlist into a bin, one after another, or
-        // brings them back in reverse. Runs beside the real work, but a playlist only
-        // flies once Spotify has confirmed it (isReady).
-        function Toss({ kind, keys, findFrame, isReady, coverOf, onPiece, onEnd }) {
+        const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        const findByKey = (root, name, key) =>
+            Array.from(root.querySelectorAll(`[data-${name}]`)).find(
+                (el) => el.dataset[name] === key
+            );
+
+        // Where pieces land instead of the bin: a playlist, seen as a sleeve with its cover.
+        function goalOf(key, target) {
+            const pl = playlistIndex.playlists.get(key) || target;
+            return { name: pl?.name, imageUrl: pl?.imageUrl, liked: key === LIKED_KEY };
+        }
+
+        // The back of each goal lies behind the pieces, the front hides what has landed.
+        const goalBack = (goal, i) =>
+            goal
+                ? h("span", { key: i, className: "tps-sleeve-back" })
+                : h("span", { key: i, className: "tps-lid" }, svgNode(ICONS.lid));
+        const goalFront = (goal, i) =>
+            goal
+                ? h(
+                      "span",
+                      {
+                          key: i,
+                          className: `tps-sleeve${goal.liked ? " tps-sleeve-liked" : ""}`,
+                          title: goal.name,
+                      },
+                      goal.imageUrl
+                          ? h("img", { src: goal.imageUrl, alt: "" })
+                          : goal.more
+                            ? h("b", null, `+${goal.more}`)
+                            : svgNode(goal.liked ? ICONS.heart : ICONS.playlist)
+                  )
+                : h("span", { key: i, className: "tps-bin" }, svgNode(ICONS.bin));
+
+        const BIN = [null];
+
+        // Throws the pieces into a bin, or into the playlists they go to, one after another,
+        // or brings them back in reverse. Runs beside the real work, but a piece only flies
+        // once Spotify has confirmed it (isReady). findFrame says where it starts: "air" is
+        // the middle of the list, for one that is not on screen.
+        function Toss({
+            kind,
+            keys,
+            goals = BIN,
+            goalOf: goalAt = () => 0,
+            findFrame,
+            isReady,
+            coverOf,
+            onPiece,
+            onEnd,
+        }) {
             const trayRef = useRef(null);
 
             useEffect(() => {
                 const tray = trayRef.current;
-                const [lid, layer, bin] = tray.children;
+                const layer = tray.children[1];
+                const [backs, fronts] = [tray.children[0], tray.children[2]].map((el) => [
+                    ...el.children,
+                ]);
                 // The list ends in rounded corners above the bin, not in a straight cut.
                 const list = tray.closest(".tp-panel").querySelector(".tps-list, .tp-scroll");
                 const strip = list?.querySelector(".tps-strip");
@@ -10988,7 +14227,6 @@
                     const { borderRadius } = getComputedStyle(strip);
                     list.style.clipPath = `inset(0 ${box.right - row.right}px 0 ${row.left - box.left}px round 0 0 ${borderRadius} ${borderRadius})`;
                 }
-                const flap = lid.querySelector("g");
                 const out = kind === "out";
                 // Many pieces fly closer together, then several at once.
                 const many = keys.length > 40;
@@ -11003,6 +14241,11 @@
                 const atOnce = many ? Math.ceil((keys.length * gap) / 4500) : 1;
                 const flight = many ? 440 : Math.min(560, gap + 240);
                 let alive = true;
+                const middle = (el) => {
+                    const box = el.getBoundingClientRect();
+                    const [left, top] = [box.left + box.width / 2 - 24, box.top + box.height / 2 - 24];
+                    return { left, top, width: 48, height: 48 };
+                };
 
                 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
                 const play = (el, frames, duration, options) =>
@@ -11010,10 +14253,26 @@
                         .animate(frames, { duration, fill: "both", easing: "ease", ...options })
                         .finished.catch(() => {});
                 const both = (frames, duration) =>
-                    Promise.all([play(lid, frames, duration), play(bin, frames, duration)]);
+                    Promise.all([...backs, ...fronts].map((el) => play(el, frames, duration)));
+                // The lid of a bin turns, the back of a sleeve comes up.
+                const flap = (opens, duration, options) =>
+                    Promise.all(
+                        backs.map((el) => {
+                            const lid = el.querySelector("g");
+                            const open = {
+                                transform: lid
+                                    ? "rotate(48deg) translateY(-3px)"
+                                    : "translateY(-9px)",
+                            };
+                            const shut = { transform: "none" };
+                            const frames = opens ? [shut, open] : [open, shut];
+                            return play(lid || el, frames, duration, options);
+                        })
+                    );
 
                 // How far the list must scroll to show the whole row.
                 function distance(frame) {
+                    if (frame === "air") return 0;
                     const list = frame.closest(".tps-list, .tp-scroll");
                     if (!list) return 0;
                     const [box, row] = [list, frame.parentElement].map((el) =>
@@ -11049,19 +14308,26 @@
                 }
 
                 async function fly(key, frame, turn) {
-                    const pic = frame.querySelector(".tps-pic");
-                    const [from, base] = [pic, tray].map((el) => el.getBoundingClientRect());
+                    const front = fronts[goalAt(key)];
+                    const isAir = frame === "air";
+                    const pic = isAir ? null : frame.querySelector(".tps-pic") || frame;
+                    const base = tray.getBoundingClientRect();
+                    const from = isAir ? middle(list || tray) : pic.getBoundingClientRect();
+                    const end = front.getBoundingClientRect();
                     const piece = document.createElement("span");
                     piece.className = "tps-fly";
-                    piece.style.cssText = `left:${from.left - base.left}px;top:${from.top - base.top}px;width:${from.width}px;height:${from.height}px;--round:${getComputedStyle(pic).borderRadius}`;
-                    const copy = pic.cloneNode(true);
+                    piece.style.cssText = `left:${from.left - base.left}px;top:${from.top - base.top}px;width:${from.width}px;height:${from.height}px;--round:${pic ? getComputedStyle(pic).borderRadius : "8px"}`;
                     const cover = coverOf?.(key);
-                    if (cover && copy.src) copy.src = cover;
+                    const copy = cover || !pic ? document.createElement("img") : pic.cloneNode(true);
+                    if (cover || !pic) {
+                        copy.className = "tps-pic";
+                        if (cover) copy.src = cover;
+                    }
                     piece.append(copy);
                     layer.append(piece);
                     if (!out) onPiece(key, true);
 
-                    const dx = base.left + base.width / 2 - (from.left + from.width / 2);
+                    const dx = end.left + end.width / 2 - (from.left + from.width / 2);
                     const dy = base.bottom - 26 - (from.top + from.height / 2);
                     const top = Math.min(-10, dy - 62);
                     const small = `scale(${24 / from.width}) rotate(${turn}deg)`;
@@ -11077,6 +14343,13 @@
                             flight,
                             options
                         ),
+                        // In the open it has to appear, and to go again.
+                        isAir
+                            ? play(piece, [{ opacity: 0 }, { opacity: 1, offset: 0.4 }, {}], flight, {
+                                  ...options,
+                                  composite: "add",
+                              })
+                            : null,
                         play(
                             copy,
                             [
@@ -11097,7 +14370,7 @@
                     if (out) onPiece(key, false);
                     else {
                         play(
-                            bin,
+                            front,
                             [{}, { transform: "scale(1.08, 0.92)" }, { transform: "none" }],
                             140
                         );
@@ -11112,11 +14385,7 @@
                         ],
                         150
                     );
-                    await play(
-                        flap,
-                        [{ transform: "none" }, { transform: "rotate(48deg) translateY(-3px)" }],
-                        150
-                    );
+                    await flap(true, 150);
                     const flights = [];
                     for (const [i, key] of keys.entries()) {
                         let ready = isReady(key);
@@ -11136,12 +14405,7 @@
                     }
                     await Promise.all(flights);
                     if (!alive) return;
-                    await play(
-                        flap,
-                        [{ transform: "rotate(48deg) translateY(-3px)" }, { transform: "none" }],
-                        130,
-                        { easing: "ease-in" }
-                    );
+                    await flap(false, 130, { easing: "ease-in" });
                     await both(
                         [
                             { transform: "none" },
@@ -11169,23 +14433,164 @@
             return h(
                 "div",
                 { ref: trayRef, className: `tps-toss tps-toss-${kind}`, "aria-hidden": true },
-                h("span", { className: "tps-lid" }, svgNode(ICONS.lid)),
+                h("span", { className: "tps-goals" }, goals.map(goalBack)),
                 h("span", null),
-                h("span", { className: "tps-bin" }, svgNode(ICONS.bin))
+                h("span", { className: "tps-goals" }, goals.map(goalFront))
             );
+        }
+
+        // The bin for a view. land(key, ok) lets a piece fly, settle() waits for the end.
+        function useToss() {
+            const [now, setNow] = useState(null);
+            const [gone, setGone] = useState(() => new Set()); // pieces that are inside
+            const ref = useRef(null);
+            useEffect(
+                () => () => {
+                    ref.current?.finish();
+                    ref.current = null;
+                },
+                []
+            );
+
+            function start(kind, keys, more) {
+                if (keys.length === 0 || isStill()) return;
+                const next = { ...more, id: Date.now(), kind, keys, landed: new Map() };
+                next.end = new Promise((resolve) => (next.finish = resolve));
+                ref.current = next;
+                setGone(new Set(kind === "out" ? keys : []));
+                setNow(next);
+            }
+            function onPiece(key, isGone) {
+                ref.current?.onPiece?.(key, isGone);
+                setGone((prev) => {
+                    const next = new Set(prev);
+                    if (isGone) next.add(key);
+                    else next.delete(key);
+                    return next;
+                });
+            }
+            return {
+                now,
+                gone,
+                start,
+                land: (key, ok = true) => ref.current?.landed.set(key, ok),
+                async settle() {
+                    if (!ref.current) return;
+                    ref.current.over = true;
+                    await ref.current.end;
+                },
+                clear() {
+                    ref.current = null;
+                    setNow(null);
+                    setGone(new Set());
+                },
+                tray: now
+                    ? h(Toss, {
+                          key: now.id,
+                          kind: now.kind,
+                          keys: now.keys,
+                          goals: now.goals,
+                          goalOf: now.goalOf,
+                          findFrame: now.findFrame,
+                          coverOf: now.coverOf,
+                          // true: go, false: skip, null: not known yet
+                          isReady: (key) => now.landed.get(key) ?? (now.over ? false : null),
+                          onPiece,
+                          onEnd: now.finish,
+                      })
+                    : null,
+            };
+        }
+
+        // The page of a track: its cover flies first, then every playlist it leaves. On a
+        // move the song flies out of each of them into the new one.
+        function usePurgeToss(purge, places, track, findFrame) {
+            const { phase, steps, outcome, removeLiked, selectedMap, target } = purge;
+            const [toss, setToss] = useState(null);
+            // What is in the bin on screen. The animation runs behind the real steps.
+            const [away, setAway] = useState(() => new Set());
+            const latest = useRef(null);
+            latest.current = { steps, phase, outcome };
+
+            const view = toss ? (toss.kind === "in" ? "removing" : "restoring") : phase;
+            const undoing = view === "restoring";
+            const isChecked = (key) =>
+                key === LIKED_KEY ? removeLiked : Boolean(selectedMap[key]);
+            const isAway = (key) =>
+                toss || undoing ? away.has(key) : phase !== "restored" && steps[key] === "done";
+
+            function start(kind, keys) {
+                if (isStill()) return;
+                setToss({
+                    id: Date.now(),
+                    kind,
+                    keys,
+                    goals: target ? [goalOf(target.uri, target)] : BIN,
+                });
+            }
+
+            function remove() {
+                setAway(new Set());
+                start("in", [COVER_KEY, ...places.map((p) => p.key).filter(isChecked)]);
+                purge.remove();
+            }
+
+            function undo() {
+                const keys = [COVER_KEY, ...places.map((p) => p.key).filter(isAway)];
+                setAway(new Set(isStill() ? [] : keys));
+                start("out", keys.reverse());
+                purge.undo();
+            }
+
+            // true: go, false: skip, null: not known yet
+            function isReady(key) {
+                const { steps: now, phase: at, outcome: end } = latest.current;
+                if (toss.kind === "out" || now[key] === "done") return true;
+                if (key === COVER_KEY) {
+                    // A song only goes into the new playlist once it is there.
+                    if (!target || Object.keys(now).length > 0) return true;
+                    return at === "removing" ? null : !end?.moveFailed;
+                }
+                return now[key] === "failed" || at !== "removing" ? false : null;
+            }
+
+            return {
+                toss,
+                view,
+                away,
+                undoing,
+                isChecked,
+                isAway,
+                remove,
+                undo,
+                tray: toss
+                    ? h(Toss, {
+                          key: toss.id,
+                          kind: toss.kind,
+                          keys: toss.keys,
+                          goals: toss.goals,
+                          findFrame,
+                          isReady,
+                          coverOf: target ? () => track.imageUrl : undefined,
+                          onPiece: (key, isGone) =>
+                              setAway((prev) => {
+                                  const next = new Set(prev);
+                                  if (isGone) next.add(key);
+                                  else next.delete(key);
+                                  return next;
+                              }),
+                          onEnd: () => setToss(null),
+                      })
+                    : null,
+            };
         }
 
         function SliceView({ purgeData, onDragStart }) {
             const { track, scanResult } = purgeData;
             const purge = usePurge(purgeData);
-            const { phase, steps, outcome, removeLiked, selectedMap, totalFound, totalSelected } =
-                purge;
-            const [toss, setToss] = useState(null);
+            const { phase, steps, outcome, totalFound, totalSelected } = purge;
             const listRef = useRef(null);
             const mainRef = useRef(null);
-            // What is in the bin on screen. The animation runs behind the real steps.
-            const [away, setAway] = useState(() => new Set());
-
             const [picking, setPicking] = useState(false);
             const names = usePeople(addersOf(scanResult.playlists));
 
@@ -11219,16 +14624,13 @@
             answerRef.current = purge.answer;
             const onAnswer = React.useCallback((yes) => answerRef.current(yes), []);
 
-            const latest = useRef(null);
-            latest.current = { steps, phase };
-
-            const view = toss ? (toss.kind === "in" ? "removing" : "restoring") : phase;
-            const undoing = view === "restoring";
+            const findFrame = (key) =>
+                key === COVER_KEY
+                    ? mainRef.current.querySelector(".tps-cover")
+                    : findByKey(listRef.current, "strip", key)?.querySelector(".tps-art");
+            const { toss, view, away, undoing, isChecked, isAway, remove, undo, tray } =
+                usePurgeToss(purge, places, track, findFrame);
             const removed = view === "removed" || undoing;
-            const isChecked = (key) =>
-                key === LIKED_KEY ? removeLiked : Boolean(selectedMap[key]);
-            const isAway = (key) =>
-                toss || undoing ? away.has(key) : phase !== "restored" && steps[key] === "done";
             const coverAway =
                 toss || undoing
                     ? away.has(COVER_KEY)
@@ -11243,50 +14645,6 @@
                 const share = view === "removed" ? 1 - value : value;
                 list.classList.toggle("tps-settle", Boolean(settle));
                 list.style.setProperty("--tps-cut", `${share * (width + 120) - 60}px`);
-            }
-
-            function startToss(kind, keys) {
-                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-                setToss({ id: Date.now(), kind, keys });
-            }
-
-            function remove() {
-                setAway(new Set());
-                const keys = places.map((p) => p.key).filter(isChecked);
-                startToss("in", [COVER_KEY, ...keys]);
-                purge.remove();
-            }
-
-            function undo() {
-                const keys = [COVER_KEY, ...places.map((p) => p.key).filter(isAway)];
-                const animated = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-                setAway(new Set(animated ? keys : []));
-                startToss("out", keys.reverse());
-                purge.undo();
-            }
-
-            // true: go, false: skip, null: not known yet
-            function isReady(key) {
-                const { steps: now, phase: at } = latest.current;
-                if (key === COVER_KEY || toss.kind === "out" || now[key] === "done") return true;
-                return now[key] === "failed" || at !== "removing" ? false : null;
-            }
-
-            function findFrame(key) {
-                return key === COVER_KEY
-                    ? mainRef.current.querySelector(".tps-cover")
-                    : Array.from(listRef.current.children)
-                          .find((el) => el.dataset.strip === key)
-                          ?.querySelector(".tps-art");
-            }
-
-            function onPiece(key, isGone) {
-                setAway((prev) => {
-                    const next = new Set(prev);
-                    if (isGone) next.add(key);
-                    else next.delete(key);
-                    return next;
-                });
             }
 
             function stripState(key) {
@@ -11329,7 +14687,7 @@
                             open: openProps(track.uri),
                         },
                         coverAway && !undoing
-                            ? h("span", { className: "tps-cover-icon" }, svgNode(ICONS.trash))
+                            ? h("span", { className: "tps-cover-icon" }, svgNode(purge.target ? ICONS.move : ICONS.trash))
                             : null
                     ),
                     h(
@@ -11340,7 +14698,12 @@
                             {
                                 className: `tps-title${track.name.length > 24 ? " tps-title-long" : ""}`,
                             },
-                            h("span", { className: "tp-link", ...openProps(track.uri) }, track.name)
+                            h(
+                                "span",
+                                { className: "tp-link", ...openProps(track.uri) },
+                                track.first || track.name
+                            ),
+                            songsOf(track)
                         ),
                         h("div", { className: "tps-artist", title: track.artists }, track.artists)
                     ),
@@ -11357,10 +14720,7 @@
                           )
                         : null,
                     totalFound === 0
-                        ? h(EmptyState, {
-                              icon: ICONS.emptyTrack,
-                              text: t("notFound", { name: track.name }),
-                          })
+                        ? h(EmptyTrack, { track })
                         : h(
                               "div",
                               {
@@ -11405,19 +14765,9 @@
                           outcome.entry && removed ? h(Info, { text: t("restoreNote") }) : null
                       )
                     : null,
-                toss
-                    ? h(Toss, {
-                          key: toss.id,
-                          kind: toss.kind,
-                          keys: toss.keys,
-                          findFrame,
-                          isReady,
-                          onPiece,
-                          onEnd: () => setToss(null),
-                      })
-                    : null,
-                totalFound > 0 && view === "select"
-                    ? h(PurgeOptions, { purge, onMove: () => setPicking(true) })
+                tray,
+                view === "select"
+                    ? h(PurgeOptions, { purge, track, onMove: () => setPicking(true) })
                     : null,
                 h(
                     "div",
@@ -11430,7 +14780,7 @@
                                   "button",
                                   {
                                       type: "button",
-                                      className: `tp-btn tp-btn-primary tps-close${view === "restored" ? " tps-close-grow" : ""}`,
+                                      className: `tp-btn tp-btn-primary tps-close${view === "restored" ? " tps-close-grow" : ""}${totalFound === 0 ? " tps-close-quiet" : ""}`,
                                       onClick: closeOverlay,
                                   },
                                   h("span", null, svgNode(ICONS.close), t("close"))
@@ -11712,11 +15062,12 @@
 
         // One entry of a playlist. facts: what tells it apart, shown under the name.
         // action: a button of its own. Without onToggle there is nothing to tick.
-        function TidyRow({ track, facts, checked, locked, held, action, onToggle }) {
+        function TidyRow({ track, facts, checked, locked, held, gone, action, onToggle }) {
             return h(
                 "div",
                 {
-                    className: `tps-strip${checked || !onToggle ? "" : " tps-kept"}${held ? " tp-held" : ""}`,
+                    className: `tps-strip${checked || !onToggle ? "" : " tps-kept"}${held ? " tp-held" : ""}${gone ? " tp-copies-gone" : ""}`,
+                    "data-strip": track.key,
                     ...(onToggle
                         ? {
                               role: "checkbox",
@@ -11739,6 +15090,7 @@
                     className: "tps-art",
                     imageUrl: track.imageUrl,
                     icon: ICONS.track,
+                    away: gone,
                     open: openProps(track.playlist, track),
                 }),
                 h(
@@ -11795,8 +15147,10 @@
         // The two playlists stay chosen while Spotify is open.
         const compared = { first: null, second: null };
 
-        // Every kind of cleanup but the duplicates. Nothing is ticked at first.
-        function TidyView({ kind, slice, prefs, guards, refreshing, onDragStart }) {
+        // Every kind of cleanup but the duplicates, and the page of one playlist (kind
+        // "playlist", only: its address). Nothing is ticked at first.
+        function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragStart }) {
+            const isList = kind === "playlist";
             // Shown right away from the index. null while there is none yet.
             const [loaded, setLoaded] = useState(() => (playlistIndex.initialized ? {} : null));
             const [on, setOn] = useState(() => new Set()); // ticked entries
@@ -11809,7 +15163,19 @@
             const [joined, setJoined] = useState(false); // showing playlists of others
             const [showKept, setShowKept] = useState(false);
             const [justKept, setJustKept] = useState(null);
+            const [target, setTarget] = useState(null); // the playlist to move to
+            const [filter, setFilter] = useState("all"); // of the one playlist
+            const [sort, setSort] = useState("order");
+            const [query, setQuery] = useState("");
             const mountedRef = useRef(true);
+            const mainRef = useRef(null);
+            const toss = useToss();
+            useLastPlayed(isList);
+            // An undo shows the list from before, as long as it is the same page.
+            const page = [filter, pair.first, pair.second, joined].join();
+            const before = toss.now?.kind === "out" && toss.now.page === page && toss.now.found;
+            const bySong = kind === "versions" || (isList && filter === "versions");
+            const byAge = kind === "forgotten" || (isList && filter === "forgotten");
 
             async function load() {
                 try {
@@ -11831,14 +15197,17 @@
             }, [refreshing]);
 
             useEffect(() => {
-                if (kind !== "compare" || !pair.second) return;
-                learnShared([{ uri: pair.second }]).then(() => {
+                const uri = isList ? only : kind === "compare" ? pair.second : null;
+                if (!uri) return;
+                learnShared([{ uri }]).then(() => {
                     if (mountedRef.current) setLoaded((prev) => prev && {});
                 });
             }, [pair.second]);
 
             const found = React.useMemo(() => {
                 if (!loaded) return [];
+                if (before) return before;
+                if (isList) return findIn(only, filter);
                 if (kind === "versions") return prefs.findVersions ? findVersions(joined) : [];
                 if (kind === "unplayable") return findUnplayable(joined);
                 if (kind === "forgotten") return findForgotten(joined);
@@ -11846,7 +15215,9 @@
                 return findCommon(pair.first, pair.second);
             }, [
                 loaded,
+                before,
                 kind,
+                filter,
                 pair,
                 guards,
                 joined,
@@ -11874,6 +15245,27 @@
                 (who === "me" && isByMe(track)) ||
                 track.addedBy === who;
 
+            function arrange(tracks) {
+                const locale = activeLocaleTag || "en";
+                const needle = query.trim().toLocaleLowerCase(locale);
+                const list = tracks.filter((track) =>
+                    [track.name, track.artists, track.album].some((text) =>
+                        text?.toLocaleLowerCase(locale).includes(needle)
+                    )
+                );
+                const { compare } = new Intl.Collator(locale, { numeric: true });
+                const text = {
+                    title: (track) => track.name,
+                    artist: (track) => track.artists,
+                    person: (track) => (track.addedBy ? people.get(track.addedBy).name : ""),
+                }[sort];
+                // Versions of a song stay together.
+                if (bySong || sort === "order") return list;
+                if (text) return list.sort((a, b) => compare(text(a), text(b)));
+                const turn = sort === "newest" ? -1 : 1;
+                return list.sort((a, b) => turn * ((a.addedAt || 0) - (b.addedAt || 0)));
+            }
+
             const { groups, rows } = React.useMemo(() => {
                 // A version that matches brings the others of its song along.
                 const songs = new Set(
@@ -11889,13 +15281,13 @@
                     .filter((group) => group.tracks.length > 0);
                 const all = list.flatMap((group) => group.tracks);
                 if (kind === "forgotten") all.sort((a, b) => a.addedAt - b.addedAt);
-                return { groups: list, rows: all };
-            }, [found, who]);
+                return { groups: list, rows: isList ? arrange(all) : all };
+            }, [found, who, sort, query]);
 
             // What the tick for all of them covers. One version of each song stays.
             const pickable = React.useMemo(() => {
                 const fitting = rows.filter(matches);
-                if (kind !== "versions") return fitting;
+                if (!bySong) return fitting;
                 const left = new Map();
                 for (const { song } of rows) left.set(song, (left.get(song) || 0) + 1);
                 return [...fitting].reverse().filter(({ song }) => {
@@ -11911,8 +15303,13 @@
             const shown = rows.slice(0, end);
 
             // Compare shows the tracks, but only removes them where it is allowed.
-            const crowd = kind === "compare" ? crowdOf(pair.second) : null;
-            const held = kind === "compare" && isHeld(pair.second);
+            const affected = isList ? only : kind === "compare" ? pair.second : null;
+            const locked = isList && isProtected(only);
+            // In your own playlist a note says that it is shared. The playlist of someone
+            // else has to be allowed first, and Compare asks for both.
+            const others = affected && !locked ? crowdOf(affected) : null;
+            const crowd = isList && others === "shared" ? null : others;
+            const held = locked || Boolean(crowd && isHeld(affected));
             const chosen = (held ? [] : groups)
                 .map((group) => ({ ...group, tracks: group.tracks.filter((tr) => on.has(tr.key)) }))
                 .filter((group) => group.tracks.length > 0);
@@ -11940,31 +15337,61 @@
                 setPicking(null);
             }
 
-            const describe = (result) =>
-                result.failures.length > 0
-                    ? t("copiesFailed", { list: result.failures.join(", ") })
+            function describe(result) {
+                const { name } = result.target || {};
+                if (result.moveFailed) return t("moveFailed", { name });
+                if (result.failures.length > 0) {
+                    return t("copiesFailed", { list: result.failures.join(", ") });
+                }
+                return name
+                    ? t("tracksMoved", { name, count: result.removed })
                     : t("tracksRemoved", { count: result.removed });
+            }
 
             async function remove() {
                 if (busy || selected === 0) return;
                 setBusy("removing");
                 setOutcome(null);
                 setJustKept(null);
-                const result = await purgePicked(chosen, {
-                    kind,
-                    ...(kind === "forgotten"
-                        ? { years: prefs.forgottenYears, year: prefs.forgottenIn }
-                        : null),
+                const cleanup = {
+                    kind: isList ? filter : kind,
+                    ...(byAge ? { years: prefs.forgottenYears, year: prefs.forgottenIn } : null),
                     by: who === "all" || who === kind ? undefined : who,
                     // The playlist that kept its tracks
                     kept: kind === "compare" ? nameOf(pair.first) : undefined,
-                });
+                };
+                const thrown = shown.filter((track) => on.has(track.key));
+                const flight = {
+                    page,
+                    found,
+                    goals: target ? [goalOf(target.uri, target)] : undefined,
+                    coverOf: (key) => thrown.find((track) => track.key === key).imageUrl,
+                    findFrame: (key) =>
+                        findByKey(mainRef.current, "strip", key)?.querySelector(".tps-art") || "air",
+                };
+                toss.start("in", thrown.map(({ key }) => key), flight);
+                const result = await purgePicked(
+                    chosen,
+                    // All tracks of a playlist: no kind of cleanup
+                    cleanup.kind === "all" ? undefined : cleanup,
+                    target,
+                    (uri, ok) => {
+                        for (const { key, playlist } of thrown) {
+                            if (playlist === uri) toss.land(key, ok);
+                        }
+                    }
+                );
+                await toss.settle();
                 if (!mountedRef.current) {
                     Spicetify.showNotification(describe(result), result.failures.length > 0);
                     return;
                 }
-                setOutcome(result);
-                setOn(new Set());
+                toss.clear();
+                setOutcome({ ...result, thrown, flight });
+                if (!result.moveFailed) {
+                    setOn(new Set());
+                    setTarget(null);
+                }
                 setLoaded({});
                 setBusy(null);
             }
@@ -11972,14 +15399,37 @@
             async function undo() {
                 if (busy) return;
                 setBusy("restoring");
-                const failures = await restoreEntry(outcome.entry);
+                const { thrown, flight } = outcome;
+                const land = (uri) => {
+                    for (const { key, playlist } of thrown) if (playlist === uri) toss.land(key);
+                };
+                toss.start("out", thrown.map(({ key }) => key).reverse(), flight);
+                const failures = await restoreEntry(outcome.entry, ({ playlists }) => {
+                    for (const { uri, restored } of playlists) if (restored) land(uri);
+                });
+                await toss.settle();
                 if (failures) notifyRestored(outcome.entry, failures);
                 if (!mountedRef.current) return;
                 if (failures?.length === 0) setOutcome(null);
                 await load();
-                if (mountedRef.current) setBusy(null);
+                if (!mountedRef.current) return;
+                toss.clear();
+                setBusy(null);
             }
 
+            if (picking === "move") {
+                return h(PlaylistPicker, {
+                    title: t("moveTitle"),
+                    fresh: true,
+                    without: affected,
+                    onPick: ({ uri, id, name, isNew }) => {
+                        setTarget({ uri, id, name, isNew });
+                        setPicking(null);
+                    },
+                    onBack: () => setPicking(null),
+                    onDragStart,
+                });
+            }
             if (picking) {
                 return h(PlaylistPicker, {
                     title: t("comparePick"),
@@ -11995,10 +15445,15 @@
             const action = { icon: ICONS.shield, label: t("forgottenKeep"), run: keep };
 
             function factsOf(track) {
-                if (kind === "versions") {
+                if (bySong) {
                     return [track.album, formatLength(track.duration), `#${track.index + 1}`]
                         .filter(Boolean)
                         .join(" • ");
+                }
+                if (isList) {
+                    // Of someone else's track the date is in the line below.
+                    const date = track.addedAt && !isByOther(track) && formatDay(track.addedAt);
+                    return [`#${track.index + 1}`, date, track.album].filter(Boolean).join(" • ");
                 }
                 if (kind !== "forgotten") return track.album;
                 // Of someone else's track the date is in the line below.
@@ -12014,18 +15469,21 @@
                     facts: factsOf(track),
                     checked: !held && on.has(track.key),
                     locked: Boolean(busy) || held,
-                    held,
+                    held: held && !locked,
+                    gone: toss.gone.has(track.key),
                     action: kind === "forgotten" ? action : null,
-                    onToggle: toggle,
+                    onToggle: locked ? null : toggle, // only to look at
                 });
 
             function list() {
-                if (kind === "forgotten" || kind === "compare") return shown.map(row);
+                if (kind === "forgotten" || kind === "compare" || (isList && !bySong)) {
+                    return shown.map(row);
+                }
                 const out = [];
                 for (const group of groups) {
                     const tracks = shown.filter((track) => track.playlist === group.uri);
                     if (tracks.length === 0) continue;
-                    out.push(
+                    if (!isList) out.push(
                         h(
                             "div",
                             { key: group.uri, className: "tp-tidy-list" },
@@ -12034,7 +15492,7 @@
                             kind === "versions" ? null : h("small", null, group.tracks.length)
                         )
                     );
-                    if (kind !== "versions") {
+                    if (!bySong) {
                         out.push(...tracks.map(row));
                         continue;
                     }
@@ -12075,10 +15533,12 @@
                     },
                     pl?.imageUrl
                         ? h("img", { src: pl.imageUrl, alt: "", draggable: false })
-                        : h("span", { className: "tp-side-art" }, svgNode(ICONS.playlist)),
+                        : pl
+                          ? h("span", { className: "tp-side-art" }, svgNode(ICONS.playlist))
+                          : null,
                     h(
                         "span",
-                        { className: "tp-side-text" },
+                        { className: `tp-side-text${pl ? "" : " tp-side-none"}` },
                         h("b", null, pl?.name || t("comparePick")),
                         h("small", null, fate)
                     ),
@@ -12096,6 +15556,7 @@
                 forgotten: t("forgottenHint"),
                 others: t("othersHint"),
                 compare: t("compareHint"),
+                playlist: t("playlistHint"),
             }[kind];
             const nothing = {
                 versions: t("versionsEmpty"),
@@ -12103,14 +15564,76 @@
                 forgotten: t("forgottenEmpty"),
                 others: who === "others" ? t("othersEmpty") : t("historyNoMatch"),
                 compare: isProtected(pair.second) ? t("copiesLockedHint") : t("compareEmpty"),
+                playlist: t("historyNoMatch"),
             }[kind];
-            const [, icon] = CLEANUP_KINDS.find(([id]) => id === kind);
+            const [, icon] = CLEANUP_KINDS.find(([id]) => id === kind) || [, ICONS.emptySearch];
             // Without a name one could not tell them apart.
             const named = adders.filter((uri) => people.load().has(uri));
             const choices = [kind === "others" ? "others" : "all", "others", "me", ...named];
-            const hasJoined = playlistsOf(true).length > 0;
+            const hasJoined = !isList && playlistsOf(true).length > 0;
             const hasMenu = kind === "others" || adders.length > 0 || hasJoined;
             const ticked = pickable.filter((track) => on.has(track.key)).length;
+
+            // Another part of the list: the ticks start over.
+            const anew = (set) => (value) => {
+                setOn(new Set());
+                setLimit(PAGE_ROWS);
+                set(value);
+            };
+
+            function listMenus() {
+                const digest = digestOf(playlistIndex.playlists.get(only));
+                const count = (name) => findIn(only, name)[0]?.tracks.length || 0;
+                const filters = [
+                    ["all", t("filterAll"), ICONS.track, count("all")],
+                    ...CLEANUP_KINDS.filter(
+                        ([id]) =>
+                            ["copies", "unplayable", "forgotten"].includes(id) ||
+                            (id === "versions" && prefs.findVersions)
+                    ).map(([id, mark, label]) => [
+                        id,
+                        t(label),
+                        mark,
+                        // Any period can be chosen there.
+                        id === "forgotten" ? (digest.dated.length ? undefined : 0) : count(id),
+                    ]),
+                ];
+                const sorts = [
+                    ["order", t("sortOrder"), ICONS.list],
+                    ["newest", t("sortNewest"), ICONS.clock],
+                    ["oldest", t("sortOldest"), ICONS.history],
+                    ["title", t("sortTitle"), ICONS.track],
+                    ["artist", t("sortArtist"), ICONS.library],
+                    adders.length > 0 ? ["person", t("sortPerson"), ICONS.people] : null,
+                ].filter(Boolean);
+                return [
+                    h(PickMenu, {
+                        key: "filter",
+                        className: "tp-filter",
+                        icon: ICONS.filter,
+                        title: t("filterLabel"),
+                        choices: filters,
+                        value: filter,
+                        on: filter !== "all",
+                        disabled: Boolean(busy),
+                        onChange: anew(setFilter),
+                    }),
+                    bySong
+                        ? null
+                        : h(PickMenu, {
+                              key: "sort",
+                              className: "tp-sort",
+                              icon: ICONS.sort,
+                              title: t("sortLabel"),
+                              choices: sorts,
+                              value: sorts.some(([id]) => id === sort) ? sort : "order",
+                              bare: true,
+                              on: sort !== "order",
+                              disabled: Boolean(busy),
+                              onChange: setSort,
+                          }),
+                ];
+            }
 
             function bar() {
                 if (kind === "compare") {
@@ -12133,7 +15656,8 @@
                     ];
                 }
                 return [
-                    kind === "forgotten" && !showKept
+                    ...(isList ? listMenus() : []),
+                    byAge && !showKept
                         ? h(PeriodMenu, {
                               key: "period",
                               prefs,
@@ -12151,20 +15675,12 @@
                               value: who,
                               choices: [...new Set(choices)],
                               disabled: Boolean(busy),
-                              onChange: (next) => {
-                                  setOn(new Set());
-                                  setLimit(PAGE_ROWS);
-                                  setBy(next);
-                              },
+                              onChange: anew(setBy),
                               joined: hasJoined || joined ? joined : undefined,
-                              onScope: (next) => {
-                                  setOn(new Set());
-                                  setLimit(PAGE_ROWS);
-                                  setJoined(next);
-                              },
+                              onScope: anew(setJoined),
                           })
                         : null,
-                    !hasMenu && kind !== "forgotten"
+                    !hasMenu && kind !== "forgotten" && !isList
                         ? h("span", { key: "hint", className: "tp-bar-hint", title: hint }, hint)
                         : null,
                     kind === "forgotten"
@@ -12194,14 +15710,20 @@
             const master = (disabled) =>
                 h(MasterTick, {
                     total: pickable.length,
+                    // A search only hides rows, what is ticked behind it still counts.
                     picked: ticked || (selected > 0 ? 1 : 0),
                     disabled,
-                    onPick: () =>
-                        setOn(
-                            new Set(
-                                ticked === pickable.length ? [] : pickable.map((track) => track.key)
-                            )
-                        ),
+                    onPick: () => {
+                        const keys = pickable.map((track) => track.key);
+                        const all = ticked === keys.length;
+                        if (isList && !bySong) {
+                            setOn((prev) => {
+                                const next = new Set(prev);
+                                for (const key of keys) all ? next.delete(key) : next.add(key);
+                                return next;
+                            });
+                        } else setOn(new Set(all ? [] : keys));
+                    },
                 });
 
             const note = (text, button) =>
@@ -12217,29 +15739,193 @@
                     {
                         type: "button",
                         className: "tp-btn tp-btn-primary tp-btn-xs",
+                        "data-key": "undo",
                         disabled: Boolean(busy),
                         onClick,
                     },
                     svgNode(busy ? ICONS.spinner : ICONS.undo),
                     t("undo")
                 );
+
+            // What to do with the ticked tracks, other than removing them.
+            function acts() {
+                const none = selected === 0 || Boolean(busy);
+                const crowded = chosen.filter((group) => isShared(group.uri));
+                const label = target ? t("movingTo", { name: target.name }) : t("moveTo");
+                const uris = chosen.flatMap(({ tracks }) => tracks.map(({ uri }) => uri));
+                const add = () =>
+                    openTicks(uris, {
+                        back: isList
+                            ? { tab: "playlists", playlist: only }
+                            : { tab: "copies", kind, copiesOf: null },
+                    });
+                return h(
+                    "div",
+                    { className: `tp-acts${selected === 0 && !target ? " tp-acts-idle" : ""}` },
+                    target
+                        ? null
+                        : h(
+                              "button",
+                              {
+                                  type: "button",
+                                  className: "tp-option tp-ticks-open",
+                                  "data-key": "a",
+                                  title: t("ticksMenu"),
+                                  "aria-label": t("ticksMenu"),
+                                  disabled: none,
+                                  onClick: add,
+                              },
+                              svgNode(ICONS.plus),
+                              h("b", null, t("ticksShort"))
+                          ),
+                    h(
+                        "button",
+                        {
+                            type: "button",
+                            className: `tp-option tp-move${target ? " tp-option-on" : ""}`,
+                            "data-key": "m",
+                            title: target ? t("moveStop") : label,
+                            "aria-label": target ? `${label}. ${t("moveStop")}` : label,
+                            disabled: target ? Boolean(busy) : none,
+                            onClick: () => (target ? setTarget(null) : setPicking("move")),
+                        },
+                        svgNode(ICONS.move),
+                        h("b", null, label),
+                        target ? svgNode(ICONS.close) : null
+                    ),
+                    h(SharedNote, { playlists: crowded }),
+                    outcome?.entry && crowded.length === 0
+                        ? h(
+                              "button",
+                              {
+                                  type: "button",
+                                  className: "tp-option tp-acts-undo",
+                                  "data-key": "undo",
+                                  title: t("undo"),
+                                  "aria-label": t("undo"),
+                                  disabled: Boolean(busy),
+                                  onClick: undo,
+                              },
+                              svgNode(busy ? ICONS.spinner : ICONS.undo)
+                          )
+                        : null
+                );
+            }
+            const opened = isList ? playlistIndex.playlists.get(only) : null;
             const count = showKept ? keptList.length : rows.length;
+            const playedFact = opened && listFacts.played(only);
+
+            // Always there, so a message never pushes the list.
+            const options = () =>
+                h(
+                    "div",
+                    { className: "tp-options" },
+                    selected > 0 || target
+                        ? acts()
+                        : locked
+                          ? note(t("copiesLockedHint"), null)
+                          : justKept
+                          ? note(
+                                t("keptDone", { name: justKept.name }),
+                                undoButton(() => keep(justKept, false))
+                            )
+                          : outcome
+                            ? note(describe(outcome), outcome.entry ? undoButton(undo) : null)
+                            : showKept || held
+                              ? null
+                              : acts()
+                );
 
             return h(
                 "div",
-                { className: "tp-main tp-copies tp-tidy" },
-                h(Header, {
-                    title: t("tabCleanup"),
-                    subtitle: t("tracksFound", { count }),
-                    info: `${hint} ${t("lockedLeftOut")}`,
-                    onDragStart,
-                }),
-                h(CleanupPills, { active: kind, prefs }),
+                { className: "tp-main tp-copies tp-tidy", ref: mainRef },
+                opened
+                    ? h(
+                          "div",
+                          { className: "tp-header", onMouseDown: onDragStart },
+                          h(
+                              "button",
+                              {
+                                  type: "button",
+                                  className: "tp-back",
+                                  title: t("back"),
+                                  "aria-label": t("back"),
+                                  onClick: () => updateOverlay({ playlist: null }),
+                              },
+                              svgNode(ICONS.chevron)
+                          ),
+                          opened.imageUrl
+                              ? h("img", {
+                                    className: "tp-cover tp-open",
+                                    src: opened.imageUrl,
+                                    alt: "",
+                                    draggable: false,
+                                    ...openProps(only),
+                                })
+                              : null,
+                          h(
+                              "div",
+                              { className: "tp-title-wrap" },
+                              h(
+                                  "div",
+                                  { className: "tp-title-line" },
+                                  h("div", { className: "tp-title", title: opened.name }, opened.name),
+                                  h(Info, { text: hint })
+                              ),
+                              h(
+                                  "div",
+                                  { className: "tp-subtitle", title: playedFact?.title },
+                                  [
+                                      t("tracksFound", { count }),
+                                      playedFact && t("playedAgo", { when: playedFact.text }),
+                                  ]
+                                      .filter(Boolean)
+                                      .join(" • ")
+                              )
+                          ),
+                          h(LockButton, {
+                              on: locked,
+                              onToggle: () => {
+                                  setOn(new Set());
+                                  setTarget(null);
+                                  setProtected(only, locked ? null : opened);
+                              },
+                          }),
+                          h(CloseButton)
+                      )
+                    : h(Header, {
+                          title: t("tabCleanup"),
+                          subtitle: t("tracksFound", { count }),
+                          info: `${hint} ${t("lockedLeftOut")}`,
+                          onDragStart,
+                      }),
+                isList
+                    ? h(
+                          "div",
+                          { className: "tp-search-wrap" },
+                          h(
+                              "div",
+                              { className: "tp-search-box" },
+                              svgNode(ICONS.search),
+                              h("input", {
+                                  className: "tp-search-input",
+                                  type: "text",
+                                  placeholder: t("searchTracks"),
+                                  "aria-label": t("searchTracks"),
+                                  value: query,
+                                  onChange: (e) => {
+                                      setQuery(e.target.value);
+                                      setLimit(PAGE_ROWS);
+                                  },
+                              })
+                          )
+                      )
+                    : h(CleanupPills, { active: kind, prefs }),
                 h(
                     "div",
                     { className: `tp-tidy-bar${kind === "compare" ? " tp-pair" : ""}` },
                     ...bar(),
-                    showKept || kind === "compare" ? null : master(Boolean(busy))
+                    showKept || kind === "compare" || held ? null : master(Boolean(busy))
                 ),
                 h(
                     "div",
@@ -12292,32 +15978,22 @@
                                       : null,
                               ]
                 ),
-                // Always there, so a message never pushes the list.
-                h(
-                    "div",
-                    { className: "tp-options" },
-                    selected > 0 && chosen.some((group) => isShared(group.uri))
-                        ? h(SharedNote, {
-                              playlists: chosen.filter((group) => isShared(group.uri)),
-                          })
-                        : justKept
-                          ? note(
-                                t("keptDone", { name: justKept.name }),
-                                undoButton(() => keep(justKept, false))
-                            )
-                          : outcome
-                            ? note(describe(outcome), outcome.entry ? undoButton(undo) : null)
-                            : null
-                ),
+                toss.tray,
+                slice ? options() : null,
                 slice
                     ? h(
                           "div",
                           { className: "tps-dock" },
                           h(SlideControl, {
-                              label: busy === "removing" ? t("removing") : t("slideRemove"),
+                              label:
+                                  busy === "removing"
+                                      ? t("removing")
+                                      : target
+                                        ? t("slideMove")
+                                        : t("slideRemove"),
                               count: busy ? 0 : selected,
                               icon: ICONS.slide,
-                              armedIcon: ICONS.trash,
+                              armedIcon: target ? ICONS.move : ICONS.trash,
                               busy: busy === "removing",
                               disabled: selected === 0 || busy === "restoring",
                               onDone: remove,
@@ -12326,9 +16002,12 @@
                     : h(
                           Footer,
                           null,
+                          options(),
                           h(RemoveButton, {
-                              label: t("removeCount", { count: selected }),
-                              question: t("tracksAsk", { count: selected }),
+                              label: t(target ? "moveCount" : "removeCount", { count: selected }),
+                              question: target
+                                  ? t("tracksMoveAsk", { count: selected, name: target.name })
+                                  : t("tracksAsk", { count: selected }),
                               busy: busy === "removing",
                               disabled: selected === 0 || Boolean(busy),
                               onRemove: remove,
@@ -12375,7 +16054,7 @@
 
             function startToss(kind, list) {
                 landedRef.current = new Map();
-                if (!slice || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+                if (isStill()) return;
                 const pieces = new Map();
                 for (const pl of list) {
                     pl.tracks
@@ -12563,6 +16242,40 @@
                     onOpen: () => updateOverlay({ copiesOf: pl.uri }),
                     onPick: () => togglePlaylist(pl),
                 });
+            const options = () =>
+                h(
+                    "div",
+                    { className: "tp-options" },
+                    outcome
+                        ? h(
+                              "div",
+                              { className: "tp-copies-done", role: "status" },
+                              h(
+                                  "b",
+                                  null,
+                                  progress ? t("copiesRestoring", progress) : describe(outcome)
+                              ),
+                              outcome.entry
+                                  ? h(
+                                        "button",
+                                        {
+                                            type: "button",
+                                            className: "tp-btn tp-btn-primary tp-btn-xs",
+                                            disabled: Boolean(busy),
+                                            onClick: undo,
+                                        },
+                                        svgNode(busy ? ICONS.spinner : ICONS.undo),
+                                        t("undo")
+                                    )
+                                  : null
+                          )
+                        : chosen.some((pl) => isShared(pl.uri))
+                          ? h(SharedNote, {
+                                playlists: chosen.filter((pl) => isShared(pl.uri)),
+                            })
+                          : null
+                );
+
             return h(
                 "div",
                 { className: `tp-main tp-copies${one ? " tp-copies-one" : ""}`, ref: mainRef },
@@ -12714,40 +16427,7 @@
                           onEnd: toss.finish,
                       })
                     : null,
-                cleared
-                    ? null
-                    : h(
-                          "div",
-                          { className: "tp-options" },
-                          outcome
-                              ? h(
-                                    "div",
-                                    { className: "tp-copies-done", role: "status" },
-                                    h(
-                                        "b",
-                                        null,
-                                        progress ? t("copiesRestoring", progress) : describe(outcome)
-                                    ),
-                                    outcome.entry
-                                        ? h(
-                                              "button",
-                                              {
-                                                  type: "button",
-                                                  className: "tp-btn tp-btn-primary tp-btn-xs",
-                                                  disabled: Boolean(busy),
-                                                  onClick: undo,
-                                              },
-                                              svgNode(busy ? ICONS.spinner : ICONS.undo),
-                                              t("undo")
-                                          )
-                                        : null
-                                )
-                              : chosen.some((pl) => isShared(pl.uri))
-                                ? h(SharedNote, {
-                                      playlists: chosen.filter((pl) => isShared(pl.uri)),
-                                  })
-                                : null
-                      ),
+                slice && !cleared ? options() : null,
                 cleared
                     ? null
                     : slice
@@ -12767,6 +16447,7 @@
                       : h(
                             Footer,
                             null,
+                            options(),
                             h(RemoveButton, {
                                 label: t("removeCount", { count: selected }),
                                 question: t("copiesAsk", { count: selected }),
@@ -12803,11 +16484,12 @@
 
         function SliceBar({ tab, onSelectPurge, onLogoClick, onDragStart }) {
             const settings = useSettingsLabel();
-            const button = (icon, label, active, onClick, marked = false) =>
+            const button = (icon, label, active, onClick, page, marked = false) =>
                 h(
                     "button",
                     {
                         type: "button",
+                        "data-key": page,
                         className: `tp-icon-btn${marked ? " tp-has-update" : ""}`,
                         title: label,
                         "aria-label": label,
@@ -12857,22 +16539,23 @@
                           )
                         : null
                 ),
-                button(ICONS.track, t("tabPurge"), tab === "purge", onSelectPurge),
+                button(ICONS.track, t("tabPurge"), tab === "purge", onSelectPurge, 1),
                 button(ICONS.library, t("tabPlaylists"), tab === "playlists", () =>
-                    updateOverlay({ tab: "playlists" })
+                    updateOverlay({ tab: "playlists", playlist: null }), 2
                 ),
                 button(ICONS.copies, t("tabCleanup"), tab === "copies", () =>
-                    updateOverlay({ tab: "copies", kind: "copies", copiesOf: null })
+                    updateOverlay({ tab: "copies", kind: "copies", copiesOf: null }), 3
                 ),
                 button(ICONS.history, t("tabHistory"), tab === "history", () =>
-                    updateOverlay({ tab: "history" })
+                    updateOverlay({ tab: "history" }), 4
                 ),
-                button(ICONS.stats, t("tabStats"), tab === "stats", openStats),
+                button(ICONS.stats, t("tabStats"), tab === "stats", openStats, 5),
                 button(
                     ICONS.settings,
                     settings.label,
                     tab === "settings",
                     () => updateOverlay({ tab: "settings" }),
+                    6,
                     settings.marked
                 ),
                 button(ICONS.close, t("close"), false, closeOverlay)
@@ -12904,12 +16587,19 @@
                 .join(" • ");
             const [expanded, setExpanded] = useState(false);
             const playlists = entry.removedFromPlaylists || [];
+            const added = [
+                ...(entry.addedToLiked?.length > 0 ? [{ uri: LIKED_KEY, name: t("likedSongs") }] : []),
+                ...(entry.addedTo || []).filter(({ uris }) => uris.length > 0),
+            ];
             // Only fold when it saves more than one tag.
             const shown = expanded || playlists.length <= 5 ? playlists : playlists.slice(0, 4);
 
             return h(
                 "div",
-                { className: `tp-history-card${entry.restored ? " tp-history-restored" : ""}` },
+                {
+                    className: `tp-history-card${entry.restored ? " tp-history-restored" : ""}`,
+                    "data-entry": entry.id,
+                },
                 h(
                     "div",
                     { className: "tp-history-top" },
@@ -12938,8 +16628,9 @@
                         { className: "tp-title-wrap" },
                         h(
                             "div",
-                            { className: "tp-title tp-title-sm", title: name },
-                            name
+                            { className: "tp-title-line" },
+                            h("div", { className: "tp-title tp-title-sm", title: name }, name),
+                            songsOf({ uris: entry.track?.uris })
                         ),
                         h(
                             "div",
@@ -13002,6 +16693,14 @@
                             pl.count > 1 ? `${pl.name} ×${pl.count}` : pl.name
                         )
                     ),
+                    ...added.map((pl) =>
+                        h(
+                            "span",
+                            { key: `+${pl.uri}`, className: "tp-pill tp-pill-added" },
+                            svgNode(ICONS.plus),
+                            t("addedTag", { name: pl.name })
+                        )
+                    ),
                     entry.movedTo
                         ? h(
                               "span",
@@ -13026,12 +16725,56 @@
             );
         }
 
-        function HistoryView({ onDragStart }) {
+        function HistoryView({ undo, onDragStart }) {
             const [entries, setEntries] = useState(() => loadHistory());
             const [query, setQuery] = useState("");
             const [restoringId, setRestoringId] = useState(null);
             const [confirmClear, setConfirmClear] = useState(false);
             const fileRef = useRef(null);
+            const mainRef = useRef(null);
+            const toss = useToss();
+
+            // The search bar asks for it.
+            useEffect(() => {
+                if (!undo) return;
+                updateOverlay({ undo: null });
+                const entry = loadHistory().find(({ id }) => id === undo);
+                if (entry) handleRestore(entry);
+            }, [undo]);
+
+            // Back to the card: out of the bin what was removed, out of a playlist what was added.
+            function flightOf(entry) {
+                const pieces = [];
+                const goals = [];
+                const removed = entry.removedFromPlaylists || [];
+                if (removed.length > 0 || entry.removedFromLiked) {
+                    const uris =
+                        entry.track?.uris ||
+                        removed.flatMap(({ runs }) => (runs || []).flatMap((run) => run.uris));
+                    const covers = uris
+                        .map((uri) => playlistIndex.trackMeta.get(getIdFromUri(uri))?.imageUrl)
+                        .filter(Boolean);
+                    const own = entry.track?.imageUrl;
+                    goals.push(entry.movedTo ? goalOf(entry.movedTo.uri, entry.movedTo) : null);
+                    const all = own ? [own] : [...new Set(covers)].slice(0, 8);
+                    for (const cover of all.length > 0 ? all : [null]) pieces.push([0, cover]);
+                }
+                const added = (entry.addedTo || []).filter(({ uris }) => uris.length > 0);
+                if (entry.addedToLiked?.length > 0) added.unshift({ uri: LIKED_KEY });
+                for (const pl of added.slice(0, 4 - goals.length)) {
+                    pieces.push([goals.length, entry.track?.imageUrl]);
+                    goals.push(goalOf(pl.uri, pl));
+                }
+                return {
+                    keys: pieces.map((_, i) => String(i)),
+                    goals,
+                    goalOf: (key) => pieces[key][0],
+                    coverOf: (key) => pieces[key][1],
+                    findFrame: () =>
+                        findByKey(mainRef.current, "entry", entry.id)?.querySelector(".tp-cover") ||
+                        "air",
+                };
+            }
 
             const q = query.trim().toLowerCase();
             const filtered = q
@@ -13041,6 +16784,8 @@
                           e.track?.artists,
                           describeCleanup(e)?.label,
                           ...(e.removedFromPlaylists || []).map((p) => p.name),
+                          e.movedTo?.name,
+                          ...(e.addedTo || []).map((p) => p.name),
                       ].some((text) => (text || "").toLowerCase().includes(q))
                   )
                 : entries;
@@ -13048,7 +16793,12 @@
             async function handleRestore(entry) {
                 if (restoringId) return;
                 setRestoringId(entry.id);
+                const flight = flightOf(entry);
+                toss.start("out", flight.keys, flight);
                 const failures = await restoreEntry(entry);
+                for (const key of flight.keys) toss.land(key, failures?.length === 0);
+                await toss.settle();
+                toss.clear();
                 setRestoringId(null);
                 setEntries(loadHistory());
                 if (failures) notifyRestored(entry, failures);
@@ -13107,9 +16857,9 @@
 
             return h(
                 "div",
-                { className: "tp-main" },
+                { className: "tp-main", ref: mainRef },
                 h(Header, {
-                    title: t("historyTitle"),
+                    title: t("tabHistory"),
                     subtitle: t("historySummary", {
                         tracks: entries.length,
                         playlists: totalPlaylistRemovals,
@@ -13167,6 +16917,7 @@
                               })
                           )
                 ),
+                toss.tray,
                 h(
                     Footer,
                     { slim: true },
@@ -13244,9 +16995,17 @@
         }
 
         // Every playlist that can be edited. A click locks or unlocks it.
+        // Where the list was when one of its playlists was opened.
+        let listsPlace = null;
+
         function PlaylistsView({ prefs, refreshing, onDragStart }) {
-            const [query, setQuery] = useState("");
-            const [onlyLocked, setOnlyLocked] = useState(false);
+            const [query, setQuery] = useState(() => listsPlace?.query || "");
+            const [filter, setFilter] = useState(() => listsPlace?.filter || "all");
+            const scrollRef = useRef(null);
+            React.useLayoutEffect(() => {
+                if (listsPlace) scrollRef.current.scrollTop = listsPlace.top;
+                listsPlace = null;
+            }, []);
             const [showKept, setShowKept] = useState(false);
             const [loaded, setLoaded] = useState(playlistIndex.initialized);
             const guards = prefs.protectedPlaylists;
@@ -13265,6 +17024,7 @@
                 };
             }, [refreshing]);
 
+            const played = useLastPlayed(true);
             const extras = React.useMemo(
                 () =>
                     new Map(
@@ -13276,21 +17036,47 @@
                 [loaded]
             );
             const locale = activeLocaleTag || "en";
-            const all = [
+            const all = sortLists([
+                { uri: LIKED_KEY, name: t("likedSongs") },
                 ...playlistIndex.playlists.values(),
                 // Locked, but no longer there or not editable: can still be unlocked.
                 ...Object.entries(guards)
                     .filter(([uri]) => uri !== LIKED_KEY && !playlistIndex.playlists.has(uri))
                     .map(([uri, info]) => ({ uri, ...info })),
-            ].sort((a, b) => a.name.localeCompare(b.name, locale));
-            all.unshift({ uri: LIKED_KEY, name: t("likedSongs") });
+            ]);
 
             const isLocked = ({ uri }) => Object.hasOwn(guards, uri);
             const locked = all.filter(isLocked).length;
+            const halfYear = Date.now() - 182 * DAY_MS;
+            const inIndex = ({ uri }) => playlistIndex.playlists.has(uri);
+            const filters = {
+                all: () => true,
+                locked: isLocked,
+                own: (pl) => pl.own && !isShared(pl.uri),
+                shared: (pl) => isShared(pl.uri),
+                copies: ({ uri }) => extras.get(uri) > 0,
+                // Nothing is known without any play dates.
+                stale: (pl) => played.size > 0 && inIndex(pl) && !(played.get(pl.uri) > halfYear),
+                empty: (pl) => inIndex(pl) && pl.totalLength === 0,
+            };
+            const choices = [
+                ["all", t("onlyAll"), ICONS.library],
+                ["locked", t("onlyLocked"), ICONS.lockClosed],
+                ["own", t("onlyOwn"), ICONS.shield],
+                ["shared", t("onlyShared"), ICONS.people],
+                ["copies", t("onlyCopies"), ICONS.copies],
+                ["stale", t("onlyStale"), ICONS.clock],
+                ["empty", t("onlyEmpty"), ICONS.playlist],
+            ].map(([id, label, icon]) => [id, label, icon, all.filter(filters[id]).length]);
             const needle = query.trim().toLocaleLowerCase(locale);
+            const reorder = useReorder({
+                listRef: scrollRef,
+                enabled: !needle && !showKept,
+                onDrop: (keys, key) => moveList(all.map(({ uri }) => uri), keys, key),
+            });
             const shown = all.filter(
                 (pl) =>
-                    (!onlyLocked || isLocked(pl)) &&
+                    filters[filter](pl) &&
                     pl.name.toLocaleLowerCase(locale).includes(needle)
             );
 
@@ -13318,23 +17104,44 @@
             function card(pl) {
                 const on = isLocked(pl);
                 const toggle = () => setProtected(pl.uri, on ? null : pl);
+                const visit = () => openInSpotify(pl.uri);
+                const open = () => {
+                    // Liked Songs are not in the index, only Spotify can show them.
+                    if (!playlistIndex.playlists.has(pl.uri)) return visit();
+                    listsPlace = { query, filter, top: scrollRef.current.scrollTop };
+                    updateOverlay({ playlist: pl.uri });
+                };
                 const copies = extras.get(pl.uri);
+                const handlers = rowHandlers(false, open, toggle, visit);
                 return h(
                     "div",
                     {
                         key: pl.uri,
-                        className: `tp-pl${on ? " tp-pl-locked" : ""}`,
+                        className: `tp-pl${on ? " tp-pl-locked" : ""}${reorder.dragged === pl.uri ? " tp-dragged" : ""}`,
+                        "data-drag": pl.uri,
+                        "data-group": "all",
                         role: "button",
                         tabIndex: 0,
-                        "aria-pressed": on,
-                        "aria-label": `${pl.name}, ${on ? t("unprotect") : t("protect")}`,
-                        ...rowHandlers(false, toggle, toggle, () => openInSpotify(pl.uri)),
+                        "aria-label": pl.name,
+                        ...handlers,
+                        onMouseDown: (e) => {
+                            handlers.onMouseDown(e);
+                            reorder.start(e, pl.uri, "all");
+                        },
+                        onKeyDown: (e) => {
+                            const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+                            if (!e.altKey || !step) return handlers.onKeyDown(e);
+                            e.preventDefault();
+                            const row = e.currentTarget;
+                            reorder.nudge(pl.uri, "all", step);
+                            // Moving it in the page takes the focus away.
+                            requestAnimationFrame(() => row.focus());
+                        },
                     },
                     h(
                         "span",
                         {
-                            className: `tp-pl-art tp-open${pl.uri === LIKED_KEY ? " tp-pl-liked" : ""}`,
-                            ...openProps(pl.uri),
+                            className: `tp-pl-art${pl.uri === LIKED_KEY ? " tp-pl-liked" : ""}`,
                         },
                         pl.imageUrl
                             ? h("img", {
@@ -13343,8 +17150,7 @@
                                   loading: "lazy",
                                   draggable: false,
                               })
-                            : svgNode(pl.uri === LIKED_KEY ? ICONS.heart : ICONS.playlist),
-                        h(OpenHint)
+                            : svgNode(pl.uri === LIKED_KEY ? ICONS.heart : ICONS.playlist)
                     ),
                     h("span", { className: "tp-pl-name", title: pl.name }, pl.name),
                     h(
@@ -13369,7 +17175,20 @@
                                   svgNode(ICONS.copies),
                                   copies
                               )
-                            : null
+                            : null,
+                        // A card only has room for what it is sorted by.
+                        ...["played", "added"]
+                            .filter((id) => !grid || id === prefs.listSort)
+                            .map((id) => [id, listFacts[id](pl.uri)])
+                            .filter(([, fact]) => fact)
+                            .map(([id, fact]) =>
+                                h(
+                                    "span",
+                                    { key: id, className: "tp-pl-fact", title: fact.title },
+                                    svgNode(id === "played" ? ICONS.play : ICONS.plus),
+                                    h("span", null, fact.text)
+                                )
+                            )
                     ),
                     h(LockButton, { on, onToggle: toggle })
                 );
@@ -13391,7 +17210,7 @@
                         : t("playlistsSummary", { count: all.length, locked }),
                     info: showKept
                         ? t("forgottenHint")
-                        : `${t("lockHint")} ${t("protectedDesc")}`,
+                        : `${t("lockHint")} ${t("protectedDesc")} ${t("listDragHint")}`,
                     onDragStart,
                 }),
                 h(
@@ -13412,19 +17231,22 @@
                             onChange: (e) => setQuery(e.target.value),
                         })
                     ),
-                    showKept ? null : h(
-                        "button",
-                        {
-                            type: "button",
-                            className: "tp-tool",
-                            title: t("onlyLocked"),
-                            "aria-label": t("onlyLocked"),
-                            "aria-pressed": onlyLocked,
-                            onClick: () => setOnlyLocked(!onlyLocked),
-                        },
-                        svgNode(ICONS.lockClosed),
-                        locked
-                    ),
+                    showKept
+                        ? null
+                        : h(PickMenu, {
+                              className: "tp-lists-filter",
+                              icon: ICONS.filter,
+                              title: t("filterLabel"),
+                              choices,
+                              value: filter,
+                              bare: true,
+                              on: filter !== "all",
+                              onChange: (next) => {
+                                  setFilter(next);
+                                  scrollRef.current.scrollTop = 0;
+                              },
+                          }),
+                    showKept ? null : listSortMenu(false),
                     showKept ? null : h(
                         "button",
                         {
@@ -13439,7 +17261,7 @@
                 ),
                 h(
                     "div",
-                    { className: "tp-scroll" },
+                    { className: "tp-scroll tp-sortable", ref: scrollRef },
                     !loaded
                         ? h(EmptyState, { icon: ICONS.spinner, text: t("scanning") })
                         : showKept
@@ -13464,13 +17286,19 @@
                             )
                         : shown.length === 0
                           ? h(EmptyState, {
-                                icon: needle ? ICONS.emptySearch : ICONS.lockOpen,
-                                text: needle ? t("historyNoMatch") : t("noLocked"),
+                                icon:
+                                    needle || filter !== "locked"
+                                        ? ICONS.emptySearch
+                                        : ICONS.lockOpen,
+                                text:
+                                    needle || filter !== "locked"
+                                        ? t("historyNoMatch")
+                                        : t("noLocked"),
                             })
                           : h(
                                 "div",
                                 { className: grid ? "tp-pl-grid" : "tp-pl-list" },
-                                ...shown.map(card)
+                                ...reorder.arrange(shown, ({ uri }) => uri, () => "all").map(card)
                             )
                 )
             );
@@ -13945,21 +17773,38 @@
             );
         }
 
-        function Guide({ first, shortcut, onDragStart, fitContent }) {
+        function Guide({ first, prefs, onDragStart, fitContent }) {
             const buttonRef = useRef(null);
             const bodyRef = useRef(null);
-            // Every shortcut is in sight without scrolling.
-            React.useLayoutEffect(() => fitContent(bodyRef.current, 420), []);
+            // On the first start every shortcut is in sight without scrolling. Later the
+            // panel keeps the size it has.
+            React.useLayoutEffect(() => (first ? fitContent(bodyRef.current, 420) : undefined), []);
             useEffect(() => {
                 buttonRef.current.focus({ preventScroll: true, focusVisible: false });
             }, []);
             const rows = [
-                [shortcutKeys(shortcut), t("shortcutDesc")],
+                [shortcutKeys(prefs.shortcut), t("shortcutDesc")],
+                [shortcutKeys(prefs.shortcutAdd), t("keyAdd")],
+                [shortcutKeys(prefs.shortcutPower), t("powerPlaceholder")],
                 [[t("keySpace")], t("keyTick")],
                 [["P"], t("keyLock")],
                 [["O"], t("keyOpen")],
                 [["Esc"], t("keyClose")],
                 [[t("keyRightClick")], t("keyMenu")],
+                // The first start only shows what fits.
+                ...(first
+                    ? []
+                    : [
+                          [["A"], t("ticksMenu")],
+                          [["M"], t("keyMove")],
+                          [["Ctrl", "Z"], t("undo")],
+                          [["Ctrl", "A"], t("keyAll")],
+                          [["↑", "↓"], t("keyMoveRow")],
+                          [["Enter"], t("keySave")],
+                          [["/"], t("keySearch")],
+                          [["Backspace"], t("back")],
+                          [["1", "…", "6"], t("keyTabs")],
+                      ]),
             ];
             function done() {
                 updateOverlay({ guide: null });
@@ -13967,7 +17812,11 @@
             }
             return h(
                 "div",
-                { className: "tp-guide", role: "dialog", "aria-label": t("keysAll") },
+                {
+                    className: `tp-guide${first ? "" : " tp-guide-again"}`,
+                    role: "dialog",
+                    "aria-label": t("keysAll"),
+                },
                 h(
                     "div",
                     { ref: bodyRef, className: "tp-guide-body", onMouseDown: onDragStart },
@@ -14005,7 +17854,7 @@
             );
         }
 
-        function ShortcutSetting({ value }) {
+        function ShortcutSetting({ pref, label, desc, value }) {
             const [listening, setListening] = useState(false);
             function onKeyDown(e) {
                 if (!listening) return;
@@ -14015,7 +17864,12 @@
                 const shortcut = e.key === "Backspace" ? "" : shortcutOf(e.nativeEvent);
                 if (e.key !== "Escape") {
                     if (shortcut === null) return; // wait for a usable key
-                    updatePrefs({ shortcut });
+                    // One key does one thing.
+                    const freed = SHORTCUT_PREFS.filter((name) => userPrefs[name] === shortcut);
+                    updatePrefs({
+                        ...Object.fromEntries(freed.map((name) => [name, ""])),
+                        [pref]: shortcut,
+                    });
                 }
                 setListening(false);
             }
@@ -14029,7 +17883,7 @@
                         e.currentTarget.focus();
                         setListening(!listening);
                     },
-                    "aria-description": t("shortcutDesc"),
+                    "aria-description": desc,
                     onKeyDown,
                     onBlur: () => setListening(false),
                 },
@@ -14039,8 +17893,8 @@
                     h(
                         "span",
                         { className: "tp-toggle-title" },
-                        t("shortcutLabel"),
-                        h(Info, { text: t("shortcutDesc"), inButton: true })
+                        label,
+                        h(Info, { text: desc, inButton: true })
                     ),
                     listening ? h("span", { className: "tp-toggle-desc" }, t("shortcutHint")) : null
                 ),
@@ -14111,7 +17965,9 @@
                 { className: "tp-index" },
                 h(
                     "div",
-                    { className: "tp-tiles" },
+                    {
+                        className: `tp-tiles${tiles.some(([value]) => String(value).length > 6) ? " tp-tiles-long" : ""}`,
+                    },
                     ...tiles.map(([value, label]) =>
                         h("div", { key: label }, h("b", null, value), label)
                     )
@@ -14171,13 +18027,12 @@
             );
         }
 
-        const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
         // Counts up from zero.
         function CountUp({ value, delay = 0, time = 900 }) {
-            const [shown, setShown] = useState(() => (still() ? value : 0));
+            const [shown, setShown] = useState(() => (isStill() ? value : 0));
             useEffect(() => {
-                if (still()) return;
+                if (isStill()) return;
                 let frame;
                 const start = performance.now() + delay;
                 const step = (now) => {
@@ -14840,7 +18695,7 @@
                 "div",
                 { className: "tp-main" },
                 h(Header, {
-                    title: t("settingsTitle"),
+                    title: t("tabSettings"),
                     onDragStart,
                 }),
                 h(
@@ -14920,7 +18775,24 @@
                         "div",
                         null,
                         h("div", { className: "tp-section-label" }, t("controlsSection")),
-                        h(ShortcutSetting, { value: prefs.shortcut }),
+                        h(ShortcutSetting, {
+                            pref: "shortcut",
+                            label: t("shortcutLabel"),
+                            desc: t("shortcutDesc"),
+                            value: prefs.shortcut,
+                        }),
+                        h(ShortcutSetting, {
+                            pref: "shortcutAdd",
+                            label: t("shortcutAddLabel"),
+                            desc: t("shortcutAddDesc"),
+                            value: prefs.shortcutAdd,
+                        }),
+                        h(ShortcutSetting, {
+                            pref: "shortcutPower",
+                            label: t("powerLabel"),
+                            desc: t("powerDesc"),
+                            value: prefs.shortcutPower,
+                        }),
                         h(
                             "button",
                             {
@@ -15068,11 +18940,13 @@
             fresh = false,
             disabled = false,
             onClick,
+            page,
         }) {
             return h(
                 "button",
                 {
                     type: "button",
+                    "data-key": page,
                     className: `tp-side-btn${active ? " tp-side-btn-active" : ""}${marked ? " tp-has-update" : ""}${fresh ? " tp-update-btn" : ""}`,
                     "data-tooltip": label,
                     "aria-label": label,
@@ -15179,36 +19053,42 @@
                               svgNode(ICONS.logo)
                           ),
                           h(RailButton, {
+                              page: 1,
                               icon: ICONS.track,
                               label: t("tabPurge"),
                               active: state.tab === "purge",
                               onClick: handleSelectPurge,
                           }),
                           h(RailButton, {
+                              page: 2,
                               icon: ICONS.library,
                               label: t("tabPlaylists"),
                               active: state.tab === "playlists",
-                              onClick: () => updateOverlay({ tab: "playlists" }),
+                              onClick: () => updateOverlay({ tab: "playlists", playlist: null }),
                           }),
                           h(RailButton, {
+                              page: 3,
                               icon: ICONS.copies,
                               label: t("tabCleanup"),
                               active: state.tab === "copies",
                               onClick: () => updateOverlay({ tab: "copies", kind: "copies", copiesOf: null }),
                           }),
                           h(RailButton, {
+                              page: 4,
                               icon: ICONS.history,
                               label: t("tabHistory"),
                               active: state.tab === "history",
                               onClick: () => updateOverlay({ tab: "history" }),
                           }),
                           h(RailButton, {
+                              page: 5,
                               icon: ICONS.stats,
                               label: t("tabStats"),
                               active: state.tab === "stats",
                               onClick: openStats,
                           }),
                           h(RailButton, {
+                              page: 6,
                               icon: ICONS.settings,
                               label: settings.label,
                               marked: settings.marked,
@@ -15247,6 +19127,14 @@
                           purgeData: state.purgeData,
                           ...viewProps,
                       })
+                    : state.tab === "ticks" && state.ticks
+                      ? h(TicksView, {
+                            key: state.ticks.openedAt,
+                            ticks: state.ticks,
+                            prefs,
+                            refreshing,
+                            ...viewProps,
+                        })
                     : state.tab === "settings"
                       ? h(SettingsView, {
                             skin,
@@ -15257,7 +19145,18 @@
                             ...viewProps,
                         })
                       : state.tab === "playlists"
-                        ? h(PlaylistsView, { prefs, refreshing, ...viewProps })
+                        ? playlistIndex.playlists.has(state.playlist)
+                            ? h(TidyView, {
+                                  key: state.playlist,
+                                  kind: "playlist",
+                                  only: state.playlist,
+                                  prefs,
+                                  slice,
+                                  guards: prefs.protectedPlaylists,
+                                  refreshing,
+                                  ...viewProps,
+                              })
+                            : h(PlaylistsView, { prefs, refreshing, ...viewProps })
                         : state.tab === "copies"
                           ? h(state.kind === "copies" ? CopiesView : TidyView, {
                                 key: state.kind,
@@ -15271,12 +19170,12 @@
                             })
                           : state.tab === "stats"
                             ? h(StatsView, viewProps)
-                            : h(HistoryView, viewProps),
+                            : h(HistoryView, { undo: state.undo, ...viewProps }),
                 state.news ? h(News, { ...state.news, onDragStart }) : null,
                 state.guide
                     ? h(Guide, {
                           first: state.guide === "first",
-                          shortcut: prefs.shortcut,
+                          prefs,
                           onDragStart,
                           fitContent,
                       })
@@ -15291,6 +19190,397 @@
                     })
                 ),
                 egg ? h(EasterEgg, { onClose: () => setEgg(false), onDragStart }) : null
+            );
+        }
+
+        const POWER_ROWS = 7; // of playlists and of songs
+
+        // A search bar over Spotify: songs, playlists, and what the panel can do.
+        // Enter opens, Ctrl+Enter adds.
+        // The cover of the song drops into the cover of a playlist in the search bar.
+        function dropInto(song, cover) {
+            if (!song?.offsetWidth || !cover || isStill()) return;
+            const [from, to] = [song, cover].map((el) => el.getBoundingClientRect());
+            const piece = song.cloneNode();
+            piece.className = "tp-power-drop";
+            piece.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;
+            song.closest(".tp-power").append(piece);
+            const x = to.left + to.width / 2 - from.left - from.width / 2;
+            const y = to.top + to.height / 2 - from.top - from.height / 2;
+            const flight = piece.animate(
+                [
+                    { transform: "none", easing: "cubic-bezier(0.3, 0, 0.6, 1)" },
+                    { transform: `translate(${x}px, ${Math.min(0, y) - 22}px) scale(1.3)`, offset: 0.6 },
+                    { transform: `translate(${x}px, ${y}px) scale(0.3)`, opacity: 0.6 },
+                ],
+                { duration: 480, easing: "ease-in" }
+            );
+            const land = () => {
+                piece.remove();
+                cover.animate([{}, { transform: "scale(1.14, 0.88)" }, { transform: "none" }], 180);
+            };
+            flight.finished.then(land, () => piece.remove());
+        }
+
+        function PowerBar({ skin, prefs }) {
+            const [query, setQuery] = useState("");
+            const [active, setActive] = useState(null); // null: nothing chosen by hand
+            const [, redraw] = useState(null);
+            const [adding, setAdding] = useState(null); // the playlist that gets the song
+            const [added, setAdded] = useState(() => new Set());
+            const [playing, setPlaying] = useState(null); // the song, with its name
+            const inputRef = useRef(null);
+            const listRef = useRef(null);
+            const barRef = useRef(null);
+            const mountedRef = useRef(true);
+            const uri = Spicetify.Player.data?.item?.uri;
+            const song = isTrackUri(uri) ? uri : null;
+
+            useEffect(() => {
+                const before = document.activeElement;
+                mountedRef.current = true;
+                inputRef.current.focus();
+                playlistIndex
+                    .hydrate()
+                    .then(() => playlistIndex.initialized && cleanupCounts.prepare())
+                    .catch(() => {})
+                    .then(() => mountedRef.current && redraw({}));
+                return () => {
+                    mountedRef.current = false;
+                    if (before?.isConnected) before.focus({ preventScroll: true });
+                };
+            }, []);
+            useEffect(() => {
+                setAdded(new Set());
+                setPlaying(null);
+                if (!song) return;
+                let alive = true;
+                getTrackMetadata(song)
+                    .then((track) => alive && setPlaying(track))
+                    .catch(() => {});
+                return () => {
+                    alive = false;
+                };
+            }, [song]);
+            useEffect(() => {
+                listRef.current
+                    ?.querySelector('[aria-selected="true"]')
+                    ?.scrollIntoView({ block: "nearest" });
+            }, [active, query]);
+
+            const words = searchable(query).split(/\s+/).filter(Boolean);
+            const page = (tab, more) => () => updateOverlay({ open: true, tab, ...more });
+            const has = song ? placesOf({ uri: song }) : new Map();
+
+            function commands() {
+                const ready = playlistIndex.initialized && cleanupCounts.isReady();
+                const counts = ready ? cleanupCounts.read() : {};
+                const last = loadHistory().find((entry) => !entry.restored);
+                const name = last?.track?.name;
+                const command = (group, key, icon, run, more) => ({
+                    id: key,
+                    group,
+                    icon,
+                    label: t(key),
+                    // The English name works in every language.
+                    text: searchable(`${t(key)} ${group} ${TRANSLATIONS.en[key]}`),
+                    run,
+                    ...more,
+                });
+                const now = t("powerSong");
+                const clean = t("tabCleanup");
+                const go = t("powerPages");
+                return [
+                    ...(song
+                        ? [
+                              command(now, "ticksMenu", ICONS.plus, () => openTicks(song)),
+                              command(now, "contextRemove", ICONS.trash, () =>
+                                  startScanAndOpenPurge(song, { openIfEmpty: true })
+                              ),
+                          ]
+                        : []),
+                    ...CLEANUP_KINDS.filter(
+                        ([kind]) => kind !== "versions" || prefs.findVersions
+                    ).map(([kind, icon, key]) =>
+                        command(clean, key, icon, page("copies", { kind, copiesOf: null }), {
+                            count: counts[kind],
+                        })
+                    ),
+                    command(go, "tabPlaylists", ICONS.library, page("playlists", { playlist: null })),
+                    command(go, "tabHistory", ICONS.history, page("history")),
+                    command(go, "tabStats", ICONS.stats, () => {
+                        updateOverlay({ open: true });
+                        openStats();
+                    }),
+                    command(go, "tabSettings", ICONS.settings, page("settings")),
+                    name
+                        ? command(go, "powerUndo", ICONS.undo, page("history", { undo: last.id }), {
+                              label: t("powerUndo", { name }),
+                          })
+                        : null,
+                    command(go, "refresh", ICONS.refresh, rescanAll),
+                    command(go, "keysAll", ICONS.list, page("settings", { guide: "again" })),
+                    command(
+                        go,
+                        "newsTitle",
+                        ICONS.news,
+                        page("settings", { news: { from: null, alone: false } })
+                    ),
+                ].filter(Boolean);
+            }
+
+            async function rescanAll() {
+                Spicetify.showNotification(t("scanning"));
+                try {
+                    await playlistIndex.sync({ force: true, concurrency: SCAN_CONCURRENCY });
+                    Spicetify.showNotification(
+                        t("rescanDone", { count: playlistIndex.playlists.size })
+                    );
+                } catch (err) {
+                    console.error("[WhoAddedThis] Rescan failed:", err);
+                    Spicetify.showNotification(t("scanError"), true);
+                }
+            }
+
+            function results() {
+                const all = commands();
+                if (words.length === 0) return all;
+                const best = (rows) =>
+                    rows
+                        .map((row) => ({ row, rank: rankOf(row.text, words) }))
+                        .filter(({ rank }) => rank > 0)
+                        .sort((a, b) => b.rank - a.rank)
+                        .map(({ row }) => row);
+                const playlists = [...playlistIndex.playlists.values()].map((pl) => ({
+                    id: pl.uri,
+                    group: t("tabPlaylists"),
+                    label: pl.name,
+                    text: searchable(pl.name),
+                    imageUrl: pl.imageUrl,
+                    icon: ICONS.playlist,
+                    run: page("playlists", { playlist: pl.uri }),
+                    inside: has.has(pl.uri) || added.has(pl.uri),
+                    also: song
+                        ? { label: t("powerAdd"), stay: true, run: () => addTo(pl) }
+                        : null,
+                }));
+                const tracks = trackSearch.find(words, POWER_ROWS).map((track) => ({
+                    id: track.uri,
+                    group: t("powerTracks"),
+                    label: track.name,
+                    small: track.artists,
+                    imageUrl: track.imageUrl,
+                    icon: ICONS.track,
+                    run: () => startScanAndOpenPurge(track.uri, { openIfEmpty: true }),
+                    also: { label: t("keyAdd"), run: () => openTicks(track.uri) },
+                }));
+                // Actions stay together under their headings. They only answer to the start
+                // of a word, so they do not push the playlists down.
+                const named = ({ text }) => words.every((word) => ` ${text}`.includes(` ${word}`));
+                return [
+                    ...all.filter(named),
+                    ...best(playlists).slice(0, POWER_ROWS),
+                    ...tracks,
+                    ...(song
+                        ? [
+                              {
+                                  id: "new",
+                                  group: t("powerAdd"),
+                                  label: t("newPlaylistNamed", { name: query.trim() }),
+                                  icon: ICONS.plus,
+                                  run: () =>
+                                      quickAdd(song, newTarget(query.trim())).catch(() => {}),
+                              },
+                          ]
+                        : []),
+                ];
+            }
+
+            const rows = results();
+            // A typo and Enter must not make a playlist.
+            const at = Math.min(active ?? (rows[0]?.id === "new" ? -1 : 0), rows.length - 1);
+
+            async function addTo(pl) {
+                if (adding || has.has(pl.uri) || added.has(pl.uri)) return;
+                setAdding(pl.uri);
+                const done = await quickAdd(song, pl).catch(() => false);
+                if (!mountedRef.current) return;
+                setAdding(null);
+                const row = listRef.current.querySelector('[aria-busy="true"] > :first-child');
+                if (done) dropInto(barRef.current.querySelector(".tp-power-song img"), row);
+                if (done) setAdded((prev) => new Set([...prev, pl.uri]));
+            }
+
+            function choose(row, second) {
+                const action = second ? row?.also : row;
+                if (!action) return;
+                if (!action.stay) togglePower(false);
+                action.run();
+            }
+
+            function onKeyDown(e) {
+                e.stopPropagation(); // The panel and Spotify do not hear it.
+                if (e.nativeEvent.isComposing) return;
+                const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+                if (step && rows.length > 0) {
+                    e.preventDefault();
+                    setActive((at + step + rows.length) % rows.length);
+                } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (!e.repeat) choose(rows[at], e.ctrlKey || e.metaKey);
+                } else if (e.key === "Tab") {
+                    e.preventDefault(); // The focus stays here.
+                } else if (e.key === "Escape") {
+                    if (query) {
+                        setQuery("");
+                        setActive(null);
+                    } else togglePower(false);
+                }
+            }
+
+            const second = rows[at]?.also;
+            return h(
+                "div",
+                {
+                    ref: barRef,
+                    className: `tp-power tp-skin-${skin}`,
+                    dir: "ltr",
+                    onMouseDown: (e) => {
+                        if (e.target === e.currentTarget) togglePower(false);
+                    },
+                    onKeyDown,
+                },
+                h(
+                    "div",
+                    { className: "tp-power-box", role: "dialog", "aria-label": t("appName") },
+                    h(
+                        "div",
+                        { className: "tp-power-top" },
+                        h("span", { className: "tp-power-mark" }, svgNode(ICONS.logo)),
+                        h("input", {
+                            ref: inputRef,
+                            type: "text",
+                            role: "combobox",
+                            "aria-expanded": true,
+                            "aria-controls": "tp-power-list",
+                            "aria-activedescendant": rows[at] ? `tp-power-${at}` : undefined,
+                            placeholder: t("powerPlaceholder"),
+                            "aria-label": t("powerPlaceholder"),
+                            spellCheck: false,
+                            value: query,
+                            onChange: (e) => {
+                                setQuery(e.target.value);
+                                setActive(null);
+                                listRef.current.scrollTop = 0;
+                            },
+                        }),
+                        playing
+                            ? h(
+                                  "span",
+                                  {
+                                      className: "tp-power-song",
+                                      title: `${t("powerSong")}: ${playing.name}`,
+                                  },
+                                  playing.imageUrl
+                                      ? h("img", { src: playing.imageUrl, alt: "" })
+                                      : null,
+                                  h("b", null, playing.name)
+                              )
+                            : null
+                    ),
+                    h(
+                        "div",
+                        {
+                            ref: listRef,
+                            id: "tp-power-list",
+                            className: "tp-power-list",
+                            role: "listbox",
+                            "aria-label": t("powerPlaceholder"),
+                        },
+                        rows.length === 0
+                            ? h("div", { className: "tp-power-none" }, t("historyNoMatch"))
+                            : null,
+                        rows.map((row, i) =>
+                            h(
+                                React.Fragment,
+                                { key: `${row.group}|${row.id}` },
+                                row.group === rows[i - 1]?.group
+                                    ? null
+                                    : h(
+                                          "div",
+                                          { className: "tp-power-group", role: "presentation" },
+                                          row.group
+                                      ),
+                                h(
+                                    "div",
+                                    {
+                                        id: `tp-power-${i}`,
+                                        className: "tp-power-row",
+                                        role: "option",
+                                        "aria-selected": i === at,
+                                        "aria-busy": adding === row.id || undefined,
+                                        onMouseDown: (e) => e.preventDefault(), // keeps the focus
+                                        onMouseMove: () => i !== at && setActive(i),
+                                        onClick: (e) => choose(row, e.ctrlKey || e.metaKey),
+                                    },
+                                    row.imageUrl
+                                        ? h("img", { src: row.imageUrl, alt: "", loading: "lazy" })
+                                        : h("span", { className: "tp-power-icon" }, svgNode(row.icon)),
+                                    h(
+                                        "span",
+                                        { className: "tp-power-label" },
+                                        h("b", null, row.label),
+                                        row.small ? h("small", null, row.small) : null
+                                    ),
+                                    row.count > 0
+                                        ? h("span", { className: "tp-power-count" }, row.count)
+                                        : null,
+                                    row.inside
+                                        ? h(
+                                              "span",
+                                              { className: "tp-power-in" },
+                                              svgNode(ICONS.check),
+                                              t("moveHas")
+                                          )
+                                        : row.also && (i === at || adding === row.id)
+                                          ? h(
+                                                "button",
+                                                {
+                                                    type: "button",
+                                                    tabIndex: -1,
+                                                    className: "tp-power-also",
+                                                    disabled: Boolean(adding),
+                                                    onClick: (e) => {
+                                                        e.stopPropagation();
+                                                        choose(row, true);
+                                                    },
+                                                },
+                                                svgNode(
+                                                    adding === row.id ? ICONS.spinner : ICONS.plus
+                                                ),
+                                                row.also.label
+                                            )
+                                          : null
+                                )
+                            )
+                        )
+                    ),
+                    h(
+                        "div",
+                        { className: "tp-power-foot", "aria-hidden": true },
+                        h(Keys, { keys: ["↑", "↓"] }),
+                        h("span", null, h(Keys, { keys: ["Enter"] }), t("powerOpen")),
+                        second && !rows[at].inside
+                            ? h("span", null, h(Keys, { keys: ["Ctrl", "Enter"] }), second.label)
+                            : null,
+                        h(
+                            "span",
+                            { className: "tp-power-esc" },
+                            h(Keys, { keys: ["Esc"] }),
+                            t("close")
+                        )
+                    )
+                )
             );
         }
 
@@ -15318,6 +19608,9 @@
                 const onKeyDown = (e) => {
                     if (e.key === "Escape") closeOverlay();
                 };
+                // Before Spotify, which has its own use for some of them.
+                const onKey = (e) =>
+                    onPanelKey(e, containerRef.current?.querySelector(".tp-panel"));
                 const onMouseDown = (e) => {
                     if (interactingRef.current) return;
                     if (
@@ -15330,6 +19623,7 @@
                 };
 
                 window.addEventListener("keydown", onKeyDown);
+                window.addEventListener("keydown", onKey, true);
                 const timer = setTimeout(() => {
                     window.addEventListener("mousedown", onMouseDown);
                 }, 0);
@@ -15337,23 +19631,27 @@
                 return () => {
                     clearTimeout(timer);
                     window.removeEventListener("keydown", onKeyDown);
+                    window.removeEventListener("keydown", onKey, true);
                     window.removeEventListener("mousedown", onMouseDown);
                 };
             }, [state.open]);
 
-            if (!state.open) return null;
+            if (!state.open && !state.power) return null;
 
             return h(
                 "div",
                 { ref: containerRef },
-                h(UnifiedWindow, {
-                    // The layouts have their own sizes.
-                    key: skin === "slice" ? "slice" : "classic",
-                    state,
-                    skin,
-                    prefs,
-                    interactingRef,
-                })
+                state.open
+                    ? h(UnifiedWindow, {
+                          // The layouts have their own sizes.
+                          key: skin === "slice" ? "slice" : "classic",
+                          state,
+                          skin,
+                          prefs,
+                          interactingRef,
+                      })
+                    : null,
+                state.power ? h(PowerBar, { key: "power", skin, prefs }) : null
             );
         };
     }
@@ -15403,6 +19701,13 @@
             ICONS.menu
         );
 
+        const ticks = new Spicetify.ContextMenu.Item(
+            t("ticksMenu"),
+            (uris) => openTicks(uris),
+            (uris) => Array.isArray(uris) && uris.some(isTrackUri),
+            ICONS.plus
+        );
+
         const copies = new Spicetify.ContextMenu.Item(
             t("copiesMenu"),
             ([uri]) => updateOverlay({ open: true, tab: "copies", kind: "copies", copiesOf: uri }),
@@ -15411,7 +19716,7 @@
             ICONS.menu
         );
 
-        menuItems = [context, copies, profile];
+        menuItems = [ticks, context, copies, profile];
         for (const item of menuItems) item.register();
     }
 
@@ -15423,18 +19728,135 @@
         // Keyboards without Latin letters
         else if (letter) key = letter.toLowerCase();
         else if (/^F\d+$/.test(e.key)) key = e.key.toLowerCase();
+        // Alone it plays and pauses.
+        else if (e.code === "Space" && (e.ctrlKey || e.altKey || e.metaKey)) key = "space";
         if (!key) return null;
         const held = ["ctrl", "alt", "shift", "meta"].filter((name) => e[`${name}Key`]);
         return [...held, key].join("+");
     }
 
-    function onShortcut(e) {
-        if (!userPrefs.shortcut || e.repeat || e.defaultPrevented) return;
-        if (e.target?.isContentEditable || e.target?.closest?.("input, textarea, select")) return;
-        if (shortcutOf(e) !== userPrefs.shortcut) return;
+    const SHORTCUT_PREFS = ["shortcut", "shortcutAdd", "shortcutPower"];
+
+    function togglePower(on = !overlayState.power) {
+        updateOverlay({ power: on });
+    }
+
+    // Before Spotify and also while typing, because nothing is typed with Ctrl. A single
+    // letter only counts outside of text fields.
+    function onPowerKey(e) {
+        const { shortcutPower } = userPrefs;
+        if (!shortcutPower || e.repeat || e.isComposing || shortcutOf(e) !== shortcutPower) return;
+        if (isTyping(e) && !/^(ctrl|alt|meta)\+/.test(shortcutPower)) return;
+        if (document.querySelector(".tp-keys-wait")) return; // It is being chosen.
         e.preventDefault();
-        if (overlayState.open) closeOverlay();
-        else openPanelForCurrentTrack();
+        e.stopPropagation();
+        togglePower();
+    }
+
+    const isTyping = ({ target }) =>
+        Boolean(target?.isContentEditable || target?.closest?.("input, textarea, select"));
+
+    function onShortcut(e) {
+        if (e.repeat || e.defaultPrevented || isTyping(e)) return;
+        const pressed = shortcutOf(e);
+        if (!pressed) return;
+        const { open, tab } = overlayState;
+        if (pressed === userPrefs.shortcut) {
+            e.preventDefault();
+            if (open) closeOverlay();
+            else openPanelForCurrentTrack();
+        } else if (pressed === userPrefs.shortcutAdd) {
+            e.preventDefault();
+            const uri = Spicetify.Player.data?.item?.uri;
+            if (open && tab === "ticks") closeOverlay();
+            else if (isTrackUri(uri)) openTicks(uri);
+            else Spicetify.showNotification(t("noPlayingTrack"), true);
+        }
+    }
+
+    // The keys inside the panel press the button that has them in data-key.
+    // The row next to one: up and down also work in a grid.
+    function rowBeside(rows, from, key) {
+        const at = rows.indexOf(from);
+        if (key === "ArrowLeft") return rows[at - 1];
+        if (key === "ArrowRight") return rows[at + 1];
+        const down = key === "ArrowDown";
+        const here = from.getBoundingClientRect();
+        let best = null;
+        for (const row of down ? rows.slice(at + 1) : rows.slice(0, at).reverse()) {
+            const box = row.getBoundingClientRect();
+            const far = down ? box.top - here.top : here.top - box.top;
+            if (far < 2) continue;
+            const aside = Math.abs(box.left - here.left);
+            if (best && far > best.far + 2) break; // the next line
+            if (!best || aside < best.aside) best = { row, far, aside };
+        }
+        return best?.row;
+    }
+
+    // From row to row, and from the search to the first one.
+    function moveFocus(e, panel) {
+        if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return false;
+        const { activeElement: focus } = document;
+        const rows = [...panel.querySelectorAll('.tp-main :is([role="checkbox"], .tp-pl)')];
+        const isRow = rows.includes(focus);
+        const sideways = e.key === "ArrowLeft" || e.key === "ArrowRight";
+        if (sideways && !(isRow && focus.closest(".tp-pl-grid"))) return false;
+        if (!isRow) {
+            const idle = !focus || focus === document.body || focus === panel;
+            const search = focus?.matches(".tp-search-input:not([role])");
+            if (!(idle || (search && e.key === "ArrowDown"))) return false;
+        }
+        const row = isRow ? rowBeside(rows, focus, e.key) : rows[0];
+        if (row) {
+            row.focus({ preventScroll: true });
+            row.scrollIntoView({ block: "nearest" });
+        } else if (isRow && e.key === "ArrowUp") {
+            panel.querySelector(".tp-search-input")?.focus();
+        }
+        return isRow || Boolean(row);
+    }
+
+    const PANEL_KEYS = { a: "a", m: "m", "ctrl+z": "undo", "ctrl+a": "all" };
+
+    function onPanelKey(e, panel) {
+        const isArrow = /^Arrow/.test(e.key);
+        if (!panel || (e.repeat && !isArrow) || e.defaultPrevented || e.isComposing) return;
+        const { guide, news, support } = overlayState;
+        // Something lies over the page, or a new shortcut is being chosen.
+        if (guide || news || support) return;
+        if (panel.querySelector(".tp-egg, .tp-menu-panel, .tp-keys-wait")) return;
+        // Clicks can remove the focused button. In the rest of Spotify the keys stay its own.
+        const { activeElement: focus } = document;
+        if (focus && focus !== document.body && !panel.contains(focus)) return;
+
+        if (isArrow) {
+            if (!moveFocus(e, panel)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
+
+        let el = null;
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            el = panel.querySelector('[data-key="save"]:enabled');
+        } else if (isTyping(e)) {
+            return;
+        } else if (e.key === "/") {
+            el = panel.querySelector(".tp-search-input");
+        } else if (e.key === "Backspace") {
+            el = panel.querySelector(".tp-back:enabled");
+        } else {
+            const pressed = shortcutOf(e)?.replace("meta+", "ctrl+");
+            if (!pressed || SHORTCUT_PREFS.some((name) => userPrefs[name] === pressed)) return;
+            const key = PANEL_KEYS[pressed] || (/^[1-6]$/.test(pressed) ? pressed : null);
+            if (key) el = panel.querySelector(`[data-key="${key}"]:enabled`);
+        }
+        if (!el) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (el.matches("input")) el.focus();
+        else el.click();
     }
 
     // The first start shows the shortcuts once.
@@ -15463,6 +19885,7 @@
     function init() {
         const last = lastVersion(); // before this start saves anything
         window.addEventListener("keydown", onShortcut);
+        window.addEventListener("keydown", onPowerKey, true);
         detectLocale();
         stats.init();
         injectStyles();
