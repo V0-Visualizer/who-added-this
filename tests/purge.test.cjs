@@ -122,7 +122,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
             },
         },
     };
-    const end = "    waitForSpicetify();\n})();";
+    const end = "  waitForSpicetify();\n})();";
     assert.ok(source.includes(end));
     vm.runInNewContext(
         source.replace(

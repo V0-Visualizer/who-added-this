@@ -1,0 +1,204 @@
+/* =================================================================
+   Slice: every playlist is a strip, the track is the lit piece, and
+   the handle fades them out as it moves across.
+   ================================================================= */
+.tp-skin-slice {
+    --tp-ink: var(--tpa-ink, #f8e9d8);
+    --tp-dim: var(--tpa-dim, color-mix(in srgb, var(--tp-ink) 90%, var(--tp-bg)));
+    --tp-bg: var(--tpa-bg);
+    --tp-deep: var(--tpa-deep);
+    --tp-rail: transparent;
+    --tp-foot: transparent;
+    --tp-mid: color-mix(in srgb, var(--tp-bg) 45%, var(--tp-deep));
+    --tp-row: var(--tp-mid);
+    --tp-card: color-mix(in srgb, var(--tp-bg) 93%, #ffffff);
+    --tp-card-hover: color-mix(in srgb, var(--tp-bg) 88%, #ffffff);
+    --tp-pop: color-mix(in srgb, var(--tp-bg) 86%, #ffffff);
+    --tp-row-hover: color-mix(in srgb, var(--tp-bg) 18%, var(--tp-deep));
+    --tp-row-line: transparent;
+    --tp-line: color-mix(in srgb, var(--tp-ink) 20%, transparent);
+    --tp-hover: color-mix(in srgb, var(--tp-deep) 60%, transparent);
+    --tp-field: var(--tp-mid);
+    --tp-edge: color-mix(in srgb, var(--tp-bg) 88%, var(--tp-ink));
+    --tp-radius: 22px;
+    --tp-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+    --tp-groove: var(--tpa-groove, inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 236, 220, 0.13));
+    --tp-well: var(--tpa-well, inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 236, 220, 0.16));
+    --tp-cut: var(--tpa-lit, var(--tp-ink));
+    --tp-cut-hover: var(--tpa-lit-hover, color-mix(in srgb, var(--tp-cut) 82%, #ffffff));
+    --tp-on-cut: var(--tpa-on-lit, var(--tp-mid));
+    --tp-lit: var(--tp-cut);
+    --tp-trail: var(--tpa-trail, color-mix(in srgb, var(--tp-cut) 87%, #000000));
+    --tp-switch: var(--tp-cut);
+    --tp-keep: var(--tp-cut);
+    --tp-on-keep: var(--tp-on-cut);
+    --tp-btn-radius: 10px;
+}
+.tps { flex-direction: column; overflow: hidden; container-type: size; }
+.tps ::selection { background: var(--tp-cut); color: var(--tp-on-cut); }
+.tps-bar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 12px 12px 0 18px;
+    flex-shrink: 0;
+    cursor: grab;
+    user-select: none;
+}
+.tps-bar:active { cursor: grabbing; }
+.tps-mark { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; }
+.tps-bar .tp-icon-btn { width: 32px; height: 30px; color: var(--tp-ink); }
+.tps-bar .tp-icon-btn[aria-current] { background: var(--tp-deep); box-shadow: var(--tp-groove); }
+.tps-bar .tp-icon-btn:last-child { margin-inline-start: 6px; }
+
+.tps-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 18px 14px;
+    flex-shrink: 0;
+    cursor: grab;
+    user-select: none;
+}
+/* Artwork sits in a socket, which stays behind when it leaves. */
+.tps-frame {
+    --pad: 3px;
+    --round: 7px;
+    position: relative;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    padding: var(--pad);
+    border-radius: calc(var(--round) + var(--pad));
+    background: var(--tp-deep);
+    box-shadow: var(--tp-groove);
+}
+.tps-frame::after {
+    content: "";
+    position: absolute;
+    inset: var(--pad);
+    border-radius: var(--round);
+    box-shadow: inset 0 0 0 1px rgba(255, 236, 218, 0.14), inset 0 1px 0 rgba(255, 236, 218, 0.22);
+    transition: opacity 0.15s ease;
+}
+.tps-pic {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--round);
+    object-fit: cover;
+    background: var(--tp-cut);
+    color: var(--tp-on-cut);
+}
+.tps-away > .tps-pic, .tps-away::after { opacity: 0; }
+.tps-cover { --pad: 4px; --round: 11px; width: 66px; height: 66px; }
+.tps-cover-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--tp-dim); }
+.tps-names { flex: 1; min-width: 0; min-height: 62px; display: flex; flex-direction: column; justify-content: center; }
+.tps-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+    padding-bottom: 2px;
+}
+.tps-title-long { font-size: 18px; letter-spacing: -0.02em; }
+.tps-artist { margin-top: 3px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tps-count {
+    flex-shrink: 0;
+    font-size: 50px;
+    font-weight: 700;
+    line-height: 62px;
+    letter-spacing: -0.06em;
+    font-variant-numeric: tabular-nums;
+}
+.tps-count span { display: inline-block; animation: tps-tick 0.24s cubic-bezier(0.2, 1.2, 0.4, 1); }
+@keyframes tps-tick { from { transform: translateY(-9px); } }
+
+.tps-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tps-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding: 0 6px 6px 12px;
+}
+.tps-list::-webkit-scrollbar { width: 6px; }
+.tps-list::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--tp-ink) 35%, transparent); border-radius: 9px; }
+.tps-strip {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 5px 10px;
+    padding: 7px 9px 7px 7px;
+    border-radius: 13px;
+    background: var(--tp-card);
+    cursor: pointer;
+    user-select: none;
+}
+.tps-strip + .tps-strip { margin-top: 4px; }
+.tps-strip:hover:not([aria-disabled="true"]) { background: var(--tp-card-hover); }
+.tps-strip[aria-disabled="true"] { cursor: default; }
+.tps-art { grid-row: span 2; align-self: center; width: 40px; height: 40px; }
+.tps-line { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13.5px; font-weight: 700; line-height: 17px; }
+.tps-line > :first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tps-spot { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tps-tick {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    border: 1.5px solid var(--tp-ink);
+    color: var(--tp-on-cut);
+}
+.tps-tick-on { background: var(--tp-cut); border-color: var(--tp-cut); }
+.tps-blocks { display: flex; height: 15px; }
+.tps-block {
+    flex: var(--w, 1) 1 0;
+    min-width: 0;
+    margin-inline-end: 3px;
+    border-radius: 4px;
+    background: var(--tp-deep);
+    box-shadow: var(--tp-groove);
+    transition: flex-grow 0.34s cubic-bezier(0.6, 0, 0.2, 1), margin 0.34s ease;
+}
+.tps-lit { position: relative; }
+.tps-lit::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 4px;
+    background: var(--tp-cut);
+    transition: opacity 0.2s ease, background 0.15s ease;
+    animation: tps-land 0.3s ease backwards;
+    animation-delay: calc(var(--n) * 35ms + 40ms);
+}
+@keyframes tps-land { from { opacity: 0; } }
+.tps-kept .tps-lit::after { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tp-cut); }
+.tps-kept .tps-pic { opacity: 0.5; }
+/* The handle wipes the color out of every selected playlist. */
+@property --tps-cut { syntax: "<length>"; inherits: true; initial-value: -60px; }
+.tps-list.tps-settle { transition: --tps-cut 0.32s cubic-bezier(0.2, 1, 0.3, 1); }
+.tps-wipe .tps-strip:not(.tps-kept), .tps-unwipe .tps-gone {
+    mask-image: linear-gradient(to right, rgba(0, 0, 0, var(--tps-dim, 0.28)) calc(var(--tps-cut) - 55px), #000 calc(var(--tps-cut) + 55px));
+}
+.tps-strip { transition: opacity 0.25s ease, background 0.15s ease; }
+/* Takes over from the wipe at the same strength, so no transition. */
+.tps-faded, .tps-working { opacity: 0.28; transition: none; }
+.tps-working { animation: tps-pulse 0.6s ease-in-out infinite alternate; }
+@keyframes tps-pulse { from { opacity: 0.28; } to { opacity: 0.5; } }
+.tps-gone { opacity: 0.42; }
+/* Undo brings the color back as its handle moves. */
+.tps-unwipe { --tps-dim: 0.42; }
+.tps-unwipe .tps-gone { opacity: 1; transition: none; }
+.tps-returning .tps-gone { opacity: 1; }
+.tps-gone .tps-tick, .tps-gone .tps-spot { visibility: hidden; }
+.tps-gone .tps-lit { flex-grow: 0; margin-inline-end: 0; box-shadow: none; }
+.tps-gone .tps-lit::after { opacity: 0; animation: none; }

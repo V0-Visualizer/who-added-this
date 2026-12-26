@@ -1,0 +1,110 @@
+/* Support screen: the panel's own parts, lit up one after another */
+.tp-give:focus { outline: none; }
+.tp-give .tps-strip { cursor: default; }
+.tp-give-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 6px 18px; flex-shrink: 0; cursor: grab; }
+.tp-give-bar .tps-mark { cursor: inherit; }
+.tp-give-body { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 0 14px; }
+.tp-give .tp-hero-total b { font-size: 80px; }
+.tp-give .tp-hero-long b { font-size: 62px; }
+.tp-give-span { margin-inline: 12px auto; font-size: 13.5px; font-weight: 700; }
+.tp-give-heat { margin-top: 14px; animation: tp-guide-row 0.45s cubic-bezier(0.2, 1, 0.3, 1) 0.3s backwards; }
+.tp-give-heat .tp-days > * { height: 11px; }
+.tp-give-heat .tp-day-on { animation-delay: calc(var(--n) * 22ms + 450ms); }
+.tp-give-week .tp-days > * { height: 34px; border-radius: 8px; }
+.tp-give-week .tp-day-on { animation-delay: calc(var(--n) * 80ms + 450ms); }
+.tp-give-names { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 5px; font-size: 11.5px; text-align: center; color: var(--tp-dim); }
+.tp-give-top { margin-top: 12px; }
+.tp-give .tp-rank { --late: 500ms; animation: tp-guide-row 0.45s cubic-bezier(0.2, 1, 0.3, 1) calc(var(--row) * 90ms + 350ms) backwards; }
+.tp-give-ask { padding: 14px 18px 4px; flex-shrink: 0; animation: tp-guide-row 0.5s cubic-bezier(0.2, 1, 0.3, 1) 0.9s backwards; }
+.tp-give-title { font-size: 22px; font-weight: 700; line-height: 1.1; letter-spacing: -0.035em; }
+.tp-give-text { margin-top: 5px; font-size: 13.5px; line-height: 1.4; color: var(--tp-dim); }
+.tp-give-dock { padding: 10px 14px 14px; flex-shrink: 0; }
+.tp-give-slot { height: 56px; padding: 5px; border-radius: 14px; background: var(--tp-deep); box-shadow: var(--tp-groove); }
+/* It starts as the key of the slider with a cup on it, pulls back a little,
+   stretches over the groove and lets the words out. */
+.tp-give-go { position: relative; isolation: isolate; overflow: hidden; width: 100%; height: calc(100% - 3px); margin-top: -1px; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: linear-gradient(color-mix(in srgb, var(--tp-cut) 90%, #ffffff), var(--tp-cut) 55%); color: color-mix(in srgb, var(--tp-on-cut) 90%, var(--tp-cut)); font: inherit; font-size: 15.5px; font-weight: 700; letter-spacing: 0.005em; text-shadow: 0 1px 0 color-mix(in srgb, var(--tp-cut) 68%, #ffffff); cursor: pointer; animation: tp-give-key 0.38s cubic-bezier(0.2, 1.7, 0.4, 1) 0.8s backwards, tp-give-grow 0.72s 1.25s backwards; }
+@keyframes tp-give-key { from { opacity: 0; scale: 0.5; transform-origin: 28px 50%; } to { transform-origin: 28px 50%; } }
+@keyframes tp-give-grow {
+    from { width: 56px; animation-timing-function: ease-out; }
+    22% { width: 46px; animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1); }
+    to { width: 100%; }
+}
+.tp-give-word { display: grid; grid-template-columns: 1fr; animation: tp-give-word 0.5s cubic-bezier(0.4, 0, 0.1, 1) 1.42s backwards; }
+.tp-give-word > span { min-width: 0; overflow: hidden; padding: 4px 0 4px 10px; white-space: nowrap; animation: tp-give-ink 0.55s ease 1.5s backwards; }
+@keyframes tp-give-word { from { grid-template-columns: 0fr; } }
+@keyframes tp-give-ink { from { opacity: 0; filter: blur(5px); padding-inline: 0; } }
+.tp-give-go::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%); transform: translateX(-100%); animation: tp-give-shine 0.8s ease-in-out 1.95s; }
+@keyframes tp-give-shine { to { transform: translateX(100%); } }
+/* Steam, once when it opens and as long as the pointer is on it */
+.tp-give-go svg path:last-child { animation: tp-give-steam 1.1s ease-in-out 1.95s 2; }
+.tp-give-go:hover svg path:last-child { animation: tp-give-steam 1.1s ease-in-out infinite; }
+@keyframes tp-give-steam { 0% { opacity: 0; transform: translateY(1.5px); } 45% { opacity: 1; } 100% { opacity: 0; transform: translateY(-1.5px); } }
+/* The same yellow as the coffee button in the bar */
+.tp-give-go::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#ffe545, #fbd000); clip-path: circle(0 at 32% 50%); transition: clip-path 0.45s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.tp-give-go:hover, .tp-give-go:focus-visible { color: #2b1206; text-shadow: 0 1px 0 #fff3a0; }
+.tp-give .tp-give-go:hover, .tp-give .tp-give-go:focus-visible { --side: #a98600; }
+.tp-give-go:hover::before, .tp-give-go:focus-visible::before { clip-path: circle(130% at 32% 50%); }
+.tp-give-go:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 2px; }
+.tp-give-go svg { display: block; width: 21px; height: 21px; transition: transform 0.32s cubic-bezier(0.2, 1.8, 0.4, 1); }
+.tp-give-go:hover svg { transform: rotate(-9deg) scale(1.12); }
+@container (max-height: 530px) {
+    .tp-give .tp-hero-total b { font-size: 60px; }
+    .tp-give .tp-hero-long b { font-size: 44px; }
+    .tp-give-top, .tp-give-heat { margin-top: 12px; }
+    .tp-give-week .tp-days > * { height: 26px; }
+    .tp-give .tp-rank:nth-child(3) { display: none; }
+    .tp-give-title { font-size: 18px; }
+}
+@container (max-height: 440px) {
+    .tp-give-bar { padding-top: 8px; padding-bottom: 0; }
+    .tp-give-top { display: none; }
+    .tp-give-heat .tp-days > * { height: 9px; }
+    .tp-give-week .tp-days > * { height: 28px; }
+    .tp-give-ask { padding-top: 8px; }
+    .tp-give-title { font-size: 16px; }
+    .tp-give-text { font-size: 12px; }
+    .tp-give-slot { height: 46px; padding: 4px; }
+    .tp-give-dock { padding: 7px 12px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tp-give *, .tp-give-go::after, .tp-top-list .tp-rank, .tp-cleared *, .tp-days > *, .tp-hero-parts span, .tp-rank .tps-lit::after { animation: none !important; }
+}
+
+.tps-support {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 7px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--tp-deep);
+    box-shadow: var(--tp-groove);
+    color: var(--tp-ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.22s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+/* The yellow spreads out from the cup. */
+.tps-support::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(#ffe545, #fbd000);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    clip-path: circle(0 at 50% 50%);
+    transition: clip-path 0.36s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.tps-support svg { width: 15px; height: 15px; color: var(--tpa-cup, #ffdd00); transition: color 0.22s ease, transform 0.32s cubic-bezier(0.2, 1.8, 0.4, 1); }
+.tps-support:hover, .tps-support:focus-visible { color: #2b1206; box-shadow: 0 3px 9px rgba(0, 0, 0, 0.32); transform: translateY(-1px); }
+.tps-support:hover::before, .tps-support:focus-visible::before { clip-path: circle(150% at 50% 50%); }
+.tps-support:hover svg, .tps-support:focus-visible svg { color: #2b1206; transform: rotate(-9deg) scale(1.1); }
+.tps-support:active { transform: scale(0.97); }
+.tps-support-slot { display: inline-flex; margin-inline: 12px auto; }

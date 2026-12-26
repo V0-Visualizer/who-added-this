@@ -1,0 +1,76 @@
+/* Protected playlists */
+.tp-lock {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 21px;
+    margin-block: -3px;
+    padding: 0;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--tp-ink);
+    cursor: pointer;
+}
+.tp-lock svg { opacity: 0.5; }
+.tp-lock:hover { background: var(--tp-hover); }
+.tp-lock:hover svg, .tp-lock-on svg { opacity: 1; }
+.tp-lock-on { background: color-mix(in srgb, var(--tp-ink) 16%, transparent); }
+[aria-disabled="true"] .tp-lock { pointer-events: none; }
+[aria-disabled="true"] .tp-lock:not(.tp-lock-on) { visibility: hidden; }
+
+/* The question before a locked playlist is ticked */
+.tp-ask {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-block: -4px -5px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: default;
+    animation: tps-appear 0.18s ease;
+}
+@keyframes tps-appear { from { opacity: 0; } }
+.tp-ask > span { flex: 1; min-width: 0; }
+.tp-ask button {
+    flex-shrink: 0;
+    height: 25px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--tp-ink) 16%, transparent);
+    color: var(--tp-ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.tp-ask button:hover { background: color-mix(in srgb, var(--tp-ink) 26%, transparent); }
+.tp-ask .tp-ask-yes, .tp-ask .tp-ask-yes:hover { background: var(--tp-cut); color: var(--tp-on-cut); }
+.tps .tp-ask { margin-block: -3px -4px; }
+.tps .tp-ask button { height: 22px; }
+.tp-row > .tp-ask { flex: 1; margin-block: 0; }
+.tp-row .tp-row-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Artwork opens its page */
+.tp-open { position: relative; display: inline-flex; flex-shrink: 0; cursor: pointer; }
+.tp-open-hint {
+    position: absolute;
+    inset: var(--pad, 0px);
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--round, 5px);
+    background: rgba(0, 0, 0, 0.58);
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+.tp-open:hover > .tp-open-hint, .tp-open:focus-visible > .tp-open-hint { opacity: 1; }
+.tp-link { cursor: pointer; }
+.tp-link:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.tp-setting-desc { margin: -3px 0 9px; font-size: 12.5px; line-height: 1.45; color: var(--tp-dim); }

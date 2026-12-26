@@ -2924,19 +2924,20 @@ const scenarios = {
         const versions = (page) => page.locator(".tp-news h3").evaluateAll((all) =>
             all.map((el) => el.firstChild.textContent)
         );
-        const all = ["1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
+        const all = ["1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
+        const newer = (version) => all.slice(0, all.indexOf(version));
         const update = { who_added_this_update_v1: "{}" };
         // null: from a time when the version was not written down.
         for (const [before, storage, seen] of [
-            [null, {}, all.slice(0, 6)],
-            [null, update, all.slice(0, 4)],
-            ["1.2.0", {}, all.slice(0, 3)],
+            [null, {}, newer("1.0.0")],
+            [null, update, newer("1.1.0")],
+            ["1.2.0", {}, newer("1.2.0")],
         ]) {
             const { page, errors, context } = await openMock(browser, { before, storage });
             await page.waitForSelector(".tp-news");
             assert.deepEqual(await versions(page), seen);
             const text = await page.textContent(".tp-news-head");
-            assert.match(text, before ? /Updated from 1\.2\.0 to 1\.5\.0/ : /Version 1\.5\.0/);
+            assert.ok(text.includes(before ? `Updated from ${before} to ${all[0]}` : `Version ${all[0]}`));
             await page.click(".tp-news .tp-btn");
             await page.waitForSelector(panel, { state: "detached" });
 

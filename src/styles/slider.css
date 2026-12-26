@@ -1,0 +1,201 @@
+/* The groove fills up behind the knob. The fill carries its own copy of the
+   label, one knob width further back, so the words run on past the knob. */
+.tps-trail {
+    position: absolute;
+    inset: 5px;
+    display: flex;
+    align-items: center;
+    border-radius: 10px;
+    background: var(--tp-trail);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.28);
+    color: var(--tp-on-cut);
+    pointer-events: none;
+}
+.tps-slide-off .tps-trail { visibility: hidden; }
+.tps-slide .tps-trail .tps-slide-label { margin-inline: -5px; width: calc(100% + 10px); flex-shrink: 0; padding-inline: 12px 68px; }
+.tps-slide .tps-trail b { animation: none; background: none; color: inherit; }
+.tps-trail .tps-slide-count { background: var(--tp-on-cut); color: var(--tp-cut); }
+/* While Spotify works, light keeps running over the full groove. */
+.tps-slide-busy .tps-trail::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.34) 50%, transparent 70%);
+    animation: tps-sheen 1.5s ease-in-out infinite;
+}
+/* The full groove of the finished slide fades into the empty one. */
+.tps-slide-back:not(.tps-slide-busy)::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 10px;
+    background: var(--tp-trail);
+    opacity: 0;
+    animation: tps-drain 0.45s ease;
+}
+@keyframes tps-sheen { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes tps-drain { from { opacity: 1; } }
+.tps-slide-label {
+    position: relative;
+    /* Centered in the space the knob leaves free. */
+    width: 100%;
+    padding-inline: 68px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    font-size: 16px;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+    text-align: center;
+    pointer-events: none;
+}
+/* Light runs along the words in the direction of the slide. */
+.tps-slide-label b {
+    font-weight: 700;
+    background: linear-gradient(100deg, color-mix(in srgb, var(--tp-ink) 66%, var(--tp-bg)) 40%, var(--tp-ink) 50%, color-mix(in srgb, var(--tp-ink) 66%, var(--tp-bg)) 60%) 100% 0 / 260% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: tps-glint 2.6s linear infinite;
+}
+.tps-slide-back .tps-slide-label b { animation-direction: reverse; }
+@keyframes tps-glint { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.tps-slide-count {
+    min-width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    padding: 0 7px;
+    border-radius: 8px;
+    background: var(--tp-cut);
+    color: var(--tp-on-cut);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 24px;
+    font-variant-numeric: tabular-nums;
+}
+.tps-slide-back .tps-slide-label { padding-inline: 12px 68px; }
+.tps-slide-back .tps-trail .tps-slide-label { padding-inline: 68px 12px; }
+.tps-knob {
+    position: absolute;
+    top: 4px;
+    left: 5px;
+    width: 56px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--tp-cut);
+    color: var(--tp-on-cut);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+}
+/* The last step sits in the same groove. After an undo, the knob grows into it. */
+.tps .tps-close {
+    position: absolute;
+    inset: 4px 5px 8px;
+    height: auto;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+.tps .tps-close:hover { background: var(--tp-cut-hover); filter: none; }
+.tps .tps-close:active:not(:disabled) { transform: none; scale: none; }
+.tps .tps-close:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 2px; }
+.tps-close span { display: inline-flex; align-items: center; gap: 8px; }
+.tps-close svg { width: 14px; height: 14px; transition: rotate 0.3s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.tps-close:hover svg { rotate: 90deg; }
+.tps-close-grow { animation: tps-grow 0.42s cubic-bezier(0.2, 1, 0.3, 1); }
+.tps-close-grow span { animation: tps-land 0.25s ease 0.14s backwards; }
+@keyframes tps-grow { from { inset-inline-end: calc(100% - 61px); } }
+.tps-knob:active { cursor: grabbing; }
+/* Solid keys: a face on top of its own side. Pressed, the face goes down until
+   the side is gone. The slider's key stays down while it is dragged and works. */
+.tps-knob, .tps .tps-close, .tp-give .tp-give-go, .tp-guide-end .tp-btn {
+    --edge: 4px;
+    --side: color-mix(in srgb, var(--tp-cut) 62%, #000000);
+    box-shadow: 0 var(--edge) 0 var(--side), 0 calc(var(--edge) + 2px) 7px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    transition: translate 0.2s cubic-bezier(0.2, 1.8, 0.4, 1), box-shadow 0.2s cubic-bezier(0.2, 1.8, 0.4, 1), background 0.15s ease, color 0.22s ease;
+}
+.tps-knob.tps-settle { transition: transform 0.42s cubic-bezier(0.2, 1, 0.3, 1), translate 0.2s cubic-bezier(0.2, 1.8, 0.4, 1), box-shadow 0.2s ease; }
+.tps-knob:active:not(:disabled), .tps-slide-busy .tps-knob, .tps .tps-close:active, .tp-give .tp-give-go:active, .tp-guide-end .tp-btn:active {
+    translate: 0 var(--edge);
+    transform-origin: 50% 100%;
+    box-shadow: 0 0 0 var(--side), 0 0 2px rgba(0, 0, 0, 0.5), inset 0 2px 5px rgba(0, 0, 0, 0.32);
+    transition-duration: 0.06s;
+    transition-timing-function: ease-out;
+}
+/* The spot under the pointer stays part of the key when the face sinks. */
+.tps .tps-close:active::after, .tp-guide-end .tp-btn:active::after { content: ""; position: absolute; inset: calc(-1 * var(--edge) - 1px) 0 0; }
+.tps-knob span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; transition: opacity 0.14s ease, scale 0.24s cubic-bezier(0.2, 1.7, 0.4, 1), translate 0.2s ease; }
+.tps-knob:hover:not(:disabled) .tps-knob-go { translate: calc(3px * var(--dir, 1)) 0; }
+/* Far enough: letting go now does it. */
+.tps-knob-do svg, .tps-knob .tp-spin { width: 20px; height: 20px; }
+.tps-knob-do, .tps-armed .tps-knob-go { opacity: 0; scale: 0.5; }
+.tps-armed .tps-knob-do { opacity: 1; scale: 1; }
+.tps-knob:disabled { cursor: default; opacity: 0.45; }
+.tps-knob:hover:not(:disabled) { background: var(--tp-cut-hover); }
+.tps-slide-busy .tps-knob:disabled { opacity: 1; }
+.tps-settle { transition: transform 0.42s cubic-bezier(0.2, 1, 0.3, 1), clip-path 0.42s cubic-bezier(0.2, 1, 0.3, 1); }
+.tps-nudge { animation: tps-nudge 0.5s ease; }
+@keyframes tps-nudge { 40% { translate: calc(22px * var(--dir, 1)) 0; } 70% { translate: calc(-3px * var(--dir, 1)) 0; } }
+
+/* History and settings share their content with the other skins. */
+.tps .tp-main { border-radius: 0; }
+.tps .tp-header { height: auto; padding: 14px 18px 12px; border: 0; }
+.tps .tp-header .tp-icon-btn { display: none; }
+.tps .tp-header .tp-title { font-size: 27px; font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; padding-bottom: 2px; }
+.tps .tp-header .tp-subtitle { font-size: 14px; }
+.tps .tp-main > .tp-search-wrap { padding: 0 14px 6px; }
+.tps .tp-main > .tp-scroll { padding: 4px 14px 10px; gap: 6px; }
+.tps .tp-history-card { padding: 11px; border-radius: 13px; }
+/* A removal leaves holes; undo fills them again. */
+.tps .tp-history-tags .tp-pill { padding: 4px 8px; background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tp-ink) 60%, transparent); color: var(--tp-ink); }
+.tps .tp-history-restored .tp-history-tags .tp-pill { background: var(--tp-cut); box-shadow: none; color: var(--tp-on-cut); }
+.tps .tp-pill-restored { background: none; color: var(--tp-ink); }
+.tps .tp-settings-body { padding: 4px 18px 16px; }
+.tps .tp-section-label { color: var(--tp-ink); font-size: 14px; }
+.tps .tp-footer { border: 0; }
+.tps .tp-footer-slim { padding: 3px 18px 7px; }
+.tps .tp-footer-slim .tp-btn { margin-inline: -10px; }
+.tps .tp-files { gap: 24px; }
+.tps .tp-switch-on::after { background: var(--tp-on-cut); }
+.tp-version-row { display: flex; align-items: center; gap: 4px; }
+
+@container (max-width: 355px) {
+    .tps-slide-label { font-size: 14.5px; gap: 7px; }
+}
+
+@container (max-height: 380px) {
+    .tps-head { padding: 6px 18px 8px; }
+    .tps-cover { --round: 8px; width: 48px; height: 48px; }
+    .tps-names { min-height: 46px; }
+    .tps-title { font-size: 19px; -webkit-line-clamp: 1; }
+    .tps-count { font-size: 42px; line-height: 46px; }
+    .tps .tp-header { padding: 6px 18px 8px; }
+    .tps .tp-header .tp-title { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tps-lit::after, .tps-working, .tps-count span, .tps-nudge { animation: none; }
+    .tps-block, .tps-lit::after, .tps-strip, .tps-list, .tps-list.tps-settle, .tps-settle, .tps-knob span, .tps-close svg { transition: none; }
+}
+
+/* Slice in the appearance picker */
+.tp-mini-slice { position: absolute; inset: 0; padding: 11px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--tp-bg); }
+.tp-mini-slice .tps-blocks { height: 11px; }
+.tp-mini-slice .tps-lit::after { animation: none; }
+.tp-mini-slice .tps-slide { height: 24px; margin-top: auto; border-radius: 7px; }
+.tp-mini-slice .tps-knob { --edge: 2px; top: 3px; left: 3px; width: 26px; height: 17px; border-radius: 5px; }
+.tp-mini-slice .tps-knob svg { width: 10px; height: 10px; }
+.tp-skin-card-wide { grid-column: 1 / -1; }
+
+@media (prefers-reduced-motion: reduce) {
+    .tp-panel, .tp-power, .tp-power-box, .tp-result-mark, .tp-select-list, .tp-keys kbd, .tp-guide, .tp-guide-mark, .tp-guide-rows > div { animation: none; }
+    .tp-row, .tp-switch::after, .tp-btn, .tp-np-btn, .tp-accent, .tp-row-count { transition: none; }
+    .tp-row-gone { transform: none; }
+    .tp-spin { animation-duration: 2s; }
+}

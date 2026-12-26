@@ -1,0 +1,46 @@
+/* Now Playing trigger */
+.tp-np-btn {
+    --tp-np-ink: var(--spice-text, #ffffff);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 7px;
+    margin-inline-start: 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--spice-subtext, #b3b3b3);
+    font-family: var(--font-family, CircularSp, system-ui, sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+    position: relative;
+    vertical-align: middle;
+    transition: color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+}
+.tp-np-btn:hover {
+    color: var(--tp-np-ink);
+    background: color-mix(in srgb, var(--tp-np-ink) 14%, transparent);
+}
+.tp-np-btn:active { transform: scale(0.95); }
+.tp-np-btn.tp-np-has-count {
+    padding: 0 9px 0 8px;
+    color: var(--tpa-on, #ffefd9);
+    background: var(--tpa-bright);
+}
+.tp-np-btn.tp-np-has-count:hover {
+    color: #ffffff;
+    background: color-mix(in srgb, var(--tpa-bright) 86%, #ffffff);
+}
+.tp-np-btn.tp-np-active,
+.tp-np-btn.tp-np-active:hover {
+    color: var(--tpa-on-active, var(--tpa-bg));
+    background: var(--tpa-active, #ffefd9);
+}
+.tp-np-btn.tp-np-active:hover { background: #ffffff; }
+.tp-np-text:empty { display: none; }
