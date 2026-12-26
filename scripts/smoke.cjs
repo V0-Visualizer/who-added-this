@@ -204,7 +204,7 @@ const scenarios = {
         await page.click(badge);
         await page.click('[aria-label="Settings"]');
         await page.evaluate(() => (window.open = (url) => (window.opened = url)));
-        const send = page.locator(".tp-feedback-end button");
+        const send = page.locator(".tp-feedback:not(.tp-diag) .tp-feedback-end button");
         assert.ok(await send.isDisabled(), "nothing to send yet");
 
         // Typing the shortcut must not close the panel, and closing it keeps the text.
@@ -214,6 +214,7 @@ const scenarios = {
         await page.click('[aria-label="Statistics"]');
         await page.click('[aria-label="Settings"]');
         await send.click();
+        await page.waitForFunction(() => window.opened);
         const url = new URL(await page.evaluate(() => window.opened));
         assert.equal(url.origin + url.pathname, "https://github.com/V0-Visualizer/who-added-this/issues/new");
         assert.equal(url.searchParams.get("title"), "Idea: Undo & put it #1");
@@ -221,13 +222,182 @@ const scenarios = {
             url.searchParams.get("body"),
             /^Undo & put it #1\nat the wrong spot\n\n---\nWho Added This\?! [\d.]+, Spotify 1\.3\.14, Spicetify 2\.46\.7, windows, /
         );
-        assert.match(await page.textContent(".tp-feedback-end"), /Opened in your browser/);
+        assert.match(await page.textContent(".tp-feedback:not(.tp-diag) .tp-feedback-end"), /Opened in your browser/);
 
-        // The longest text in a wide script still fits in an address.
-        await page.fill(".tp-feedback textarea", "曲".repeat(700));
+        // An idea needs no diagnostics. A problem has them, unless they are turned off.
+        const add = page.locator('.tp-feedback [role="switch"]');
+        assert.equal(await add.count(), 0);
+        const sent = async () => {
+            await page.evaluate(() => (window.opened = null));
+            await send.click();
+            await page.waitForFunction(() => window.opened);
+            const address = await page.evaluate(() => window.opened);
+            return { address, text: new URL(address).searchParams.get("body") };
+        };
+        await page.click('.tp-feedback [role="radio"]:nth-child(1)');
+        assert.equal(await add.getAttribute("aria-checked"), "true");
+        const full = await sent();
+        assert.ok(full.address.length <= 2000);
+        assert.match(full.text, /^Undo & put it #1\nat the wrong spot\n\n<details><summary>Diagnostics/);
+        assert.match(full.text, /Index: 6 playlists[^]*Last errors[^]*Last steps[^]*opened settings[^]*<\/details>$/);
+        await add.click();
+        assert.doesNotMatch((await sent()).text, /Diagnostics|Index:/);
+        assert.match((await sent()).text, /---\nWho Added This/);
+        await page.click('[aria-label="Statistics"]');
+        await page.click('[aria-label="Settings"]');
+        assert.equal(await add.getAttribute("aria-checked"), "false", "the choice stays");
+        await add.click();
+
+        // With a long message and many errors, the oldest ones are left out.
+        await page.evaluate(() => {
+            for (let i = 0; i < 12; i++) {
+                const err = new Error(`number ${i}\n\n${"broken ".repeat(12)}`);
+                err.stack = "Error\n    at foo (https://cdn/who-added-this.js:1:1)";
+                Promise.reject(err);
+            }
+        });
+        await page.waitForFunction(
+            () => JSON.parse(localStorage.spicetify_track_purger_problems_v1 || "[]").length === 12
+        );
+        await page.fill(".tp-feedback textarea", "It did not work, ğüşiöç. ".repeat(16));
+        const cut = await sent();
+        assert.ok(cut.address.length <= 2000);
+        assert.match(cut.text, /Index: 6 playlists[^]*\(shortened\)\n```\n<\/details>$/);
+        assert.match(cut.text, /number 11 broken/, "the newest error is there");
+        assert.doesNotMatch(cut.text, /number 0 broken/);
+
+        // A text that is too long for an address is copied, and the page says so.
+        const long = "曲".repeat(700);
+        await page.fill(".tp-feedback textarea", long);
+        await page.evaluate(() => {
+            window.opened = null;
+            Spicetify.Platform.ClipboardAPI = { copy: async (text) => (window.copied = text) };
+        });
         await send.click();
-        assert.ok((await page.evaluate(() => window.opened.length)) < 8000);
+        await page.waitForFunction(() => window.opened);
+        assert.ok((await page.evaluate(() => window.opened.length)) <= 2000);
+        const copied = await page.evaluate(() => window.copied);
+        assert.ok(copied.startsWith(long) && copied.includes("Index: 6 playlists"));
+        const body = new URL(await page.evaluate(() => window.opened)).searchParams.get("body");
+        assert.match(body, /Paste here.*\n\n曲+…$/);
+        assert.match(await page.evaluate(() => mock.notifications.at(-1).text), /are copied/);
+        // Without a clipboard nothing is left out.
+        await page.evaluate(() => {
+            window.opened = null;
+            Spicetify.Platform.ClipboardAPI = { copy: () => Promise.reject(new Error("no")) };
+        });
+        await send.click();
+        await page.waitForFunction(() => window.opened);
+        assert.ok(new URL(await page.evaluate(() => window.opened)).searchParams.get("body").includes(long));
+        // The 12 from above are thrown on purpose.
+        assert.deepEqual(errors.filter((text) => !/^number \d+\s+broken/.test(text)), []);
+    },
+    diagnostics: async (browser) => {
+        for (const works of [true, false]) {
+            const { page, errors } = await openMock(browser, {
+                storage: { "marketplace:installed-extensions": '["marketplace:installed:a/b/dist/sort-play.js"]' },
+                setup: `(${(works) => {
+                    Spicetify.Platform.ClipboardAPI = {
+                        copy: async (text) => {
+                            if (!works) throw new Error("no");
+                            window.copied = text;
+                        },
+                    };
+                    Spicetify.Config = { version: "2.46.7", extensions: ["who-added-this.js", "loop.js"] };
+                    mock.failRead.add("Gym rotation");
+                }})(${works})`,
+            });
+            await page.waitForFunction((s) => document.querySelector(s)?.textContent === "5", badge);
+            await page.click(badge);
+            await page.click('[aria-label="Settings"]');
+            await page.click(".tp-diag-copy");
+            await page.waitForSelector(".tp-diag-text");
+            const text = await page.textContent(".tp-diag-text");
+            assert.match(text, /Spicetify 2\.46\.7/);
+            assert.match(text, /Index: 5 playlists, 2 songs, 9 entries/);
+            assert.match(text, /could not be read: 1/);
+            assert.match(text, /Other extensions: loop\.js, sort-play\.js/);
+            assert.match(text, /Missing in Spotify: nothing\nNot there, but not needed: PlaylistAPI\.getMetadata/);
+            assert.match(text, /panel \d+x\d+, window/);
+            assert.match(text, /Changed settings: none/);
+            assert.match(text, /Last steps \(UTC\):\n- [\d:]+ opened purge\n- [\d:]+ opened settings\n/);
+            assert.match(text, /Failed to index a playlist: /);
+            for (const name of ["Gym", "Road trip", "Paper Lanterns", "Mira", "demo"])
+                assert.ok(!text.includes(name), name);
+            const status = await page.textContent(".tp-diag [role=status]");
+            assert.match(status, works ? /^Copied$/ : /could not be copied/i);
+            if (works) assert.equal(await page.evaluate(() => window.copied), text);
+            await page.click('.tp-diag button:has-text("Hide")');
+            assert.equal(await page.locator(".tp-diag-text").count(), 0);
+            assert.deepEqual(errors, []);
+        }
+    },
+    "a crash": async (browser) => {
+        const { page, errors } = await openMock(browser, {});
+        await page.click(badge);
+        await page.waitForSelector(panel);
+        await page.evaluate(() => {
+            window.open = (url) => (window.opened = url);
+            Spicetify.Platform.ClipboardAPI = { copy: async (text) => (window.copied = text) };
+            window.format = Intl.NumberFormat;
+            Intl.NumberFormat = function () {
+                throw new TypeError("broken spotify:playlist:abc");
+            };
+        });
+        await page.click('[aria-label="Settings"]');
+        await page.waitForSelector(".tp-crash");
+        await page.click('.tp-crash button:has-text("GitHub")');
+        await page.waitForFunction(() => window.opened);
+        const url = new URL(await page.evaluate(() => window.opened));
+        assert.equal(url.searchParams.get("title"), "Panel crashed: broken spotify:playlist:…");
+        assert.ok(url.href.length <= 2000);
+        assert.match(url.searchParams.get("body"), /What were you doing/);
+        assert.equal(await page.evaluate(() => window.copied), undefined, "nothing to paste");
+        const details = url.searchParams.get("body");
+        assert.match(details, /Panel crashed: TypeError: broken spotify:playlist:…/);
+        assert.match(details, /opened settings/);
+        // Still broken, then not any more.
+        await page.click('.tp-crash button:has-text("Try again")');
+        await page.waitForSelector(".tp-crash");
+        await page.evaluate(() => (Intl.NumberFormat = window.format));
+        await page.click('.tp-crash button:has-text("Try again")');
+        await page.waitForSelector(".tp-settings-body");
+        assert.equal(await page.locator(".tp-crash").count(), 0);
         assert.deepEqual(errors, []);
+    },
+    "something missing in Spotify": async (browser) => {
+        const setup = () => delete Spicetify.Platform.PlaylistAPI.add;
+        const { page, errors, context } = await openMock(browser, { setup });
+        const said = (page) =>
+            page.evaluate(() => mock.notifications.filter(({ text }) => /may not work/.test(text)).length);
+        await page.click(badge);
+        assert.equal(await said(page), 1);
+        await page.click('[aria-label="Settings"]');
+        assert.match(await page.textContent(".tp-compat"), /needs: PlaylistAPI\.add\./);
+        assert.deepEqual(errors, []);
+        // Without a whole part it cannot start, and says so after a while.
+        const stuck = await openMock(browser, {
+            starts: false,
+            setup: () => {
+                delete Spicetify.Platform.RootlistAPI;
+                const now = Date.now;
+                setTimeout(() => (Date.now = () => now() + 61000), 500);
+            },
+        });
+        await stuck.page.waitForFunction(() => mock.notifications.length > 0);
+        await stuck.page.waitForTimeout(500);
+        assert.deepEqual(
+            await stuck.page.evaluate(() => mock.notifications.map(({ text }) => text)),
+            ["Who Added This?! cannot start with this version of Spotify. Missing: RootlistAPI"]
+        );
+        // Said once, and the note goes away when it is there again.
+        const again = await openMock(browser, { setup, context });
+        await again.page.waitForSelector(badge);
+        assert.equal(await said(again.page), 0);
+        const fine = await openMock(browser, { context });
+        await fine.page.click(badge);
+        await fine.page.click('[aria-label="Settings"]');
+        assert.equal(await fine.page.locator(".tp-compat").count(), 0);
     },
     updates: async (browser) => {
         const release = (hours, tag_name = "v99.0.0") => ({
@@ -2308,6 +2478,30 @@ const scenarios = {
         const tab = (name) => () => page.click(`.tp-panel [aria-label="${name}"]`);
         await step("open", () => page.click(badge), ".tp-panel");
         await step("playlists", tab("Playlists"), ".tp-pl");
+        // The cards follow in parts, but all of them come, each with its real height.
+        await page.waitForFunction(() => document.querySelectorAll(".tp-pl").length === 910);
+        const high = await page.evaluate(() => {
+            const list = document.querySelector(".tp-sortable");
+            const before = list.scrollHeight;
+            for (const el of document.querySelectorAll(".tp-pl")) el.style.contentVisibility = "visible";
+            const after = list.scrollHeight;
+            for (const el of document.querySelectorAll(".tp-pl")) el.style.contentVisibility = "";
+            return [before, after];
+        });
+        assert.equal(high[0], high[1]);
+        // Going back from a playlist far down shows the same place.
+        await page.$eval(".tp-sortable", (el) => (el.scrollTop = 20000));
+        const far = await page.evaluate(() => {
+            const { left, top, width, height } = document.querySelector(".tp-sortable").getBoundingClientRect();
+            const card = document.elementFromPoint(left + width / 2, top + height / 2).closest(".tp-pl");
+            return card?.getAttribute("aria-label");
+        });
+        assert.ok(far);
+        await page.click(`.tp-pl[aria-label="${far}"]`);
+        await page.waitForSelector(".tp-tidy");
+        await page.locator('[aria-label="Back"]').first().click();
+        await page.waitForSelector(".tp-pl");
+        assert.equal(await page.$eval(".tp-sortable", (el) => el.scrollTop), 20000);
         await step(
             "10,000 tracks",
             () => page.locator('.tp-pl[aria-label="Big 3"]').click(),
@@ -2730,19 +2924,19 @@ const scenarios = {
         const versions = (page) => page.locator(".tp-news h3").evaluateAll((all) =>
             all.map((el) => el.firstChild.textContent)
         );
-        const all = ["1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
+        const all = ["1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
         const update = { who_added_this_update_v1: "{}" };
         // null: from a time when the version was not written down.
         for (const [before, storage, seen] of [
-            [null, {}, all.slice(0, 5)],
-            [null, update, all.slice(0, 3)],
-            ["1.2.0", {}, all.slice(0, 2)],
+            [null, {}, all.slice(0, 6)],
+            [null, update, all.slice(0, 4)],
+            ["1.2.0", {}, all.slice(0, 3)],
         ]) {
             const { page, errors, context } = await openMock(browser, { before, storage });
             await page.waitForSelector(".tp-news");
             assert.deepEqual(await versions(page), seen);
             const text = await page.textContent(".tp-news-head");
-            assert.match(text, before ? /Updated from 1\.2\.0 to 1\.4\.0/ : /Version 1\.4\.0/);
+            assert.match(text, before ? /Updated from 1\.2\.0 to 1\.5\.0/ : /Version 1\.5\.0/);
             await page.click(".tp-news .tp-btn");
             await page.waitForSelector(panel, { state: "detached" });
 

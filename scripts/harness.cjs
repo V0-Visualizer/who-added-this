@@ -24,7 +24,7 @@ async function launch() {
 
 async function openMock(
     browser,
-    { setup, storage = {}, viewport, context, guide = false, before, release, src, ...options } = {}
+    { setup, storage = {}, viewport, context, guide = false, before, release, src, starts = true, ...options } = {}
 ) {
     // Pass a context to act as the next start of the same Spotify.
     context ??= await browser.newContext({
@@ -76,7 +76,8 @@ async function openMock(
         );
     }
     await page.addScriptTag(src ? { url: src } : { content });
-    await page.waitForSelector("#tp-nowplaying-btn");
+    // starts: false for a Spotify it cannot start in.
+    if (starts) await page.waitForSelector("#tp-nowplaying-btn");
     return { page, errors, context };
 }
 

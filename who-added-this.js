@@ -1,12 +1,12 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.4.0
+// VERSION: 1.5.0
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 (function WhoAddedThis() {
     "use strict";
 
-    const VERSION = "1.4.0";
+    const VERSION = "1.5.0";
     // The keys keep the first name of the extension, so nothing saved gets lost.
     const STORAGE_KEY = "spicetify_track_purger_history_v1";
     const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
@@ -35,6 +35,15 @@
     const VERSION_STORAGE_KEY = "spicetify_track_purger_version_v1";
     const PEOPLE_STORAGE_KEY = "spicetify_track_purger_people_v1";
     const CHECKED_STORAGE_KEY = "spicetify_track_purger_checked_v1";
+    const PROBLEMS_STORAGE_KEY = "spicetify_track_purger_problems_v1";
+    const COMPAT_STORAGE_KEY = "spicetify_track_purger_compat_v1";
+    const MAX_PROBLEMS = 12;
+    const START_WAIT_MS = 60 * 1000; // then something is missing, not just late
+    const REPORT_URL_MAX = 2000; // On Windows a longer address may open nothing, without a word.
+    const MAX_STEPS = 5;
+    const CARDS_FIRST = 60; // more than a large panel shows
+    const CARDS_MORE = 150;
+    const MIN_REPORT_LINES = 7; // fewer do not help
     const STARTED_AT = Date.now();
     const COPY_GAP_MS = 1000; // one recording can differ this much between two IDs
     const VERSION_GAP_MS = 5000; // two versions of a song may differ this much in length
@@ -392,6 +401,33 @@
             feedbackNote: "You send it on GitHub with your account there. Everyone can read it.",
             feedbackSend: "Continue on GitHub",
             feedbackOpened: "Opened in your browser. Send it there.",
+            diagTitle: "Diagnostics",
+            diagAdd: "Add diagnostics",
+            diagDesc:
+                "Versions, the size of your library, other extensions and the last errors. No names of you, your playlists or songs.",
+            diagCopy: "Copy",
+            diagCopied: "Copied",
+            diagFailed: "Could not be copied. Select the text below.",
+            diagShow: "Show",
+            diagHide: "Hide",
+            crashTitle: "Something went wrong",
+            crashText: "This could not be shown. Everything that was removed is in the history.",
+            crashReport: "Report on GitHub",
+            crashRetry: "Try again",
+            reportPaste: "The details are copied. Paste them on the GitHub page.",
+            compatTitle: "Spotify has changed",
+            compatText:
+                "This version of Spotify is missing something Who Added This?! needs: {list}. Look for an update of Spicetify and of this extension.",
+            compatToast:
+                "Who Added This?! may not work with this version of Spotify. See the settings.",
+            compatStart:
+                "Who Added This?! cannot start with this version of Spotify. Missing: {list}",
+            logDiag:
+                "Copy diagnostics|If something is wrong, copy the versions, the size of your library and the last errors from the settings. You see all of it first, and nothing is sent by itself.",
+            logCrash:
+                "An error no longer ends it|If the panel breaks, you can try again or report it on GitHub with the details filled in.",
+            logCompat:
+                "Notices changes in Spotify|If an update of Spotify takes away something the extension needs, it tells you what is missing.",
             projectsSection: "Other projects",
             projectV0: "Last.fm stats, collages, and live listening rooms.",
             projectWaveform: "A waveform seek bar for Spotify Desktop.",
@@ -797,6 +833,32 @@
             feedbackNote: "GitHub'da, oradaki hesabınla gönderirsin. Herkes okuyabilir.",
             feedbackSend: "GitHub'da devam et",
             feedbackOpened: "Tarayıcında açıldı. Oradan gönder.",
+            diagTitle: "Tanılama",
+            diagAdd: "Tanılama bilgisini ekle",
+            diagDesc:
+                "Sürümler, kütüphanenin boyutu, diğer eklentiler ve son hatalar. Senin, playlistlerinin veya şarkılarının adı yok.",
+            diagCopy: "Kopyala",
+            diagCopied: "Kopyalandı",
+            diagFailed: "Kopyalanamadı. Aşağıdaki metni seç.",
+            diagShow: "Göster",
+            diagHide: "Gizle",
+            crashTitle: "Bir şeyler ters gitti",
+            crashText: "Burası gösterilemedi. Silinen her şey geçmişte duruyor.",
+            crashReport: "GitHub'da bildir",
+            crashRetry: "Tekrar dene",
+            reportPaste: "Ayrıntılar kopyalandı. GitHub sayfasına yapıştır.",
+            compatTitle: "Spotify değişti",
+            compatText:
+                "Spotify'ın bu sürümünde Who Added This?! için gereken bir şey eksik: {list}. Spicetify ve bu eklenti için güncelleme var mı diye bak.",
+            compatToast:
+                "Who Added This?! Spotify'ın bu sürümünde düzgün çalışmayabilir. Ayarlara bak.",
+            compatStart: "Who Added This?! Spotify'ın bu sürümünde başlatılamıyor. Eksik: {list}",
+            logDiag:
+                "Tanılama bilgisini kopyala|Bir sorun varsa sürümleri, kütüphanenin boyutunu ve son hataları ayarlardan kopyala. Önce hepsini görürsün, hiçbir şey kendiliğinden gönderilmez.",
+            logCrash:
+                "Hata artık her şeyi bitirmiyor|Panel bozulursa tekrar deneyebilir veya bilgileri doldurulmuş olarak GitHub'da bildirebilirsin.",
+            logCompat:
+                "Spotify'daki değişiklikleri fark eder|Bir Spotify güncellemesi eklentinin ihtiyaç duyduğu bir şeyi kaldırırsa neyin eksik olduğunu söyler.",
             projectsSection: "Diğer projeler",
             projectV0: "Last.fm istatistikleri, kolajlar ve canlı dinleme odaları.",
             projectWaveform: "Spotify masaüstü için dalga biçimli ilerleme çubuğu.",
@@ -1206,6 +1268,33 @@
             feedbackNote: "Lo envías en GitHub con tu cuenta. Cualquiera puede leerlo.",
             feedbackSend: "Continuar en GitHub",
             feedbackOpened: "Se abrió en tu navegador. Envíalo desde allí.",
+            diagTitle: "Diagnóstico",
+            diagAdd: "Añadir diagnóstico",
+            diagDesc:
+                "Versiones, tamaño de tu biblioteca, otras extensiones y los últimos errores. Sin tu nombre ni los de tus playlists o canciones.",
+            diagCopy: "Copiar",
+            diagCopied: "Copiado",
+            diagFailed: "No se pudo copiar. Selecciona el texto de abajo.",
+            diagShow: "Mostrar",
+            diagHide: "Ocultar",
+            crashTitle: "Algo salió mal",
+            crashText: "No se pudo mostrar. Todo lo que se quitó está en el historial.",
+            crashReport: "Informar en GitHub",
+            crashRetry: "Reintentar",
+            reportPaste: "Los detalles se han copiado. Pégalos en la página de GitHub.",
+            compatTitle: "Spotify ha cambiado",
+            compatText:
+                "A esta versión de Spotify le falta algo que Who Added This?! necesita: {list}. Busca una actualización de Spicetify y de esta extensión.",
+            compatToast:
+                "Who Added This?! puede no funcionar con esta versión de Spotify. Mira los ajustes.",
+            compatStart:
+                "Who Added This?! no puede iniciarse con esta versión de Spotify. Falta: {list}",
+            logDiag:
+                "Copiar diagnóstico|Si algo falla, copia desde los ajustes las versiones, el tamaño de tu biblioteca y los últimos errores. Primero lo ves todo, y nada se envía solo.",
+            logCrash:
+                "Un error ya no lo detiene todo|Si el panel falla, puedes reintentar o informar en GitHub con los detalles ya puestos.",
+            logCompat:
+                "Detecta cambios en Spotify|Si una actualización de Spotify quita algo que la extensión necesita, te dice qué falta.",
             projectsSection: "Otros proyectos",
             projectV0: "Estadísticas de Last.fm, collages y salas de escucha en vivo.",
             projectWaveform: "Una barra de progreso con forma de onda para Spotify de escritorio.",
@@ -1614,6 +1703,33 @@
             feedbackNote: "Você envia pelo GitHub, com a sua conta. Qualquer pessoa pode ler.",
             feedbackSend: "Continuar no GitHub",
             feedbackOpened: "Aberto no navegador. Envie por lá.",
+            diagTitle: "Diagnóstico",
+            diagAdd: "Adicionar diagnóstico",
+            diagDesc:
+                "Versões, tamanho da sua biblioteca, outras extensões e os últimos erros. Sem o seu nome nem os das suas playlists ou músicas.",
+            diagCopy: "Copiar",
+            diagCopied: "Copiado",
+            diagFailed: "Não foi possível copiar. Selecione o texto abaixo.",
+            diagShow: "Mostrar",
+            diagHide: "Ocultar",
+            crashTitle: "Algo deu errado",
+            crashText: "Não foi possível mostrar isto. Tudo o que foi removido está no histórico.",
+            crashReport: "Relatar no GitHub",
+            crashRetry: "Tentar de novo",
+            reportPaste: "Os detalhes foram copiados. Cole-os na página do GitHub.",
+            compatTitle: "O Spotify mudou",
+            compatText:
+                "Falta nesta versão do Spotify algo de que o Who Added This?! precisa: {list}. Procure uma atualização do Spicetify e desta extensão.",
+            compatToast:
+                "O Who Added This?! pode não funcionar com esta versão do Spotify. Veja as configurações.",
+            compatStart:
+                "O Who Added This?! não consegue iniciar com esta versão do Spotify. Falta: {list}",
+            logDiag:
+                "Copiar diagnóstico|Se algo der errado, copie nas configurações as versões, o tamanho da biblioteca e os últimos erros. Você vê tudo antes, e nada é enviado sozinho.",
+            logCrash:
+                "Um erro não encerra mais tudo|Se o painel falhar, você pode tentar de novo ou relatar no GitHub com os detalhes preenchidos.",
+            logCompat:
+                "Percebe mudanças no Spotify|Se uma atualização do Spotify remover algo de que a extensão precisa, ela diz o que falta.",
             projectsSection: "Outros projetos",
             projectV0: "Estatísticas do Last.fm, colagens e salas de audição ao vivo.",
             projectWaveform: "Uma barra de progresso em forma de onda para o Spotify Desktop.",
@@ -2026,6 +2142,33 @@
             feedbackNote: "Du sendest es auf GitHub mit deinem Konto. Alle können es lesen.",
             feedbackSend: "Weiter auf GitHub",
             feedbackOpened: "Im Browser geöffnet. Sende es dort ab.",
+            diagTitle: "Diagnose",
+            diagAdd: "Diagnose anhängen",
+            diagDesc:
+                "Versionen, Größe deiner Bibliothek, andere Erweiterungen und die letzten Fehler. Keine Namen von dir, deinen Playlists oder Titeln.",
+            diagCopy: "Kopieren",
+            diagCopied: "Kopiert",
+            diagFailed: "Kopieren ging nicht. Markiere den Text unten.",
+            diagShow: "Anzeigen",
+            diagHide: "Ausblenden",
+            crashTitle: "Etwas ist schiefgelaufen",
+            crashText: "Das konnte nicht angezeigt werden. Alles Entfernte steht im Verlauf.",
+            crashReport: "Auf GitHub melden",
+            crashRetry: "Erneut versuchen",
+            reportPaste: "Die Angaben sind kopiert. Füge sie auf der GitHub-Seite ein.",
+            compatTitle: "Spotify hat sich geändert",
+            compatText:
+                "In dieser Version von Spotify fehlt etwas, das Who Added This?! braucht: {list}. Schau nach einem Update für Spicetify und diese Erweiterung.",
+            compatToast:
+                "Who Added This?! funktioniert mit dieser Version von Spotify vielleicht nicht richtig. Siehe Einstellungen.",
+            compatStart:
+                "Who Added This?! kann mit dieser Version von Spotify nicht starten. Es fehlt: {list}",
+            logDiag:
+                "Diagnose kopieren|Wenn etwas nicht stimmt, kopiere in den Einstellungen die Versionen, die Größe deiner Bibliothek und die letzten Fehler. Du siehst alles vorher, und nichts wird von selbst gesendet.",
+            logCrash:
+                "Ein Fehler beendet nicht mehr alles|Wenn das Panel abstürzt, kannst du es erneut versuchen oder es mit ausgefüllten Angaben auf GitHub melden.",
+            logCompat:
+                "Bemerkt Änderungen in Spotify|Wenn ein Spotify-Update etwas entfernt, das die Erweiterung braucht, sagt sie dir, was fehlt.",
             projectsSection: "Weitere Projekte",
             projectV0: "Last.fm-Statistiken, Collagen und Live-Hörräume.",
             projectWaveform: "Eine Wellenform als Fortschrittsleiste für Spotify Desktop.",
@@ -2439,6 +2582,34 @@
                 "L'envoi se fait sur GitHub avec votre compte. Tout le monde peut le lire.",
             feedbackSend: "Continuer sur GitHub",
             feedbackOpened: "Ouvert dans votre navigateur. Envoyez-le de là.",
+            diagTitle: "Diagnostic",
+            diagAdd: "Joindre le diagnostic",
+            diagDesc:
+                "Versions, taille de votre bibliothèque, autres extensions et dernières erreurs. Ni votre nom, ni ceux de vos playlists ou titres.",
+            diagCopy: "Copier",
+            diagCopied: "Copié",
+            diagFailed: "Copie impossible. Sélectionnez le texte ci-dessous.",
+            diagShow: "Afficher",
+            diagHide: "Masquer",
+            crashTitle: "Un problème est survenu",
+            crashText:
+                "Impossible d'afficher ceci. Tout ce qui a été retiré est dans l'historique.",
+            crashReport: "Signaler sur GitHub",
+            crashRetry: "Réessayer",
+            reportPaste: "Les détails sont copiés. Collez-les sur la page GitHub.",
+            compatTitle: "Spotify a changé",
+            compatText:
+                "Il manque à cette version de Spotify quelque chose dont Who Added This?! a besoin : {list}. Cherchez une mise à jour de Spicetify et de cette extension.",
+            compatToast:
+                "Who Added This?! peut mal fonctionner avec cette version de Spotify. Voir les réglages.",
+            compatStart:
+                "Who Added This?! ne peut pas démarrer avec cette version de Spotify. Il manque : {list}",
+            logDiag:
+                "Copier le diagnostic|En cas de problème, copiez depuis les réglages les versions, la taille de votre bibliothèque et les dernières erreurs. Vous voyez tout avant, et rien n'est envoyé tout seul.",
+            logCrash:
+                "Une erreur n'arrête plus tout|Si le panneau plante, vous pouvez réessayer ou le signaler sur GitHub avec les détails déjà remplis.",
+            logCompat:
+                "Remarque les changements de Spotify|Si une mise à jour de Spotify retire quelque chose dont l'extension a besoin, elle vous dit ce qui manque.",
             projectsSection: "Autres projets",
             projectV0: "Statistiques Last.fm, collages et salons d'écoute en direct.",
             projectWaveform: "Une barre de lecture en forme d'onde pour Spotify Desktop.",
@@ -2845,6 +3016,33 @@
             feedbackNote: "Отправка идёт на GitHub с вашего аккаунта. Сообщение увидят все.",
             feedbackSend: "Продолжить на GitHub",
             feedbackOpened: "Открыто в браузере. Отправьте там.",
+            diagTitle: "Диагностика",
+            diagAdd: "Приложить диагностику",
+            diagDesc:
+                "Версии, размер медиатеки, другие расширения и последние ошибки. Без вашего имени и названий плейлистов и треков.",
+            diagCopy: "Копировать",
+            diagCopied: "Скопировано",
+            diagFailed: "Не удалось скопировать. Выделите текст ниже.",
+            diagShow: "Показать",
+            diagHide: "Скрыть",
+            crashTitle: "Что-то пошло не так",
+            crashText: "Это не удалось показать. Всё удалённое есть в истории.",
+            crashReport: "Сообщить на GitHub",
+            crashRetry: "Повторить",
+            reportPaste: "Данные скопированы. Вставьте их на странице GitHub.",
+            compatTitle: "Spotify изменился",
+            compatText:
+                "В этой версии Spotify нет того, что нужно Who Added This?!: {list}. Проверьте обновления Spicetify и этого расширения.",
+            compatToast:
+                "Who Added This?! может не работать с этой версией Spotify. Смотрите настройки.",
+            compatStart:
+                "Who Added This?! не запускается с этой версией Spotify. Не хватает: {list}",
+            logDiag:
+                "Копирование диагностики|Если что-то не так, скопируйте в настройках версии, размер медиатеки и последние ошибки. Сначала вы всё видите, само ничего не отправляется.",
+            logCrash:
+                "Ошибка больше не останавливает всё|Если панель сломалась, можно повторить или сообщить на GitHub с уже заполненными данными.",
+            logCompat:
+                "Замечает изменения в Spotify|Если обновление Spotify убирает что-то нужное расширению, оно скажет, чего не хватает.",
             projectsSection: "Другие проекты",
             projectV0: "Статистика Last.fm, коллажи и комнаты для совместного прослушивания.",
             projectWaveform: "Полоса перемотки в виде звуковой волны для Spotify на компьютере.",
@@ -3227,6 +3425,28 @@
             feedbackNote: "GitHubのアカウントで送信します。内容は誰でも読めます。",
             feedbackSend: "GitHubで続ける",
             feedbackOpened: "ブラウザで開きました。そこから送信してください。",
+            diagTitle: "診断情報",
+            diagAdd: "診断情報を付ける",
+            diagDesc: "バージョン、ライブラリの大きさ、他の拡張機能、最近のエラーです。あなたの名前、プレイリスト名、曲名は含まれません。",
+            diagCopy: "コピー",
+            diagCopied: "コピーしました",
+            diagFailed: "コピーできませんでした。下の文字を選択してください。",
+            diagShow: "表示",
+            diagHide: "隠す",
+            crashTitle: "問題が発生しました",
+            crashText: "表示できませんでした。削除したものはすべて履歴にあります。",
+            crashReport: "GitHubで報告",
+            crashRetry: "もう一度試す",
+            reportPaste: "詳細をコピーしました。GitHubのページに貼り付けてください。",
+            compatTitle: "Spotifyが変わりました",
+            compatText:
+                "このバージョンのSpotifyには、Who Added This?!に必要なものがありません：{list}。Spicetifyとこの拡張機能の更新を確認してください。",
+            compatToast: "このバージョンのSpotifyではWho Added This?!が正しく動かない可能性があります。設定を確認してください。",
+            compatStart: "このバージョンのSpotifyではWho Added This?!を開始できません。不足：{list}",
+            logDiag:
+                "診断情報をコピー|問題があるときは、設定からバージョン、ライブラリの大きさ、最近のエラーをコピーできます。内容は先に確認でき、自動で送信されることはありません。",
+            logCrash: "エラーで全部止まらなくなりました|パネルが壊れても、もう一度試すか、詳細が入力済みの状態でGitHubに報告できます。",
+            logCompat: "Spotifyの変更に気づきます|Spotifyの更新で必要なものがなくなったとき、何が足りないかを知らせます。",
             projectsSection: "その他のプロジェクト",
             projectV0: "Last.fmの統計、コラージュ、ライブリスニングルーム。",
             projectWaveform: "Spotifyデスクトップ版の波形シークバー。",
@@ -3609,6 +3829,28 @@
             feedbackNote: "GitHub 계정으로 보냅니다. 누구나 읽을 수 있습니다.",
             feedbackSend: "GitHub에서 계속",
             feedbackOpened: "브라우저에서 열렸습니다. 거기서 보내세요.",
+            diagTitle: "진단 정보",
+            diagAdd: "진단 정보 첨부",
+            diagDesc: "버전, 라이브러리 크기, 다른 확장 프로그램, 최근 오류입니다. 내 이름, 플레이리스트나 곡 이름은 들어가지 않습니다.",
+            diagCopy: "복사",
+            diagCopied: "복사됨",
+            diagFailed: "복사하지 못했습니다. 아래 텍스트를 선택하세요.",
+            diagShow: "보기",
+            diagHide: "숨기기",
+            crashTitle: "문제가 발생했습니다",
+            crashText: "표시하지 못했습니다. 삭제한 것은 모두 기록에 있습니다.",
+            crashReport: "GitHub에 신고",
+            crashRetry: "다시 시도",
+            reportPaste: "세부 정보를 복사했습니다. GitHub 페이지에 붙여 넣으세요.",
+            compatTitle: "Spotify가 바뀌었습니다",
+            compatText:
+                "이 Spotify 버전에는 Who Added This?!에 필요한 것이 없습니다: {list}. Spicetify와 이 확장 프로그램의 업데이트를 확인하세요.",
+            compatToast: "이 Spotify 버전에서는 Who Added This?!이(가) 제대로 작동하지 않을 수 있습니다. 설정을 확인하세요.",
+            compatStart: "이 Spotify 버전에서는 Who Added This?!을(를) 시작할 수 없습니다. 없는 항목: {list}",
+            logDiag:
+                "진단 정보 복사|문제가 있으면 설정에서 버전, 라이브러리 크기, 최근 오류를 복사하세요. 내용을 먼저 볼 수 있고, 저절로 전송되는 것은 없습니다.",
+            logCrash: "오류가 나도 멈추지 않습니다|패널에 문제가 생기면 다시 시도하거나, 세부 정보가 채워진 상태로 GitHub에 신고할 수 있습니다.",
+            logCompat: "Spotify의 변화를 알아챕니다|Spotify 업데이트로 필요한 것이 사라지면 무엇이 없는지 알려 줍니다.",
             projectsSection: "다른 프로젝트",
             projectV0: "Last.fm 통계, 콜라주, 실시간 청취방.",
             projectWaveform: "Spotify 데스크톱용 파형 재생 바.",
@@ -3983,6 +4225,26 @@
             feedbackNote: "使用你的 GitHub 账号在 GitHub 上发送，所有人都能看到。",
             feedbackSend: "前往 GitHub 继续",
             feedbackOpened: "已在浏览器中打开，请在那里发送。",
+            diagTitle: "诊断信息",
+            diagAdd: "附上诊断信息",
+            diagDesc: "版本、音乐库大小、其他扩展和最近的错误。不含你的名字、歌单名或歌曲名。",
+            diagCopy: "复制",
+            diagCopied: "已复制",
+            diagFailed: "无法复制。请选择下方文字。",
+            diagShow: "显示",
+            diagHide: "隐藏",
+            crashTitle: "出了点问题",
+            crashText: "无法显示此内容。所有移除的内容都在历史记录中。",
+            crashReport: "在 GitHub 上报告",
+            crashRetry: "重试",
+            reportPaste: "详细信息已复制，请粘贴到 GitHub 页面。",
+            compatTitle: "Spotify 有变化",
+            compatText: "此版本的 Spotify 缺少 Who Added This?! 需要的内容：{list}。请检查 Spicetify 和此扩展是否有更新。",
+            compatToast: "Who Added This?! 在此版本的 Spotify 上可能无法正常工作。请查看设置。",
+            compatStart: "Who Added This?! 无法在此版本的 Spotify 上启动。缺少：{list}",
+            logDiag: "复制诊断信息|遇到问题时，可在设置中复制版本、音乐库大小和最近的错误。你会先看到全部内容，不会自动发送任何东西。",
+            logCrash: "出错不再全部停止|面板出错时，你可以重试，或在 GitHub 上报告，详细信息已自动填好。",
+            logCompat: "能发现 Spotify 的变化|如果 Spotify 更新去掉了扩展需要的内容，它会告诉你缺少什么。",
             projectsSection: "其他项目",
             projectV0: "Last.fm 统计、拼贴图和实时听歌房。",
             projectWaveform: "适用于 Spotify 桌面版的波形进度条。",
@@ -4388,6 +4650,33 @@
             feedbackNote: "Lo invii su GitHub con il tuo account. Tutti possono leggerlo.",
             feedbackSend: "Continua su GitHub",
             feedbackOpened: "Aperto nel browser. Invialo da lì.",
+            diagTitle: "Diagnostica",
+            diagAdd: "Aggiungi la diagnostica",
+            diagDesc:
+                "Versioni, dimensione della libreria, altre estensioni e ultimi errori. Nessun nome tuo, delle tue playlist o dei brani.",
+            diagCopy: "Copia",
+            diagCopied: "Copiato",
+            diagFailed: "Impossibile copiare. Seleziona il testo qui sotto.",
+            diagShow: "Mostra",
+            diagHide: "Nascondi",
+            crashTitle: "Qualcosa è andato storto",
+            crashText: "Impossibile mostrarlo. Tutto ciò che è stato rimosso è nella cronologia.",
+            crashReport: "Segnala su GitHub",
+            crashRetry: "Riprova",
+            reportPaste: "I dettagli sono copiati. Incollali nella pagina GitHub.",
+            compatTitle: "Spotify è cambiato",
+            compatText:
+                "In questa versione di Spotify manca qualcosa che serve a Who Added This?!: {list}. Cerca un aggiornamento di Spicetify e di questa estensione.",
+            compatToast:
+                "Who Added This?! potrebbe non funzionare con questa versione di Spotify. Vedi le impostazioni.",
+            compatStart:
+                "Who Added This?! non può avviarsi con questa versione di Spotify. Manca: {list}",
+            logDiag:
+                "Copia la diagnostica|Se qualcosa non va, copia dalle impostazioni le versioni, la dimensione della libreria e gli ultimi errori. Prima vedi tutto, e nulla viene inviato da solo.",
+            logCrash:
+                "Un errore non ferma più tutto|Se il pannello si blocca, puoi riprovare o segnalarlo su GitHub con i dettagli già compilati.",
+            logCompat:
+                "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
             projectsSection: "Altri progetti",
             projectV0: "Statistiche Last.fm, collage e stanze d'ascolto dal vivo.",
             projectWaveform: "Una barra di avanzamento a forma d'onda per Spotify Desktop.",
@@ -4655,8 +4944,14 @@
         } catch {
             // Fall back to the defaults
         }
+        return readPrefs(saved);
+    }
+
+    // Without anything saved these are the defaults.
+    function readPrefs(saved) {
         const guards = saved?.protectedPlaylists;
         return {
+            addDiagnostics: saved?.addDiagnostics !== false, // to a problem that is reported
             includeLikedInCount: saved?.includeLikedInCount !== false,
             showRowCounts: saved?.showRowCounts !== false,
             showLockMark: saved?.showLockMark !== false,
@@ -4937,6 +5232,15 @@
     // TRANSLATIONS, with the title before the bar.
     const CHANGELOG = [
         {
+            version: "1.5.0",
+            date: "2026-12-26",
+            items: [
+                ["note", "logDiag"],
+                ["shield", "logCrash"],
+                ["refresh", "logCompat"],
+            ],
+        },
+        {
             version: "1.4.0",
             date: "2026-12-26",
             items: [
@@ -5116,16 +5420,366 @@
             .join(", ");
     }
 
-    function feedbackUrl({ kind, text }) {
+    function sendFeedback({ kind, text }) {
         const message = text.trim();
         const [line] = message.split("\n");
         const letters = Array.from(line);
         const title = letters.length > 70 ? `${letters.slice(0, 69).join("")}…` : line;
-        const query = new URLSearchParams({
-            title: `${kind === "idea" ? "Idea" : "Problem"}: ${title}`,
-            body: `${message}\n\n---\n${describeSetup()}`,
+        return openIssue(
+            `${kind === "idea" ? "Idea" : "Problem"}: ${title}`,
+            message,
+            kind !== "idea" && userPrefs.addDiagnostics
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Problems. The last errors stay on this computer, without any names, until the
+    // person copies them or sends them in a report. Nothing is sent by itself.
+    // -------------------------------------------------------------------------
+    const problems = {
+        list: null, // [{ at, where, text, version, count }], the newest first
+
+        load() {
+            if (this.list) return this.list;
+            try {
+                const saved = JSON.parse(localStorage.getItem(PROBLEMS_STORAGE_KEY));
+                this.list = Array.isArray(saved) ? saved.filter((item) => item?.where) : [];
+            } catch {
+                this.list = [];
+            }
+            return this.list;
+        },
+
+        // name is only for the console: it never gets into the list.
+        add(where, err, name) {
+            console.warn(`[WhoAddedThis] ${where}${name ? ` (${name})` : ""}:`, err);
+            try {
+                const text = withoutNames(describeError(err), name);
+                const old = this.load().find(
+                    (item) =>
+                        item.where === where && item.text === text && item.version === VERSION
+                );
+                const count = (old?.count || 0) + 1;
+                this.list = [
+                    { at: Date.now(), where, text, version: VERSION, count },
+                    ...this.list.filter((item) => item !== old),
+                ].slice(0, MAX_PROBLEMS);
+                localStorage.setItem(PROBLEMS_STORAGE_KEY, JSON.stringify(this.list));
+            } catch {
+                // Storage is full: the list lasts until the next start.
+            }
+        },
+    };
+
+    // The message, and where in the file it happened.
+    function describeError(err) {
+        // Spotify also throws plain objects, with the message somewhere inside.
+        const inner = [err?.message, err?.error?.message, err?.body?.error?.message, err?.error]
+            .concat(err?.statusText, err?.reason)
+            .find((text) => typeof text === "string" && text);
+        const code = err?.status || err?.code || err?.error?.status;
+        const kind = err instanceof Error || err?.stack ? err.name || "Error" : null;
+        const parts = typeof err === "string" ? [err] : [kind, code, inner].filter(Boolean);
+        if (parts.length === 0) {
+            const keys = err && typeof err === "object" ? Object.keys(err).slice(0, 8) : [];
+            parts.push(keys.length > 0 ? `object with ${keys.join(", ")}` : `${typeof err}`);
+        }
+        const message = parts.join(": ").replace(/\s+/g, " "); // one line in a report
+        const places = String(err?.stack || "")
+            .split("\n")
+            .map((line) => line.match(/^\s*at (?:async )?(?:(\S+) )?.*?([^/\\(\s]+:\d+:\d+)\)?$/))
+            .filter(Boolean)
+            .slice(0, 4)
+            .map(([, name, place]) => (name ? `${name} ${place}` : place));
+        return [message.slice(0, 300), ...places].join(" < ");
+    }
+
+    // Takes out what says something about the person: names, IDs, addresses, folders.
+    function withoutNames(text, name) {
+        let plain = String(text)
+            // Up to the end of the path: folders can have spaces in their names.
+            .replace(/(?:[a-z]:)?[/\\]+(?:Users|home)[/\\](?:(?!: )[^"'\n)<>|])*/gi, "…")
+            .replace(/spotify:(\w+):[^\s"',)<]+/g, "spotify:$1:…")
+            .replace(/https?:\/\/([^\s/"',)]+)[^\s"',)]*/g, "https://$1/…")
+            .replace(/[^\s@"'<]+@[^\s@"'>]+/g, "…")
+            .replace(/\b[A-Za-z0-9]{22}\b/g, "…");
+        const names = [name, indexStore.userUri?.split(":").pop()];
+        for (const pl of playlistIndex.playlists.values()) names.push(pl.name);
+        for (const [uri, person] of people.load()) names.push(person.name, uri.split(":").pop());
+        // The longest first, in case one is a part of another.
+        const found = names.filter((item) => item && plain.includes(item));
+        for (const item of found.sort((a, b) => b.length - a.length)) {
+            const safe = item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            // A short one would also hit normal words, so it only counts in quotes.
+            const pattern =
+                item.length < 3
+                    ? `(?<=["'“‘«])${safe}(?=["'”’»])`
+                    : `(?<![\\p{L}\\p{N}])${safe}(?![\\p{L}\\p{N}])`;
+            plain = plain.replace(new RegExp(pattern, "gu"), "…");
+        }
+        // Words in quotes are most likely a title. Code in quotes has no spaces.
+        return plain.replace(
+            /(["“«])([^"“”«»\n]*)(["”»])|(?<![\p{L}\p{N}])(['‘])([^'‘’\n]*)(['’])(?![\p{L}\p{N}])/gu,
+            (all, a, one, b, c, two, d) =>
+                /\s|[^\x20-\x7e]/.test(one ?? two) ? `${a || c}…${b || d}` : all
+        );
+    }
+
+    // The last things that were done, for a report. Only while Spotify runs, and without
+    // any names.
+    const steps = {
+        list: [], // [{ at, text }], text can be a function
+        view: "",
+
+        add(text) {
+            this.list = [...this.list, { at: Date.now(), text }].slice(-MAX_STEPS);
+        },
+
+        // Which page is open.
+        look({ open, tab, kind, playlist, copiesOf, power }) {
+            const one = (tab === "playlists" && playlist) || (tab === "copies" && copiesOf);
+            const page = tab === "copies" ? `Cleanup, ${kind}` : tab;
+            const view = [open && `${page}${one ? " (one playlist)" : ""}`, power && "search bar"]
+                .filter(Boolean)
+                .join(" + ");
+            if (view === this.view) return;
+            this.view = view;
+            this.add(view ? `opened ${view}` : "closed the panel");
+        },
+
+        // The entry is written before anything happens, so it is only read later.
+        change(entry) {
+            this.add(() => {
+                const out = entry.removedFromPlaylists || [];
+                const count = out.reduce((sum, pl) => sum + (pl.count || 1), 0);
+                const into = entry.addedTo?.length || entry.movedTo;
+                return [
+                    `changed ${entry.kind || "a track"}`,
+                    out.length > 0 && `${count} taken out of ${out.length} playlists`,
+                    entry.removedFromLiked && "out of Liked Songs",
+                    into && "added to others",
+                ]
+                    .filter(Boolean)
+                    .join(", ");
+            });
+        },
+
+        describe() {
+            return this.list.map(
+                ({ at, text }) =>
+                    `- ${new Date(at).toISOString().slice(11, 19)} ${typeof text === "function" ? text() : text}`
+            );
+        },
+    };
+
+    // The settings that were changed. Only switches, numbers and choices: the rest has
+    // names in it.
+    function describePrefs() {
+        const defaults = readPrefs(null);
+        return Object.entries(userPrefs)
+            .filter(([key, value]) => typeof value !== "object" && value !== defaults[key])
+            .map(([key, value]) => `${key}=${value}`)
+            .join(", ");
+    }
+
+    // Errors nobody caught, if they come from this file.
+    function watchErrors() {
+        const isOurs = (...texts) => texts.some((text) => /who-added-this/i.test(text || ""));
+        window.addEventListener("error", ({ error, filename }) => {
+            if (error && isOurs(filename, error.stack)) problems.add("Uncaught", error);
         });
-        return `${REPO_URL}/issues/new?${query}`;
+        window.addEventListener("unhandledrejection", ({ reason }) => {
+            if (isOurs(reason?.stack)) problems.add("Uncaught in a promise", reason);
+        });
+    }
+
+    // What Spotify has to offer. Without the first ones the extension does not work, the
+    // others have a replacement or are only needed for one thing.
+    const SPOTIFY_NEEDS = [
+        ["Platform.PlaylistAPI.getContents", true],
+        ["Platform.PlaylistAPI.add", true],
+        ["Platform.PlaylistAPI.remove", true],
+        ["Platform.RootlistAPI.getContents", true],
+        ["Platform.LibraryAPI.contains", true],
+        ["Platform.History.push", true],
+        ["Player.addEventListener", true],
+        ["ContextMenu.Item", true],
+        ["URI.fromString", true],
+        ["Platform.LibraryAPI.add", false],
+        ["Platform.LibraryAPI.remove", false],
+        ["Platform.LibraryAPI.getContents", false],
+        ["Platform.RootlistAPI.createPlaylist", false],
+        ["Platform.PlaylistAPI.getMetadata", false],
+        ["CosmosAsync.get", false],
+    ];
+
+    const compat = {
+        // Only the last part is of interest: "PlaylistAPI.add"
+        missing(which = true) {
+            return SPOTIFY_NEEDS.filter(([path, needed]) => {
+                if (needed !== which) return false;
+                try {
+                    const found = path.split(".").reduce((at, key) => at?.[key], Spicetify);
+                    return typeof found !== "function";
+                } catch {
+                    return true;
+                }
+            }).map(([path]) => path.replace(/^Platform\./, ""));
+        },
+
+        // Says it once for each version of Spotify and of this extension.
+        check() {
+            const missing = this.missing();
+            if (missing.length === 0) return;
+            problems.add("Missing in Spotify", missing.join(", "));
+            const stamp = [VERSION, Spicetify.Platform?.version, ...missing].join("|");
+            try {
+                if (localStorage.getItem(COMPAT_STORAGE_KEY) === stamp) return;
+                localStorage.setItem(COMPAT_STORAGE_KEY, stamp);
+            } catch {
+                return; // It would say so on every start.
+            }
+            Spicetify.showNotification(t("compatToast"), true);
+        },
+    };
+
+    // The other extensions, because two of them can get in each other's way.
+    function otherExtensions() {
+        const found = [];
+        try {
+            const { extensions } = Spicetify.Config || {};
+            if (Array.isArray(extensions)) found.push(...extensions);
+            const saved = JSON.parse(localStorage.getItem("marketplace:installed-extensions"));
+            if (Array.isArray(saved)) found.push(...saved);
+        } catch {
+            // Then only the ones found so far
+        }
+        const names = found
+            .map((name) => String(name).split("/").pop())
+            .filter((name) => name && !/^who-added-this/.test(name));
+        return [...new Set(names)].slice(0, 30);
+    }
+
+    // For whoever looks into a problem, so always in English.
+    async function describeState() {
+        const lists = [...playlistIndex.playlists.values()];
+        const songs = new Set();
+        let entries = 0;
+        let largest = 0;
+        for (const pl of lists) {
+            let count = 0;
+            const seen = new Set();
+            for (const occurrences of pl.tracksById.values()) {
+                for (const occ of occurrences) {
+                    songs.add(occ.uri);
+                    if (seen.has(occ)) continue;
+                    seen.add(occ);
+                    count++;
+                }
+            }
+            entries += count;
+            largest = Math.max(largest, count);
+        }
+        const bytes = await indexStore.size().catch(() => 0);
+        const { checkedAt, lastRead, loadedIn, failedPlaylists } = playlistIndex;
+        const missing = compat.missing();
+        const optional = compat.missing(false);
+        const box = document.querySelector(".tp-panel")?.getBoundingClientRect();
+        const others = otherExtensions();
+        const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
+        const time = (at) => new Date(at).toISOString().slice(0, 16).replace("T", " ");
+        const number = (value) => value.toLocaleString("en");
+        return [
+            describeSetup(),
+            `Installed: ${FROM_MARKETPLACE ? "Marketplace" : "manual copy"}`,
+            `Look: ${activeSkin}, panel ${box ? `${Math.round(box.width)}x${Math.round(box.height)}` : "closed"}, window ${window.innerWidth}x${window.innerHeight}`,
+            `Index: ${number(lists.length)} playlists, ${number(songs.size)} songs, ${number(entries)} entries, ${(bytes / 1e6).toFixed(1)} MB`,
+            `Largest playlist: ${number(largest)}, could not be read: ${failedPlaylists.size}`,
+            `Checked: ${checkedAt ? time(checkedAt) : "not yet"}${loadedIn === null ? "" : `, loaded in ${seconds(loadedIn)}`}`,
+            lastRead ? `Last read: ${lastRead.count} playlists in ${seconds(lastRead.ms)}` : null,
+            `History: ${loadHistory().length}`,
+            `Missing in Spotify: ${missing.join(", ") || "nothing"}`,
+            optional.length > 0 ? `Not there, but not needed: ${optional.join(", ")}` : null,
+            `Other extensions: ${others.join(", ") || "none"}`,
+            `Changed settings: ${describePrefs() || "none"}`,
+            "",
+            "Last steps (UTC):",
+            ...(steps.list.length > 0 ? steps.describe() : ["none"]),
+            "",
+            "Last errors (UTC):",
+            ...(problems.load().length === 0
+                ? ["none"]
+                : problems
+                      .load()
+                      .map(
+                          ({ at, where, text, version, count }) =>
+                              `- ${time(at)} ${version}${count > 1 ? ` x${count}` : ""} ${where}: ${text}`
+                      )),
+        ]
+            .filter((line) => line !== null)
+            .join("\n");
+    }
+
+    // The marks that may stay as they are save a lot of room in an address.
+    const inAddress = (text) =>
+        encodeURIComponent(text)
+            .replace(/%20/g, "+")
+            .replace(/%(3A|2C|2F|40|3B|3F)/g, (code) => decodeURIComponent(code));
+
+    const issueUrl = (title, body) =>
+        `${REPO_URL}/issues/new?title=${inAddress(title)}&body=${inAddress(body)}`;
+
+    // The message, and below it the diagnostics to fold out.
+    const issueBody = (message, lines) =>
+        lines.length === 0
+            ? `${message}\n\n---\n${describeSetup()}`
+            : `${message}\n\n<details><summary>Diagnostics</summary>\n\n\`\`\`\n${lines.join("\n")}\n\`\`\`\n</details>`;
+
+    // In a report the errors come first: what does not fit in the address is left out
+    // from the end, so the person has nothing to paste.
+    function inOrder(state) {
+        const [facts, done, errors] = state.split("\n\n");
+        const [title, ...list] = errors.split("\n");
+        return [facts, title, ...list.slice(0, 3), done, ...list.slice(3)].join("\n").split("\n");
+    }
+
+    // Opens a new issue. GitHub takes no files from here, so everything is in its text.
+    async function openIssue(title, message, withState) {
+        const all = withState ? inOrder(await describeState()) : [];
+        const whole = issueUrl(title, issueBody(message, all));
+        if (whole.length <= REPORT_URL_MAX) return openPage(whole);
+        for (let count = all.length - 1; count >= MIN_REPORT_LINES; count--) {
+            const url = issueUrl(title, issueBody(message, [...all.slice(0, count), "(shortened)"]));
+            if (url.length <= REPORT_URL_MAX) return openPage(url);
+        }
+
+        // The message alone is too long. All of it goes to the clipboard, and the page says
+        // where to paste it. Without the clipboard, only the long address has all of it.
+        if (!(await copyText(issueBody(message, all)))) return openPage(whole);
+        const letters = Array.from(message);
+        const at = (count) =>
+            issueUrl(
+                title,
+                `<!-- Paste here, all of it is copied (Ctrl+V) -->\n\n${letters.slice(0, count).join("")}…`
+            );
+        let count = letters.length;
+        while (count > 0 && at(count).length > REPORT_URL_MAX) count -= 10;
+        openPage(at(Math.max(0, count)));
+        Spicetify.showNotification(t("reportPaste"));
+    }
+
+    const openReport = (title) =>
+        openIssue(title, "**What were you doing when it happened?**\n\n", true);
+
+    async function copyText(text) {
+        try {
+            const { ClipboardAPI } = Spicetify.Platform;
+            if (ClipboardAPI?.copy) await ClipboardAPI.copy(text);
+            else await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     // Opens the page of a playlist, Liked Songs or a track inside Spotify. at is a track
@@ -5377,6 +6031,32 @@
     // -------------------------------------------------------------------------
     // Wait for Spicetify APIs
     // -------------------------------------------------------------------------
+    // Without this nothing would show that the extension is waiting for something that
+    // an update of Spotify has taken away. On the sign-in page there is no player yet.
+    let saidCannotStart = false;
+    function sayCannotStart() {
+        if (saidCannotStart || !window.Spicetify?.Platform?.History) return;
+        if (!Spicetify.showNotification || !Spicetify.Player?.data) return;
+        saidCannotStart = true;
+        const list = [
+            "Platform.LibraryAPI",
+            "Platform.PlaylistAPI",
+            "Platform.RootlistAPI",
+            "ContextMenu",
+            "Menu",
+            "URI",
+            "CosmosAsync",
+            "React",
+            "ReactDOM",
+        ]
+            .filter((path) => !path.split(".").reduce((at, key) => at?.[key], Spicetify))
+            .map((path) => path.replace("Platform.", ""))
+            .join(", ");
+        problems.add("Cannot start, missing in Spotify", list);
+        detectLocale();
+        Spicetify.showNotification(t("compatStart", { list }), true);
+    }
+
     function waitForSpicetify() {
         if (
             !window.Spicetify ||
@@ -5392,6 +6072,7 @@
             !Spicetify.React ||
             !Spicetify.ReactDOM
         ) {
+            if (Date.now() - STARTED_AT > START_WAIT_MS) sayCannotStart();
             setTimeout(waitForSpicetify, 200);
             return;
         }
@@ -6059,6 +6740,19 @@
             .tp-feedback textarea::placeholder { color: var(--tp-dim); opacity: 1; }
             .tp-panel .tp-feedback textarea:focus-visible { outline: none; border-color: color-mix(in srgb, var(--tp-ink) 45%, transparent); }
             .tp-feedback p { margin: 0 2px; font-size: 11.5px; line-height: 1.4; color: var(--tp-dim); overflow-wrap: anywhere; }
+            .tp-feedback .tp-setting { margin: 0; background: var(--tp-row-hover); }
+            .tp-diag, .tp-compat { margin-top: 8px; }
+            .tp-diag > b, .tp-compat > b { margin: 0 2px; font-size: 13.5px; }
+            .tp-compat { margin: 0 0 10px; box-shadow: inset 0 0 0 1.5px var(--tp-cut); }
+            .tp-diag .tp-feedback-end > p { flex: 1; }
+            .tp-diag .tp-feedback-end .tp-btn { margin-inline-start: 0; }
+            .tp-diag-text { margin: 0; max-height: 220px; overflow: auto; padding: 9px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); color: var(--tp-ink); font: 11px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+            /* Has its own colors: the panel with the tokens may be what broke. */
+            .tp-crash { --tp-ink: #ffffff; --tp-cut: #1ed760; --tp-on-cut: #07170c; position: fixed; z-index: 99999; left: 50%; bottom: 110px; translate: -50% 0; box-sizing: border-box; width: min(400px, calc(100vw - 20px)); padding: 16px 18px; border-radius: 14px; background: #232325; color: #ffffff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 44px rgba(0, 0, 0, 0.6); font-family: var(--font-family, "Helvetica Neue", Helvetica, Arial, sans-serif); font-size: 13px; line-height: 1.45; }
+            .tp-crash > b { font-size: 16px; }
+            .tp-crash .tp-btn { border-radius: 9px; }
+            .tp-crash p { margin: 6px 0 0; color: rgba(255, 255, 255, 0.75); }
+            .tp-crash > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
             .tp-feedback-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
             .tp-feedback-end .tp-btn { flex-shrink: 0; margin-inline-start: auto; }
 
@@ -6355,6 +7049,9 @@
                 cursor: pointer;
                 user-select: none;
                 transition: background 0.15s ease;
+                /* Only the cards in sight are drawn, the others keep their room. */
+                content-visibility: auto;
+                contain-intrinsic-height: var(--tp-pl-high, 167px);
             }
             .tp-pl:hover { background: var(--tp-card-hover, var(--tp-row-hover)); }
             .tp-pl-art { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--tp-field); color: var(--tp-dim); }
@@ -7856,6 +8553,7 @@
     }
 
     function addHistoryEntry(entry) {
+        steps.change(entry);
         return saveHistory([entry, ...loadHistory()]);
     }
 
@@ -8116,7 +8814,7 @@
                 imageUrl: data?.album?.images?.[1]?.url || data?.album?.images?.[0]?.url || "",
             };
         } catch (err) {
-            console.warn("[WhoAddedThis] Track metadata fetch failed:", err);
+            problems.add("Track metadata fetch failed", err);
             return {
                 uri: trackUri,
                 id: trackId,
@@ -8151,7 +8849,7 @@
             );
             return Array.isArray(res) ? Boolean(res[0]) : false;
         } catch (err) {
-            console.warn("[WhoAddedThis] Liked check failed:", err);
+            problems.add("Liked check failed", err);
             return false;
         }
     }
@@ -8192,7 +8890,7 @@
             await Spicetify.Platform.LibraryAPI.remove({ uris });
             return;
         } catch (err) {
-            console.warn("[WhoAddedThis] LibraryAPI.remove fallback:", err);
+            problems.add("LibraryAPI.remove fallback", err);
         }
         assertOk(
             await Spicetify.CosmosAsync.del(
@@ -8206,7 +8904,7 @@
             await Spicetify.Platform.LibraryAPI.add({ uris });
             return;
         } catch (err) {
-            console.warn("[WhoAddedThis] LibraryAPI.add fallback:", err);
+            problems.add("LibraryAPI.add fallback", err);
         }
         assertOk(
             await Spicetify.CosmosAsync.put(
@@ -8288,7 +8986,7 @@
             await Spicetify.Platform.PlaylistAPI.remove(playlist.uri, payload);
             return;
         } catch (err) {
-            console.warn(`[WhoAddedThis] PlaylistAPI.remove fallback (${playlist.name}):`, err);
+            problems.add("PlaylistAPI.remove fallback", err, playlist.name);
         }
 
         const uniqueUris = Array.from(new Set(occurrences.map((o) => o.uri).concat(trackUris)));
@@ -8314,7 +9012,7 @@
             await Spicetify.Platform.PlaylistAPI.add(playlist.uri, trackUris, position);
             return;
         } catch (err) {
-            console.warn(`[WhoAddedThis] PlaylistAPI.add fallback (${playlist.name}):`, err);
+            problems.add("PlaylistAPI.add fallback", err, playlist.name);
             // An error can also arrive after the tracks did.
             if (await hasLanded()) return;
         }
@@ -8387,7 +9085,7 @@
                 ),
             };
         } catch (err) {
-            console.warn(`[WhoAddedThis] Using indexed entries for ${pl.name}:`, err);
+            problems.add("Using indexed entries", err, pl.name);
             return {
                 occurrences: pl.occurrences,
                 runs: [{ uris: pl.occurrences.map((occ) => occ.uri) }],
@@ -8435,7 +9133,7 @@
                     try {
                         await read();
                     } catch (err) {
-                        console.warn(`[WhoAddedThis] Position unknown in ${pl.name}:`, err);
+                        problems.add("Position unknown", err, pl.name);
                     }
                 }
 
@@ -9753,6 +10451,7 @@
         const entry = loadHistory().find((item) => item.id === source.id) || source;
         if (entry.restored || restoringEntries.has(entry.id)) return null;
         restoringEntries.add(entry.id);
+        steps.add("undo");
         // Still set at the next start? Then Spotify was closed in between.
         updateHistoryEntry(entry.id, { restoring: true });
         const failures = [];
@@ -9966,7 +10665,7 @@
             try {
                 change(db.transaction("playlists", "readwrite").objectStore("playlists"));
             } catch (err) {
-                console.warn("[WhoAddedThis] Could not save the index:", err);
+                problems.add("Could not save the index", err);
             }
         },
 
@@ -10026,6 +10725,8 @@
         revision: 0, // goes up with every change
         checkedAt: null, // when the last sync ended
         hydratePromise: null,
+        loadedIn: null, // ms it took to load the saved index
+        lastRead: null, // the last time playlists were read: { count, ms }
         rechecking: false,
 
         // Loads the index saved in an earlier session.
@@ -10040,7 +10741,9 @@
                     for (const [id, details] of meta) this.trackMeta.set(id, details);
                 }
             };
+            const started = Date.now();
             this.hydratePromise ??= indexStore.load(store).then(() => {
+                this.loadedIn = Date.now() - started;
                 if (this.playlists.size > 0) {
                     this.initialized = true;
                     updateNowPlayingButton();
@@ -10312,6 +11015,7 @@
 
                 let completed = 0;
                 const total = toFetch.length;
+                const started = Date.now();
                 this.emitProgress(0, total);
 
                 let idx = 0;
@@ -10324,10 +11028,7 @@
                             const items = await getPlaylistItems(pl.uri);
                             this.storePlaylistContents(pl, items);
                         } catch (err) {
-                            console.warn(
-                                `[WhoAddedThis] Failed to index playlist (${pl.name}):`,
-                                err
-                            );
+                            problems.add("Failed to index a playlist", err, pl.name);
                             this.dirtyPlaylists.add(pl.uri);
                             this.failedPlaylists.add(pl.uri);
                         } finally {
@@ -10339,6 +11040,7 @@
 
                 const workerCount = Math.min(concurrency, Math.max(1, toFetch.length));
                 await Promise.all(Array.from({ length: workerCount }, () => worker()));
+                this.lastRead = { count: total, ms: Date.now() - started };
                 this.initialized = true;
             };
 
@@ -10850,6 +11552,7 @@
 
     function updateOverlay(patch) {
         overlayState = { ...overlayState, ...patch };
+        steps.look(overlayState);
         if (overlayListener) overlayListener(overlayState);
         updateNowPlayingButton();
     }
@@ -12206,7 +12909,7 @@
                 lastPlayed
                     .load()
                     .then(() => alive && redraw({}))
-                    .catch((err) => console.warn("[WhoAddedThis] No play dates:", err));
+                    .catch((err) => problems.add("No play dates", err));
                 return () => {
                     alive = false;
                 };
@@ -15181,7 +15884,7 @@
                 try {
                     await playlistIndex.sync();
                 } catch (err) {
-                    console.warn("[WhoAddedThis] Using the saved index:", err);
+                    problems.add("Using the saved index", err);
                 }
                 if (mountedRef.current) setLoaded({}); // a new object, so it reads again
             }
@@ -16105,7 +16808,7 @@
                 try {
                     await playlistIndex.sync();
                 } catch (err) {
-                    console.warn("[WhoAddedThis] Using the saved index:", err);
+                    problems.add("Using the saved index", err);
                 }
                 if (mountedRef.current) setGroups(findDuplicates());
                 // Only their own pages say if a playlist has guests.
@@ -16995,6 +17698,44 @@
         }
 
         // Every playlist that can be edited. A click locks or unlocks it.
+        // Cards out of sight are not drawn, so they get the height of the first ones. It
+        // changes with the width of the panel. Returns the ref for the list of cards.
+        function useCardHeight() {
+            const observer = useRef(null);
+            return React.useCallback((list) => {
+                observer.current?.disconnect();
+                if (!list) return;
+                let width = 0;
+                const measure = () => {
+                    if (list.clientWidth === width) return;
+                    width = list.clientWidth;
+                    // Liked Songs has less in it, so one card is not enough. The others in
+                    // its row must not make it higher.
+                    const cards = [...list.children].slice(0, 3);
+                    const real = (on) => {
+                        for (const card of cards) {
+                            card.style.contentVisibility = on ? "visible" : "";
+                            card.style.alignSelf = on ? "start" : "";
+                        }
+                    };
+                    real(true);
+                    const heights = cards.map((card) => {
+                        const style = getComputedStyle(card);
+                        // Without its padding: that is added again.
+                        return ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"]
+                            .map((side) => parseFloat(style[side]) || 0)
+                            .reduce((left, size) => left - size, parseFloat(style.height) || 0);
+                    });
+                    real(false);
+                    const high = Math.max(0, ...heights);
+                    if (high) list.style.setProperty("--tp-pl-high", `${high}px`);
+                };
+                measure();
+                observer.current = new ResizeObserver(measure);
+                observer.current.observe(list);
+            }, []);
+        }
+
         // Where the list was when one of its playlists was opened.
         let listsPlace = null;
 
@@ -17002,6 +17743,10 @@
             const [query, setQuery] = useState(() => listsPlace?.query || "");
             const [filter, setFilter] = useState(() => listsPlace?.filter || "all");
             const scrollRef = useRef(null);
+            const listed = useCardHeight();
+            // Hundreds of cards at once would stop everything for a moment, so the ones
+            // further down follow in parts. Back at an old place all are needed.
+            const [room, setRoom] = useState(() => (listsPlace ? Infinity : CARDS_FIRST));
             React.useLayoutEffect(() => {
                 if (listsPlace) scrollRef.current.scrollTop = listsPlace.top;
                 listsPlace = null;
@@ -17017,7 +17762,7 @@
                 setLoaded(playlistIndex.initialized);
                 playlistIndex
                     .sync()
-                    .catch((err) => console.warn("[WhoAddedThis] Using the saved index:", err))
+                    .catch((err) => problems.add("Using the saved index", err))
                     .then(() => alive && setLoaded({})); // a new object, so it draws again
                 return () => {
                     alive = false;
@@ -17079,6 +17824,12 @@
                     filters[filter](pl) &&
                     pl.name.toLocaleLowerCase(locale).includes(needle)
             );
+
+            useEffect(() => {
+                if (!loaded || room >= shown.length || reorder.dragged) return;
+                const timer = setTimeout(() => setRoom(room + CARDS_MORE), 16);
+                return () => clearTimeout(timer);
+            }, [loaded, room, shown.length, reorder.dragged]);
 
             const keptList = React.useMemo(() => (loaded ? findKept() : []), [loaded]);
             usePeople(keptList.filter(isByOther).map((track) => track.addedBy));
@@ -17297,8 +18048,14 @@
                             })
                           : h(
                                 "div",
-                                { className: grid ? "tp-pl-grid" : "tp-pl-list" },
-                                ...reorder.arrange(shown, ({ uri }) => uri, () => "all").map(card)
+                                {
+                                    key: grid ? "grid" : "list", // measured anew
+                                    className: grid ? "tp-pl-grid" : "tp-pl-list",
+                                    ref: listed,
+                                },
+                                ...reorder
+                                    .arrange(shown.slice(0, room), ({ uri }) => uri, () => "all")
+                                    .map(card)
                             )
                 )
             );
@@ -18545,7 +19302,7 @@
             );
         }
 
-        function FeedbackSection() {
+        function FeedbackSection({ prefs }) {
             const [draft, setDraft] = useState(feedbackDraft);
             const [opened, setOpened] = useState(false);
             const kinds = [
@@ -18596,7 +19353,17 @@
                         "aria-label": hint,
                         onChange: (e) => change({ text: e.target.value }),
                     }),
-                    h("p", null, t("feedbackAdds", { info: describeSetup() })),
+                    draft.kind === "problem"
+                        ? h(Switch, {
+                              on: prefs.addDiagnostics,
+                              title: t("diagAdd"),
+                              desc: t("diagDesc"),
+                              onChange: (on) => updatePrefs({ addDiagnostics: on }),
+                          })
+                        : null,
+                    draft.kind === "problem" && prefs.addDiagnostics
+                        ? null
+                        : h("p", null, t("feedbackAdds", { info: describeSetup() })),
                     h("p", null, t("feedbackNote")),
                     h(
                         "div",
@@ -18609,7 +19376,7 @@
                                 className: "tp-btn tp-btn-danger tp-btn-xs",
                                 disabled: !draft.text.trim(),
                                 onClick: () => {
-                                    openPage(feedbackUrl(draft));
+                                    sendFeedback(draft);
                                     setOpened(true);
                                 },
                             },
@@ -18619,6 +19386,144 @@
                     )
                 )
             );
+        }
+
+        // What helps to find a problem, to read and to copy.
+        function DiagnosticsSection() {
+            const [text, setText] = useState(null); // shown when there is some
+            const [copied, setCopied] = useState(null); // did it work
+            const busy = useRef(false);
+
+            async function run(copy) {
+                if (busy.current) return;
+                busy.current = true;
+                try {
+                    const state = await describeState();
+                    if (copy) setCopied(await copyText(state));
+                    setText(state);
+                } finally {
+                    busy.current = false;
+                }
+            }
+
+            return h(
+                "div",
+                { className: "tp-feedback tp-diag" },
+                h("b", null, t("diagTitle")),
+                h("p", null, t("diagDesc")),
+                h(
+                    "div",
+                    { className: "tp-feedback-end" },
+                    h(
+                        "p",
+                        { role: "status" },
+                        copied === null ? null : t(copied ? "diagCopied" : "diagFailed")
+                    ),
+                    h(
+                        "button",
+                        {
+                            type: "button",
+                            className: "tp-btn tp-btn-ghost tp-btn-xs",
+                            "aria-expanded": text !== null,
+                            onClick: () => (text === null ? run(false) : setText(null)),
+                        },
+                        t(text === null ? "diagShow" : "diagHide")
+                    ),
+                    h(
+                        "button",
+                        {
+                            type: "button",
+                            className: "tp-btn tp-btn-danger tp-btn-xs tp-diag-copy",
+                            onClick: () => run(true),
+                        },
+                        svgNode(ICONS.copies),
+                        t("diagCopy")
+                    )
+                ),
+                text === null ? null : h("pre", { className: "tp-diag-text", tabIndex: 0 }, text)
+            );
+        }
+
+        // First in the settings when Spotify no longer has what is needed.
+        function CompatNote() {
+            const missing = compat.missing();
+            if (missing.length === 0) return null;
+            return h(
+                "div",
+                { className: "tp-feedback tp-compat", role: "alert" },
+                h("b", null, t("compatTitle")),
+                h("p", null, t("compatText", { list: missing.join(", ") })),
+                h(
+                    "div",
+                    { className: "tp-feedback-end" },
+                    h(ReportButton, { title: `Missing in Spotify: ${missing.join(", ")}` })
+                )
+            );
+        }
+
+        function ReportButton({ title }) {
+            return h(
+                "button",
+                {
+                    type: "button",
+                    className: "tp-btn tp-btn-danger tp-btn-xs",
+                    onClick: () => openReport(title),
+                },
+                t("crashReport"),
+                svgNode(ICONS.out)
+            );
+        }
+
+        // Takes the place of a panel that could not be drawn. Without it, one error would
+        // take away everything until the next start of Spotify.
+        class Guard extends React.Component {
+            constructor(props) {
+                super(props);
+                this.state = { error: null };
+            }
+            static getDerivedStateFromError(error) {
+                return { error: error || new Error("unknown") };
+            }
+            componentDidCatch(error) {
+                problems.add(`${this.props.name} crashed`, error);
+            }
+            render() {
+                const { error } = this.state;
+                if (!error) return this.props.children;
+                const title = withoutNames(
+                    `${this.props.name} crashed: ${error.message || error}`
+                ).slice(0, 100);
+                return h(
+                    "div",
+                    { className: "tp-crash", role: "alert" },
+                    h("b", null, t("crashTitle")),
+                    h("p", null, t("crashText")),
+                    h("p", null, t("feedbackNote")),
+                    h(
+                        "div",
+                        null,
+                        h(
+                            "button",
+                            {
+                                type: "button",
+                                className: "tp-btn tp-btn-ghost tp-btn-xs",
+                                onClick: this.props.onClose,
+                            },
+                            t("close")
+                        ),
+                        h(
+                            "button",
+                            {
+                                type: "button",
+                                className: "tp-btn tp-btn-ghost tp-btn-xs",
+                                onClick: () => this.setState({ error: null }),
+                            },
+                            t("crashRetry")
+                        ),
+                        h(ReportButton, { title })
+                    )
+                );
+            }
         }
 
         function AboutSection() {
@@ -18701,6 +19606,7 @@
                 h(
                     "div",
                     { className: "tp-settings-body" },
+                    h(CompatNote),
                     versionFirst ? h(VersionSection, { prefs }) : null,
                     h(
                         "div",
@@ -18911,7 +19817,8 @@
                         )
                     ),
                     versionFirst ? null : h(VersionSection, { prefs }),
-                    h(FeedbackSection),
+                    h(FeedbackSection, { prefs }),
+                    h(DiagnosticsSection),
                     h(ProjectsSection),
                     h(AboutSection)
                 ),
@@ -19642,16 +20549,26 @@
                 "div",
                 { ref: containerRef },
                 state.open
-                    ? h(UnifiedWindow, {
-                          // The layouts have their own sizes.
-                          key: skin === "slice" ? "slice" : "classic",
-                          state,
-                          skin,
-                          prefs,
-                          interactingRef,
-                      })
+                    ? h(
+                          Guard,
+                          { key: "panel", name: "Panel", onClose: closeOverlay },
+                          h(UnifiedWindow, {
+                              // The layouts have their own sizes.
+                              key: skin === "slice" ? "slice" : "classic",
+                              state,
+                              skin,
+                              prefs,
+                              interactingRef,
+                          })
+                      )
                     : null,
-                state.power ? h(PowerBar, { key: "power", skin, prefs }) : null
+                state.power
+                    ? h(
+                          Guard,
+                          { key: "power", name: "Search bar", onClose: () => togglePower(false) },
+                          h(PowerBar, { skin, prefs })
+                      )
+                    : null
             );
         };
     }
@@ -19886,7 +20803,9 @@
         const last = lastVersion(); // before this start saves anything
         window.addEventListener("keydown", onShortcut);
         window.addEventListener("keydown", onPowerKey, true);
+        watchErrors();
         detectLocale();
+        compat.check();
         stats.init();
         injectStyles();
         mountOverlay();
@@ -19908,11 +20827,11 @@
                 await resumeRestores();
                 await playlistIndex.recheckOld();
             } catch (err) {
-                console.warn("[WhoAddedThis] Background check skipped:", err);
+                problems.add("Background check skipped", err);
             }
         };
         playlistIndex.hydrate().catch((err) => {
-            console.warn("[WhoAddedThis] Saved index not loaded:", err);
+            problems.add("Saved index not loaded", err);
         });
         setTimeout(refreshIndex, BG_WARMUP_DELAY_MS);
         setInterval(refreshIndex, CHECK_INTERVAL_MS);

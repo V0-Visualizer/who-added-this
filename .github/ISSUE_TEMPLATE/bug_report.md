@@ -17,12 +17,13 @@ title: ""
 - Kind of playlist (your own, collaborative, in a folder, Liked Songs):
 - Was the track in the playlist more than once?
 
-**Setup**
-- OS:
-- Spotify version:
-- Spicetify version:
-- Extension version (shown in the panel's settings):
-- Spotify language, if the problem is with text:
+**Diagnostics**
+
+In the panel, open **Settings → Diagnostics**, select **Copy**, and paste it between the lines below. It has the versions, the size of your library and the last errors, but no names.
+
+```
+
+```
 
 **Screenshot or console output (optional)**
 

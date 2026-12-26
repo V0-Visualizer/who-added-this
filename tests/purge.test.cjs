@@ -127,7 +127,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
     vm.runInNewContext(
         source.replace(
             end,
-            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, findKept, findOthers, findIn, yearsAdded };\n})();"
+            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, findKept, findOthers, findIn, yearsAdded, problems, compat, withoutNames, describeError };\n})();"
         ),
         context
     );
@@ -335,6 +335,49 @@ test("old entries are read again quietly, so a swap with the same count is found
     for (const pl of app.playlistIndex.playlists.values()) pl.fetchedAt = 0;
     await app.playlistIndex.recheckOld();
     assert.deepEqual(plain(app.playlistIndex.lookup(TRACK).map((pl) => pl.name)), ["b"]);
+});
+
+test("the list of errors has no names, IDs, addresses or folders", () => {
+    const store = new Map();
+    const app = load({ a: [] }, { store });
+    const err = new Error(
+        "My Secret Mix spotify:playlist:37i9dQZF1DXcBWIGoYBM5M https://api.spotify.com/v1/users/ada/x C:\\Users\\Ada\\AppData me@example.com 4uLU6hMCjMI75M1A2tKUQC"
+    );
+    app.problems.add("PlaylistAPI.add fallback", err, "My Secret Mix");
+    app.problems.add("PlaylistAPI.add fallback", err, "My Secret Mix");
+    const saved = [...store.values()].join();
+    assert.doesNotMatch(saved, /Secret|37i9|Ada|ada|example|4uLU/);
+    assert.match(saved, /spotify:playlist:… https:\/\/api\.spotify\.com\/…/);
+    const [first, ...rest] = app.problems.load();
+    assert.equal(first.count, 2, "the same error is only listed once");
+    assert.equal(rest.length, 0);
+    for (let i = 0; i < 30; i++) app.problems.add("Other", new Error(`number ${i}`));
+    assert.equal(app.problems.load().length, 12);
+    assert.match(app.problems.load()[0].text, /number 29/);
+});
+
+test("names are taken out, and the error stays readable", async () => {
+    const app = load({ a: [], "Road Trip": [], "Road Trip 2": [], C: [] });
+    await app.playlistIndex.sync();
+    const clean = app.withoutNames;
+    assert.equal(clean("a is not a function, C too"), "a is not a function, C too");
+    assert.equal(clean('no playlist "a"'), 'no playlist "…"');
+    assert.equal(clean("Road Trip 2 and Road Trip, not Road Trips"), "… and …, not Road Trips");
+    assert.equal(clean("ENOENT C:\\Users\\Ada Mary Lovelace\\x.js: gone"), "ENOENT …: gone");
+    assert.equal(clean("open '/home/ada/My Music/x.js' failed"), "open '…' failed");
+    assert.equal(clean("track 'Some Song Title' not found"), "track '…' not found");
+    assert.equal(clean("can't read (reading 'uri'), it isn't there"), "can't read (reading 'uri'), it isn't there");
+});
+
+test("an error of any kind says what it was", () => {
+    const { describeError } = load({ a: [] });
+    assert.equal(describeError({ code: 500, error: { message: "backend" } }), "500: backend");
+    assert.equal(describeError({ status: 429 }), "429");
+    assert.equal(describeError({ body: { error: { message: "no scope" } } }), "no scope");
+    assert.equal(describeError({ foo: 1, bar: 2 }), "object with foo, bar");
+    assert.equal(describeError(undefined), "undefined");
+    assert.equal(describeError("just text"), "just text");
+    assert.equal(describeError("two\n\nlines"), "two lines");
 });
 
 test("a quiet check leaves a playlist alone when nothing in it has changed", async () => {
