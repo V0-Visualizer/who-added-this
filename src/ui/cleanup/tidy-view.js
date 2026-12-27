@@ -373,7 +373,8 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
                 for (const { key, playlist } of thrown) {
                     if (playlist === uri) toss.land(key, ok);
                 }
-            }
+            },
+            kind === "compare" ? pair.first : null
         );
         await toss.settle();
         if (!mountedRef.current) {

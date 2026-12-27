@@ -23,12 +23,13 @@ const place = (list, position, added) => {
 };
 
 // Runs the extension without its UI and returns the internals under test.
-function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = null, fetch, joined = [], members } = {}) {
+function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = null, fetch, joined = [], members, liked = new Set([TRACK]), library = [], platform = "Win32" } = {}) {
     const calls = { add: [], remove: [], reads: [], liked: [], unliked: [], pages: [] };
     const fail = { add: new Set(), remove: new Set(), read: new Set(), late: new Set() };
     const name = (uri) => uri.split(":")[2];
     let uid = 0;
     let beforeAdd = () => {};
+    let onRead = (page) => page;
 
     // Spotify closes at one moment: from then on nothing answers and nothing is saved.
     let moment = 0;
@@ -46,9 +47,26 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
             History: { push: (path) => calls.pages.push(path) },
             Session: { user: { uri: "spotify:user:me" } },
             LibraryAPI: {
-                contains: async () => [true],
-                add: async ({ uris }) => calls.liked.push(plain(uris)),
-                remove: async ({ uris }) => calls.unliked.push(plain(uris)),
+                contains: async (...uris) => {
+                    if (fail.contains) throw new Error("contains");
+                    return uris.map((uri) => liked.has(uri));
+                },
+                getContents: async ({ offset, limit }) => ({
+                    items: library.slice(offset, offset + Math.min(limit, 50)),
+                    totalLength: library.length,
+                }),
+                add: async ({ uris }) => {
+                    if (fail.like) throw new Error("like");
+                    calls.liked.push(plain(uris));
+                    for (const uri of uris) liked.add(uri);
+                    if (fail.lateLike) throw new Error("late");
+                },
+                remove: async ({ uris }) => {
+                    if (fail.unlike) throw new Error("unlike");
+                    calls.unliked.push(plain(uris));
+                    for (const uri of uris) liked.delete(uri);
+                    if (fail.lateLike) throw new Error("late");
+                },
             },
             RootlistAPI: {
                 createPlaylist: async (id) => {
@@ -57,7 +75,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
                     playlists[id] = [];
                     return `spotify:playlist:${id}`;
                 },
-                getContents: async () => ({
+                getContents: async () => fail.root ? {} : ({
                     items: Object.keys(playlists).map((id) => ({
                         type: "playlist",
                         uri: `spotify:playlist:${id}`,
@@ -70,11 +88,12 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
             },
             PlaylistAPI: {
                 getMetadata: members && (async () => ({ collaborators: { items: members } })),
-                getContents: async (uri) => {
+                getContents: async (uri, { offset, limit }) => {
                     calls.reads.push(name(uri));
                     if (fail.read.has(name(uri))) throw new Error("read");
-                    const items = playlists[name(uri)].slice();
-                    return { items, totalLength: items.length };
+                    const all = playlists[name(uri)];
+                    const items = all.slice(offset, offset + limit);
+                    return onRead({ items, totalLength: all.length }, offset, name(uri));
                 },
                 remove: async (uri, items) => {
                     await step();
@@ -110,6 +129,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
         window: { Spicetify },
         fetch,
         AbortSignal,
+        navigator: { platform },
         console: { log() {}, warn() {}, error() {} },
         requestAnimationFrame: () => 0,
         setTimeout: () => 0,
@@ -127,11 +147,11 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
     vm.runInNewContext(
         source.replace(
             end,
-            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, peopleLookup, findKept, findOthers, findIn, yearsAdded, problems, compat, withoutNames, describeError };\n})();"
+            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, peopleLookup, findKept, findOthers, findIn, readPrefs, lastPlayed, yearsAdded, problems, compat, withoutNames, describeError };\n})();"
         ),
         context
     );
-    return { ...context.tp, calls, fail, playlists, onAdd: (fn) => (beforeAdd = fn) };
+    return { ...context.tp, liked, calls, fail, playlists, onAdd: (fn) => (beforeAdd = fn), onRead: (fn) => (onRead = fn) };
 }
 
 const track = { uri: TRACK, id: "one", name: "One", artists: "A" };
@@ -1315,4 +1335,363 @@ test("saved ticks cut off at any moment can be undone exactly", async () => {
         const uris = (name) => next.playlists[name].map((it) => it.uri);
         assert.deepEqual([uris("a"), uris("b"), uris("c")], [["spotify:track:x", TRACK], [], []], `at ${hang}`);
     }
+});
+
+// How Spotify hands out a playlist in pages, and what goes wrong with them.
+const many = (n, first = 0) =>
+    Array.from({ length: n }, (_, i) => row(`u${first + i}`, `spotify:track:t${first + i}`));
+const cut = (size) => (page) => ({ ...page, items: page.items.slice(0, size) });
+const uidsIn = (app, id = "a") => {
+    const pl = app.playlistIndex.playlists.get(listOf(id));
+    return pl && [...pl.tracksById.values()].flat().sort((a, b) => a.index - b.index).map(({ uid }) => uid);
+};
+const listUids = (list) => list.map(({ uid }) => uid);
+
+test("full pages and a short last one are read without detours", async () => {
+    for (const [size, requests] of [[0, 1], [1, 1], [999, 1], [1000, 1], [1001, 2], [1999, 2], [2000, 3], [2500, 3]]) {
+        const app = load({ a: many(size) });
+        await app.playlistIndex.sync();
+        assert.equal(app.calls.reads.length, requests, `${size} entries`);
+        assert.deepEqual(plain(uidsIn(app)), listUids(app.playlists.a));
+    }
+});
+
+test("pages that Spotify cuts short are read to the end", async () => {
+    const app = load({ a: many(2500) });
+    app.onRead(cut(300));
+    await app.playlistIndex.sync();
+    assert.equal(app.playlistIndex.failedPlaylists.size, 0);
+    assert.equal(app.calls.reads.length, 9);
+    assert.deepEqual(plain(uidsIn(app)), listUids(app.playlists.a));
+});
+
+test("an empty page before the end is asked for again, but not forever", async () => {
+    const app = load({ a: many(1500) });
+    let empty = 2;
+    app.onRead((page, offset) => (offset > 0 && empty-- > 0 ? { ...page, items: [] } : page));
+    await app.playlistIndex.sync();
+    assert.deepEqual(plain(uidsIn(app)), listUids(app.playlists.a));
+
+    const stuck = load({ a: many(1500) });
+    stuck.onRead((page, offset) => (offset > 0 ? { ...page, items: [] } : page));
+    await stuck.playlistIndex.sync();
+    assert.equal(stuck.calls.reads.length, 4);
+    assert.equal(stuck.playlistIndex.failedPlaylists.size, 1);
+    assert.equal(uidsIn(stuck), undefined, "a part of it is not an index");
+});
+
+test("without a total the end is where nothing new comes", async () => {
+    const app = load({ a: many(1500) });
+    app.onRead(({ items }) => ({ items: items.slice(0, 700) }));
+    await app.playlistIndex.sync();
+    assert.deepEqual(plain(uidsIn(app)), listUids(app.playlists.a));
+
+    // Spotify itself says 0 when it does not know.
+    app.onRead((page) => ({ ...page, totalLength: 0 }));
+    await app.playlistIndex.sync({ force: true });
+    assert.equal(app.playlistIndex.failedPlaylists.size, 0);
+    assert.deepEqual(plain(uidsIn(app)), listUids(app.playlists.a));
+
+    // A page without even the last entry again is not the end.
+    const gap = load({ a: many(1500) });
+    gap.onRead(({ items }, offset) => ({ items: offset > 0 ? [] : items }));
+    await gap.playlistIndex.sync();
+    assert.equal(gap.playlistIndex.failedPlaylists.size, 1);
+
+    // One page knowing it is enough.
+    const once = load({ a: many(1500) });
+    once.onRead((page, offset) => (offset === 0 ? page : { items: page.items }));
+    await once.playlistIndex.sync();
+    assert.equal(once.calls.reads.length, 2);
+    assert.deepEqual(plain(uidsIn(once)), listUids(once.playlists.a));
+
+    // Nothing at all says nothing.
+    for (const answer of [undefined, {}, { totalLength: 0 }, { items: [] }, { items: [], totalLength: 5 }]) {
+        const none = load({ a: many(5) });
+        none.onRead(() => answer);
+        await none.playlistIndex.sync();
+        assert.equal(none.playlistIndex.failedPlaylists.size, 1);
+        assert.equal(uidsIn(none), undefined);
+    }
+});
+
+test("a playlist edited while it is read is read from the start", async () => {
+    const edits = {
+        added: (list) => list.unshift(row("new", "spotify:track:new")),
+        removed: (list) => list.splice(0, 1),
+        // The same length, but an entry of the first page is now in the second.
+        moved: (list) => list.push(...list.splice(0, 1)),
+        // The same length, and nothing comes twice: one entry would be missed.
+        swapped: (list) => {
+            list.splice(0, 1);
+            list.push(row("new", "spotify:track:new"));
+        },
+    };
+    for (const [kind, edit] of Object.entries(edits)) {
+        const app = load({ a: many(1500) });
+        let left = 1;
+        app.onRead((page, offset) => {
+            if (offset === 0 && left-- > 0) edit(app.playlists.a);
+            return page;
+        });
+        await app.playlistIndex.sync();
+        assert.equal(app.calls.reads.length, 4, kind);
+        assert.deepEqual(plain(uidsIn(app)), listUids(app.playlists.a), kind);
+    }
+
+    const busy = load({ a: many(1500) });
+    busy.onRead((page) => {
+        edits.added(busy.playlists.a);
+        return page;
+    });
+    await busy.playlistIndex.sync();
+    assert.equal(busy.calls.reads.length, 6, "it gives up");
+    assert.equal(busy.playlistIndex.failedPlaylists.size, 1);
+});
+
+test("a read that breaks off keeps the last good index until the next one", async () => {
+    const app = load({ a: [...many(1500), row("1")] });
+    await app.playlistIndex.sync();
+    const known = plain(uidsIn(app));
+    const breaks = {
+        error: () => {
+            throw new Error("offline");
+        },
+        empty: (page) => ({ ...page, items: [] }),
+    };
+    for (const answer of Object.values(breaks)) {
+        app.onRead((page, offset) => (offset > 0 ? answer(page) : page));
+        await app.playlistIndex.sync({ force: true });
+        assert.deepEqual(plain(uidsIn(app)), known);
+        assert.equal(app.playlistIndex.getPlaylistCount(TRACK), 1);
+        assert.equal(app.playlistIndex.failedPlaylists.size, 1);
+
+        // The check of old entries neither.
+        app.playlistIndex.playlists.get(listOf("a")).fetchedAt = 0;
+        await app.playlistIndex.recheckOld();
+        assert.deepEqual(plain(uidsIn(app)), known);
+    }
+    app.onRead((page) => page);
+    await app.playlistIndex.sync();
+    assert.equal(app.playlistIndex.failedPlaylists.size, 0);
+});
+
+test("nothing is changed in a playlist that is only read in part", async () => {
+    const lists = () => ({ a: [...many(1500), row("1"), row("2")], b: [row("3")] });
+    const half = (app) =>
+        app.onRead((page, offset, id) => (id === "a" && offset > 0 ? { ...page, items: [] } : page));
+
+    // Removing: the other playlist still goes, and the undo leaves this one alone.
+    const app = load(lists());
+    await app.playlistIndex.sync();
+    half(app);
+    const found = app.playlistIndex.lookup(TRACK);
+    const { entry, removed, failures } = await app.purgeTrack(track, { liked: false, playlists: found });
+    assert.deepEqual(plain(failures), ["a"]);
+    assert.equal(removed, 1);
+    assert.equal(app.playlists.a.length, 1502);
+    assert.equal(app.playlistIndex.getPlaylistCount(TRACK), 1, "still known to be there");
+    assert.deepEqual(plain(await app.restoreEntry(entry)), []);
+    assert.equal(app.playlists.a.length, 1502);
+
+    // Adding: it may be there already.
+    const add = load(lists());
+    await add.playlistIndex.sync();
+    half(add);
+    const ticks = await add.saveTicks(track, { [listOf("a")]: true, [listOf("b")]: false });
+    assert.equal(ticks.addFailed, true);
+    assert.equal(add.calls.add.length, 0);
+    assert.equal(add.playlists.b.length, 1);
+
+    // Duplicates.
+    const tidy = load(lists());
+    await tidy.playlistIndex.sync();
+    half(tidy);
+    const result = await tidy.purgeDuplicates(tidy.findDuplicates());
+    assert.deepEqual(plain(result.failures), ["a"]);
+    assert.equal(tidy.calls.remove.length, 0);
+
+    // Moving there: it stays where it is.
+    const move = load(lists());
+    await move.playlistIndex.sync();
+    half(move);
+    const target = move.playlistIndex.playlists.get(listOf("a"));
+    const moved = await move.purgeTrack(track, {
+        liked: false,
+        playlists: move.playlistIndex.lookup(TRACK).filter(({ name }) => name === "b"),
+        target,
+    });
+    assert.equal(moved.moveFailed, true);
+    assert.equal(move.playlists.b.length, 1);
+});
+
+test("undoing an add waits until the whole playlist can be read", async () => {
+    const app = load({ a: many(1500) });
+    await app.playlistIndex.sync();
+    const { entry } = await app.saveTicks(track, { [listOf("a")]: true });
+    assert.equal(app.playlists.a.length, 1501);
+    app.onRead((page, offset) => (offset > 0 ? { ...page, items: [] } : page));
+    assert.deepEqual(plain(await app.restoreEntry(entry)), ["a"]);
+    assert.equal(app.playlists.a.length, 1501);
+    app.onRead((page) => page);
+    assert.deepEqual(plain(await app.restoreEntry(entry)), []);
+    assert.deepEqual(listUids(app.playlists.a), listUids(many(1500)));
+});
+
+test("undoing a removal waits until the playlist can be read, and keeps the place", async () => {
+    const app = load({ a: [song("x"), row("1"), song("y")] });
+    const { entry } = await purgeA(app);
+    app.fail.read.add("a");
+    assert.deepEqual(plain(await app.restoreEntry(entry)), ["a"]);
+    assert.equal(names(app.playlists.a), "x y");
+    app.fail.read.clear();
+    assert.deepEqual(plain(await app.restoreEntry(entry)), []);
+    assert.equal(names(app.playlists.a), "x one y");
+});
+
+test("an old entry without places is not added twice when the answer is lost", async () => {
+    let posts = 0;
+    const cosmos = async () => (posts++, {});
+    const app = load({ a: [song("x")] }, { cosmos });
+    await app.playlistIndex.sync();
+    app.addHistoryEntry({
+        id: "old",
+        timestamp: 1,
+        track,
+        removedFromPlaylists: [{ uri: listOf("a"), id: "a", name: "a", count: 1 }],
+    });
+    app.fail.late.add("a");
+    assert.deepEqual(plain(await app.restoreEntry(app.loadHistory()[0])), []);
+    assert.equal(names(app.playlists.a), "x one");
+    assert.equal(posts, 0);
+});
+
+const noWeb = { cosmos: async () => ({ code: 429 }) };
+
+test("a track is not taken as not liked when nobody can say", async () => {
+    const app = load({ a: [row("1")] }, noWeb);
+    await app.playlistIndex.sync();
+    app.fail.contains = true;
+    const { entry, failures } = await app.saveTicks(track, { __liked__: true });
+    assert.equal(failures.length, 1);
+    if (entry) await app.restoreEntry(entry);
+    assert.deepEqual([...app.liked], [TRACK], "it was liked before");
+});
+
+test("Liked Songs can be undone when the answer to a change is lost", async () => {
+    const out = load({ a: [] }, noWeb);
+    await out.playlistIndex.sync();
+    out.fail.lateLike = true;
+    const { entry, failures } = await out.purgeTrack(track, { liked: true, playlists: [] });
+    assert.equal(out.liked.size, 0);
+    assert.deepEqual(plain(failures), [], "it is gone, as asked");
+    out.fail.lateLike = false;
+    assert.deepEqual(plain(await out.restoreEntry(entry)), []);
+    assert.deepEqual([...out.liked], [TRACK]);
+
+    // Nobody can say if it is gone: the undo stays possible.
+    const unsure = load({ a: [] }, noWeb);
+    await unsure.playlistIndex.sync();
+    unsure.fail.lateLike = unsure.fail.contains = true;
+    const result = await unsure.purgeTrack(track, { liked: true, playlists: [] });
+    assert.equal(result.failures.length, 1);
+    unsure.fail.lateLike = unsure.fail.contains = false;
+    await unsure.restoreEntry(result.entry);
+    assert.deepEqual([...unsure.liked], [TRACK]);
+
+    // It is still there: nothing to undo.
+    const none = load({ a: [] }, noWeb);
+    none.fail.unlike = true;
+    const still = await none.purgeTrack(track, { liked: true, playlists: [] });
+    assert.equal(still.failures.length, 1);
+    assert.equal(still.entry, null);
+    assert.equal(none.loadHistory().length, 0);
+
+    const into = load({ a: [] }, { ...noWeb, liked: new Set() });
+    await into.playlistIndex.sync();
+    into.fail.lateLike = true;
+    const ticks = await into.saveTicks(track, { __liked__: true });
+    assert.deepEqual(plain(ticks.failures), []);
+    into.fail.lateLike = false;
+    await into.restoreEntry(ticks.entry);
+    assert.equal(into.liked.size, 0);
+});
+
+test("comparing removes nothing that the other playlist no longer has", async () => {
+    const setup = async () => {
+        const app = load({ a: [song("x"), song("y")], b: [song("x"), song("y")] });
+        await app.playlistIndex.sync();
+        const groups = app.findCommon(listOf("a"), listOf("b"));
+        const remove = () =>
+            app.purgePicked(groups, { kind: "compare" }, null, undefined, listOf("a"));
+        return { app, remove };
+    };
+    // Swapped on another device: the length is the same, so the index did not notice.
+    const swapped = await setup();
+    swapped.app.playlists.a = [song("y"), song("z")];
+    assert.deepEqual(plain((await swapped.remove()).failures), ["b"]);
+    assert.equal(names(swapped.app.playlists.b), "x y");
+
+    const unread = await setup();
+    unread.app.fail.read.add("a");
+    assert.deepEqual(plain((await unread.remove()).failures), ["b"]);
+    assert.equal(names(unread.app.playlists.b), "x y");
+
+    const same = await setup();
+    assert.equal((await same.remove()).removed, 2);
+    assert.equal(names(same.app.playlists.b), "");
+});
+
+test("a list of playlists that did not arrive does not empty the index", async () => {
+    const app = load({ a: [row("1")] });
+    await app.playlistIndex.sync();
+    app.fail.root = true;
+    await app.playlistIndex.sync().catch(() => {});
+    assert.equal(app.playlistIndex.getPlaylistCount(TRACK), 1);
+});
+
+test("a playlist made during a sync is read right after it", async () => {
+    const app = load({ a: [row("1")] });
+    let second;
+    app.onRead((page) => {
+        if (!second) {
+            app.playlists.b = [row("2")];
+            // What the event of Spotify does once its timer ends.
+            app.playlistIndex.scheduleSync();
+            second = app.playlistIndex.sync();
+        }
+        return page;
+    });
+    await app.playlistIndex.sync();
+    await second;
+    assert.equal(app.playlistIndex.getPlaylistCount(TRACK), 2);
+});
+
+test("a removal that was cut off is read again", async () => {
+    const app = load({ a: [row("1")] }, noWeb);
+    await app.playlistIndex.sync();
+    app.fail.remove.add("a");
+    await purgeA(app);
+    assert.ok(app.playlistIndex.dirtyPlaylists.has(listOf("a")));
+});
+
+test("play dates are read to the end when Spotify sends short pages", async () => {
+    const library = Array.from({ length: 120 }, (_, i) => ({
+        uri: listOf(`l${i}`),
+        lastPlayedAt: "2026-01-01",
+    }));
+    const app = load({}, { library });
+    await app.lastPlayed.load();
+    assert.equal(app.lastPlayed.times.size, 120);
+});
+
+test("a Mac gets its own keys for the search bar, and keeps the ones you chose", () => {
+    const keys = (platform, saved) => load({}, { platform }).readPrefs(saved).shortcutPower;
+    assert.equal(keys("Win32"), "ctrl+space");
+    assert.equal(keys("Win32", { shortcutPower: "ctrl+space" }), "ctrl+space");
+    assert.equal(keys("MacIntel"), "ctrl+shift+space");
+    assert.equal(keys("MacIntel", { shortcutPower: "ctrl+space" }), "ctrl+shift+space", "the old default");
+    assert.equal(keys("MacIntel", { shortcutPower: "ctrl+space", macKeys: true }), "ctrl+space");
+    assert.equal(keys("MacIntel", { shortcutPower: "meta+j" }), "meta+j");
+    assert.equal(keys("MacIntel", { shortcutPower: "" }), "", "turned off");
 });

@@ -76,6 +76,14 @@ const scenarios = {
         });
         await partial.page.click(badge);
         await partial.page.waitForSelector(".tp-warning");
+        assert.match(await partial.page.getAttribute(badge, "title"), /could not be read/);
+        // Neither the cleanup nor a scan with a gap says that all is well.
+        await partial.page.click('[data-key="3"]');
+        await partial.page.waitForSelector(".tp-kinds + .tp-warning");
+        await partial.page.click('[aria-label="Rescan Playlists"]');
+        await partial.page.waitForFunction(() =>
+            mock.notifications.some(({ text, isError }) => isError && /could not be read/.test(text))
+        );
         assert.deepEqual(partial.errors, []);
     },
     "saved index": async (browser) => {
@@ -2235,6 +2243,42 @@ const scenarios = {
         assert.deepEqual(errors, []);
     },
 
+    "on a mac": async (browser) => {
+        const context = await browser.newContext({ viewport: { width: 760, height: 900 } });
+        await context.addInitScript(() =>
+            Object.defineProperty(navigator, "platform", { get: () => "MacIntel" })
+        );
+        const { page, errors } = await openMock(browser, { context, storage: classic });
+        await page.waitForFunction((s) => document.querySelector(s).textContent === "6", badge);
+        // The system keeps Ctrl+Space for itself.
+        await page.keyboard.press("Control+Space");
+        assert.equal(await page.locator(".tp-power").count(), 0);
+        await page.keyboard.press("Control+Shift+Space");
+        await page.waitForSelector(".tp-power");
+        await page.keyboard.type("unrelated");
+        await page.waitForFunction(() => /⌘Enter/.test(document.querySelector(".tp-power").textContent));
+        await page.keyboard.press("Control+Shift+Space");
+
+        // Cmd does in the panel what Ctrl does elsewhere.
+        await page.click(badge);
+        await page.waitForSelector(panel);
+        const ticked = () => page.locator('.tp-panel [role="checkbox"][aria-checked="true"]').count();
+        const before = await ticked();
+        await page.keyboard.press("Meta+a");
+        await page.waitForFunction(
+            (n) => document.querySelectorAll('.tp-panel [role="checkbox"][aria-checked="true"]').length !== n,
+            before
+        );
+
+        await page.click('[data-key="6"]');
+        await page.click(".tp-setting-link:has-text('All shortcuts')");
+        const keys = await page.textContent(".tp-guide");
+        assert.match(keys, /⌃⇧Space/);
+        assert.match(keys, /⌘Z/);
+        assert.doesNotMatch(keys, /Ctrl|Backspace/);
+        assert.deepEqual(errors, []);
+        await context.close();
+    },
     "search bar": async (browser) => {
         for (const skin of ["slice", "glass"]) {
             const { page, errors } = await openMock(browser, {

@@ -2,19 +2,18 @@ import { quickAdd } from "../changes/add.js";
 import { newTarget } from "../changes/record.js";
 import { placesOf } from "../changes/ticks.js";
 import { cleanupCounts } from "../cleanup/counts.js";
-import { SCAN_CONCURRENCY } from "../constants.js";
 import { loadHistory } from "../history.js";
 import { t, TRANSLATIONS } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { togglePower } from "../keyboard.js";
 import { rankOf, searchable, trackSearch } from "../lists/search.js";
-import { openTicks, startScanAndOpenPurge } from "../overlay/open.js";
+import { openTicks, rescan, startScanAndOpenPurge } from "../overlay/open.js";
 import { openStats, updateOverlay } from "../overlay/state.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { getTrackMetadata } from "../playlist-index/track-details.js";
 import { isTrackUri } from "../spotify/tracks.js";
 import { CLEANUP_KINDS } from "./cleanup/pills.js";
-import { Keys } from "./news-and-guide.js";
+import { Keys, MAIN_KEY } from "./news-and-guide.js";
 import { svgNode } from "./parts.js";
 import { isStill } from "./purge/toss.js";
 import { h, React, useEffect, useRef, useState } from "./react.js";
@@ -158,10 +157,7 @@ export function PowerBar({ skin, prefs }) {
     async function rescanAll() {
         Spicetify.showNotification(t("scanning"));
         try {
-            await playlistIndex.sync({ force: true, concurrency: SCAN_CONCURRENCY });
-            Spicetify.showNotification(
-                t("rescanDone", { count: playlistIndex.playlists.size })
-            );
+            await rescan();
         } catch (err) {
             console.error("[WhoAddedThis] Rescan failed:", err);
             Spicetify.showNotification(t("scanError"), true);
@@ -397,7 +393,7 @@ export function PowerBar({ skin, prefs }) {
                 h(Keys, { keys: ["↑", "↓"] }),
                 h("span", null, h(Keys, { keys: ["Enter"] }), t("powerOpen")),
                 second && !rows[at].inside
-                    ? h("span", null, h(Keys, { keys: ["Ctrl", "Enter"] }), second.label)
+                    ? h("span", null, h(Keys, { keys: [MAIN_KEY, "Enter"] }), second.label)
                     : null,
                 h(
                     "span",

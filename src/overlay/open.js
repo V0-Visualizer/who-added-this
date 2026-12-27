@@ -108,6 +108,18 @@ export async function startScanAndOpenPurge(trackUris, { force = false, openIfEm
     }
 }
 
+// Reads every playlist again and says how it went.
+export async function rescan() {
+    await playlistIndex.sync({ force: true, concurrency: SCAN_CONCURRENCY });
+    const failed = playlistIndex.failedPlaylists.size;
+    Spicetify.showNotification(
+        failed > 0
+            ? t("unreadable", { count: failed })
+            : t("rescanDone", { count: playlistIndex.playlists.size }),
+        failed > 0
+    );
+}
+
 // The tick boxes. With a saved index they open at once, and the view catches up with
 // what changed in the meantime. back: came from the panel of these tracks.
 // back: true for the page of the track, or what the overlay goes back to.

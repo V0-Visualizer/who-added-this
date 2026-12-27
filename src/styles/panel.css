@@ -2,6 +2,8 @@
 .tp-panel, .tp-panel * { box-sizing: border-box; }
 /* Spotify's own color would turn off the thin scrollbars below. */
 .tp-panel { scrollbar-color: auto; }
+/* Over the top of a page, where Spotify lets you drag the window, clicks have to arrive. */
+.tp-panel, .tp-power, .tp-crash { -webkit-app-region: no-drag; }
 .tp-panel {
     position: fixed;
     z-index: 99999;

@@ -41,30 +41,74 @@ export async function getAllEditablePlaylists() {
     const root = await Spicetify.Platform.RootlistAPI.getContents();
     const playlists = [];
     const seen = new Set();
-    collectEditablePlaylists(root?.items || [], userUri, seen, playlists);
+    // Without this check a failed answer would look like an empty library.
+    if (!Array.isArray(root?.items)) throw new Error("the playlists could not be read");
+    collectEditablePlaylists(root.items, userUri, seen, playlists);
     return playlists;
 }
 
-export async function getPlaylistItems(playlistUri) {
-    const allItems = [];
-    const limit = 1000;
-    let offset = 0;
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 1000; // in one read, so that it always ends
+const EMPTY_TRIES = 3; // the same page, when it brings nothing new
+const READ_TRIES = 3; // the whole playlist, when it changes on the way
 
-    while (true) {
+const isSameEntry = (a, b) => a?.uri === b?.uri && a?.uid === b?.uid;
+
+// One read from start to end. null: the pages do not fit together, because the
+// playlist was edited in between.
+async function readPages(playlistUri) {
+    const all = [];
+    const uids = new Set();
+    let total = null; // unknown
+    let empty = 0;
+
+    for (let asked = 0; asked < MAX_PAGES; asked++) {
+        // Every page starts with the last entry of the one before. If another one is
+        // there, the list has moved, even when its length is still the same.
+        const overlap = all.length > 0 ? 1 : 0;
         const page = await Spicetify.Platform.PlaylistAPI.getContents(playlistUri, {
-            offset,
-            limit,
+            offset: all.length - overlap,
+            limit: PAGE_SIZE,
         });
-        const items = page?.items || [];
-        allItems.push(...items);
+        const items = page?.items;
+        if (!Array.isArray(items)) throw new Error("a page of the playlist has no items");
 
-        const total = page?.totalLength ?? items.length;
-        offset += items.length;
-        if (items.length === 0 || offset >= total || items.length < limit) {
+        // Spotify says 0 when it does not know the length.
+        const { totalLength } = page;
+        if (totalLength > 0 || (totalLength === 0 && all.length + items.length === 0)) {
+            if (total !== null && total !== totalLength) return null;
+            total = totalLength;
+        }
+        if (overlap && items.length > 0 && !isSameEntry(items[0], all.at(-1))) return null;
+        const more = items.slice(overlap);
+        // An entry that comes again has moved.
+        if (more.some((item) => item?.uid && uids.has(item.uid))) return null;
+        for (const item of more) {
+            all.push(item);
+            if (item?.uid) uids.add(item.uid);
+        }
+
+        if (all.length === total) return all;
+        if (total !== null && all.length > total) return null;
+        // A short page is not the end: Spotify may send less than was asked for.
+        empty = more.length === 0 ? empty + 1 : 0;
+        if (empty === EMPTY_TRIES) {
+            // Without a total, the end is where only the last entry comes back.
+            if (total === null && items.length > 0) return all;
             break;
         }
     }
-    return allItems;
+    throw new Error(`the playlist is incomplete: ${all.length} of ${total ?? "unknown"}`);
+}
+
+// Every entry of a playlist, or an error. Never only a part of it: what is missing
+// here counts as not in the playlist.
+export async function getPlaylistItems(playlistUri) {
+    for (let i = 0; i < READ_TRIES; i++) {
+        const items = await readPages(playlistUri);
+        if (items) return items;
+    }
+    throw new Error("the pages of the playlist do not fit together");
 }
 
 export async function removeFromPlaylist(playlist, occurrences, trackUris) {

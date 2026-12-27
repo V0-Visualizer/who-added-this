@@ -7,7 +7,8 @@ export const lastPlayed = {
     async load() {
         const times = new Map();
         const limit = 200;
-        for (let offset = 0; offset < 10000; offset += limit) {
+        let offset = 0;
+        while (offset < 10000) {
             const page = await Spicetify.Platform.LibraryAPI.getContents({
                 flattenTree: true,
                 offset,
@@ -19,7 +20,10 @@ export const lastPlayed = {
                 if (!uri || !(time > 0)) continue;
                 times.set(/:collection(:tracks)?$/.test(uri) ? LIKED_KEY : uri, time);
             }
-            if (items.length < limit) break;
+            offset += items.length;
+            // A short page is only the end when Spotify does not say how many there are.
+            const total = page?.totalLength ?? (items.length < limit ? offset : Infinity);
+            if (items.length === 0 || offset >= total) break;
         }
         this.times = times;
     },

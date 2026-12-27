@@ -33,9 +33,11 @@ export function CleanupPills({ active, prefs = userPrefs }) {
     const shown = CLEANUP_KINDS.filter(
         ([kind]) => kind !== "versions" || prefs.findVersions
     );
-    return h(
+    const unreadable = playlistIndex.failedPlaylists.size;
+    const kinds = h(
         "div",
         {
+            key: "kinds",
             className: "tp-kinds",
             role: "group",
             "aria-label": t("tabCleanup"),
@@ -59,4 +61,14 @@ export function CleanupPills({ active, prefs = userPrefs }) {
             )
         )
     );
+    if (unreadable === 0) return kinds;
+    // Finding nothing does not mean there is nothing.
+    return [
+        kinds,
+        h(
+            "div",
+            { key: "unreadable", className: "tp-warning", role: "status" },
+            t("unreadable", { count: unreadable })
+        ),
+    ];
 }

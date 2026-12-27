@@ -141,7 +141,11 @@ function setNpContent(mode, icon, text) {
     if (label.textContent !== text) label.textContent = text;
 }
 
-function setNpLabel(label) {
+function setNpLabel(text) {
+    // The number is then only what is known.
+    const unreadable = playlistIndex.failedPlaylists.size;
+    const label =
+        unreadable > 0 ? `${text}\n${t("unreadable", { count: unreadable })}` : text;
     npButtonEl.title = label;
     npButtonEl.setAttribute("aria-label", label);
 }

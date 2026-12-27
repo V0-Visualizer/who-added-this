@@ -17,6 +17,7 @@ export const playlistIndex = {
     dirtyPlaylists: new Set(),
     failedPlaylists: new Set(),
     syncTimer: null,
+    outdated: false, // something was edited since the last sync began
     activeSyncPromise: null,
     progressListeners: new Set(),
     initialized: false,
@@ -194,11 +195,15 @@ export const playlistIndex = {
     },
 
     hasPendingChanges() {
-        return Array.from(this.dirtyPlaylists).some((uri) => this.playlists.has(uri));
+        return (
+            this.outdated ||
+            Array.from(this.dirtyPlaylists).some((uri) => this.playlists.has(uri))
+        );
     },
 
     // Spotify sends one event per edit; wait for the burst to end.
     scheduleSync() {
+        this.outdated = true;
         clearTimeout(this.syncTimer);
         this.syncTimer = setTimeout(() => {
             this.sync({ concurrency: 2 }).catch(() => {});
@@ -265,7 +270,11 @@ export const playlistIndex = {
 
         const run = async () => {
             await this.hydrate();
-            const currentPlaylists = await getAllEditablePlaylists();
+            this.outdated = false;
+            const currentPlaylists = await getAllEditablePlaylists().catch((err) => {
+                this.outdated = true;
+                throw err;
+            });
             this.places = new Map(currentPlaylists.map(({ uri }, i) => [uri, i]));
             const currentUris = new Set(currentPlaylists.map((p) => p.uri));
 

@@ -131,8 +131,10 @@ export function onPanelKey(e, panel) {
     } else if (e.key === "Backspace") {
         el = panel.querySelector(".tp-back:enabled");
     } else {
-        const pressed = shortcutOf(e)?.replace("meta+", "ctrl+");
-        if (!pressed || SHORTCUT_PREFS.some((name) => userPrefs[name] === pressed)) return;
+        const own = shortcutOf(e);
+        const pressed = own?.replace("meta+", "ctrl+");
+        const isTaken = (name) => [own, pressed].includes(userPrefs[name]);
+        if (!pressed || SHORTCUT_PREFS.some(isTaken)) return;
         const key = PANEL_KEYS[pressed] || (/^[1-6]$/.test(pressed) ? pressed : null);
         if (key) el = panel.querySelector(`[data-key="${key}"]:enabled`);
     }

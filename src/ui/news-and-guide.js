@@ -1,4 +1,4 @@
-import { VERSION } from "../constants.js";
+import { IS_MAC, VERSION } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { openPanelForCurrentTrack } from "../overlay/open.js";
@@ -8,9 +8,15 @@ import { CHANGELOG, changesSince } from "../settings/changelog.js";
 import { svgNode } from "./parts.js";
 import { h, React, useEffect, useRef } from "./react.js";
 
+const MAC_KEYS = { ctrl: "⌃", alt: "⌥", shift: "⇧", meta: "⌘" };
+// The panel takes Cmd and Ctrl for the same.
+export const MAIN_KEY = IS_MAC ? "⌘" : "Ctrl";
+
 export function shortcutKeys(value) {
     return value
-        ? value.split(/\+(?=.)/).map((key) => key[0].toUpperCase() + key.slice(1))
+        ? value
+              .split(/\+(?=.)/)
+              .map((key) => (IS_MAC && MAC_KEYS[key]) || key[0].toUpperCase() + key.slice(1))
         : [t("shortcutOff")];
 }
 
@@ -68,7 +74,9 @@ export function News({ from, alone, onDragStart }) {
                         "ul",
                         null,
                         ...items.map(([icon, key]) => {
-                            const [title, text] = t(key).split("|");
+                            const [title, text] = (
+                                IS_MAC ? t(key).replace(/(Ctrl|Strg)\+/, "⌃⇧") : t(key)
+                            ).split("|");
                             return h(
                                 "li",
                                 { key },
@@ -121,12 +129,12 @@ export function Guide({ first, prefs, onDragStart, fitContent }) {
             : [
                   [["A"], t("ticksMenu")],
                   [["M"], t("keyMove")],
-                  [["Ctrl", "Z"], t("undo")],
-                  [["Ctrl", "A"], t("keyAll")],
+                  [[MAIN_KEY, "Z"], t("undo")],
+                  [[MAIN_KEY, "A"], t("keyAll")],
                   [["↑", "↓"], t("keyMoveRow")],
                   [["Enter"], t("keySave")],
                   [["/"], t("keySearch")],
-                  [["Backspace"], t("back")],
+                  [[IS_MAC ? "⌫" : "Backspace"], t("back")],
                   [["1", "…", "6"], t("keyTabs")],
               ]),
     ];

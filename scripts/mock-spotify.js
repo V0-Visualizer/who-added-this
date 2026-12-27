@@ -176,13 +176,13 @@
                 },
             },
             PlaylistAPI: {
-                getContents: async (uri) => {
+                getContents: async (uri, { offset, limit }) => {
                     const [name, pl] = find(uri);
                     for (const it of pl.items) known.set(it.uri, it);
                     mock.reads.push(name);
                     await wait();
                     if (mock.failRead.has(name)) throw new Error("read failed");
-                    return { items: pl.items.slice(), totalLength: pl.items.length };
+                    return { items: pl.items.slice(offset, offset + limit), totalLength: pl.items.length };
                 },
                 remove: async (uri, entries) => {
                     await wait();

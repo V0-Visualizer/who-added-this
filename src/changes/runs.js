@@ -1,6 +1,5 @@
 import { ADD_CHUNK } from "../constants.js";
 import { playlistIndex } from "../playlist-index/index.js";
-import { problems } from "../reports/problems.js";
 import { addToPlaylist, getPlaylistItems, urisOf } from "../spotify/playlists.js";
 import { getIdFromUri } from "../spotify/tracks.js";
 
@@ -42,27 +41,19 @@ function findRunIndex(items, run) {
 
 // Playlist entries are removed by uid, so read the playlist again right
 // before removing: a stale uid would remove nothing and still look fine.
+// If it cannot be read, nothing is removed there.
 export async function getFreshOccurrences(pl, track) {
     const ids = new Set(urisOf(track).map(getIdFromUri));
-    try {
-        const items = await getPlaylistItems(pl.uri);
-        playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
-        return {
-            occurrences: playlistIndex.findOccurrences(pl.uri, ids),
-            runs: describeRuns(
-                items,
-                (item) =>
-                    ids.has(getIdFromUri(item?.uri)) ||
-                    ids.has(getIdFromUri(item?.linkedFrom?.uri))
-            ),
-        };
-    } catch (err) {
-        problems.add("Using indexed entries", err, pl.name);
-        return {
-            occurrences: pl.occurrences,
-            runs: [{ uris: pl.occurrences.map((occ) => occ.uri) }],
-        };
-    }
+    const items = await getPlaylistItems(pl.uri);
+    playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
+    return {
+        occurrences: playlistIndex.findOccurrences(pl.uri, ids),
+        runs: describeRuns(
+            items,
+            (item) =>
+                ids.has(getIdFromUri(item?.uri)) || ids.has(getIdFromUri(item?.linkedFrom?.uri))
+        ),
+    };
 }
 
 const countOf = (items, uris) => {
@@ -100,14 +91,8 @@ export async function restoreToPlaylist(pl, runs, save) {
             const done = run.done || 0;
             const part = run.uris.slice(done, done + ADD_CHUNK);
             const unsure = Number.isInteger(run.before);
-            if (unsure) await read();
-            else if (known && !items) {
-                try {
-                    await read();
-                } catch (err) {
-                    problems.add("Position unknown", err, pl.name);
-                }
-            }
+            // Without it neither the old place is known nor what is there already.
+            if (unsure || !items) await read();
 
             if (!unsure || countOf(items, part) < run.before + part.length) {
                 const spot = () => {
@@ -120,20 +105,19 @@ export async function restoreToPlaylist(pl, runs, save) {
                         items.some((item) => item.uid === run.beforeUid);
                     return Math.min(behind ? at : at + done, items.length);
                 };
-                let index = known && items ? spot() : null;
+                let index = known ? spot() : null;
                 // Added just now, so its own ID is not known yet.
                 if (index > 0 && !items[index - 1].uid) {
                     await read();
                     index = spot();
                 }
-                run.before = items ? countOf(items, part) : null;
+                run.before = countOf(items, part);
                 save();
                 await addToPlaylist(pl, part, items, index, async () => {
-                    if (run.before === null) return false;
                     await read();
                     return countOf(items, part) >= run.before + part.length;
                 });
-                if (index !== null) items.splice(index, 0, ...part.map((uri) => ({ uri })));
+                items.splice(index ?? items.length, 0, ...part.map((uri) => ({ uri })));
             }
             run.before = null;
             run.done = done + part.length;
