@@ -1695,3 +1695,22 @@ test("a Mac gets its own keys for the search bar, and keeps the ones you chose",
     assert.equal(keys("MacIntel", { shortcutPower: "meta+j" }), "meta+j");
     assert.equal(keys("MacIntel", { shortcutPower: "" }), "", "turned off");
 });
+
+test("local files and episodes are never taken for tracks with the same number", async () => {
+    // The last part of a local file is its length in seconds.
+    const local = (name) => `spotify:local:A:B:${name}:215`;
+    const file = (uid, name) => row(uid, local(name), { name });
+    const app = load({
+        a: [file("1", "Demo"), row("2")],
+        b: [file("3", "Other"), row("4", "spotify:episode:talk", { name: "Talk" })],
+        c: [row("5", "spotify:track:one", { name: "One" })],
+    });
+    await app.playlistIndex.sync();
+    assert.equal(app.playlistIndex.getPlaylistCount(local("Demo")), 1);
+    assert.equal(app.playlistIndex.getPlaylistCount(local("Other")), 1);
+    // The search offers songs only: it opens them to be removed.
+    const found = (word) => plain(app.trackSearch.find([word], 5).map(({ uri }) => uri));
+    assert.deepEqual(found("other"), []);
+    assert.deepEqual(found("talk"), []);
+    assert.deepEqual(found("one"), [TRACK]);
+});

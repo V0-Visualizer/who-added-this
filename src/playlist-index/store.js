@@ -72,9 +72,10 @@ export const indexStore = {
                 resolve(db);
             };
             try {
-                const request = indexedDB.open(INDEX_DB_NAME, 4);
+                const request = indexedDB.open(INDEX_DB_NAME, 5);
                 request.onupgradeneeded = () => {
-                    // Older entries do not say who added a track and when: scan once more.
+                    // Older entries mix up local files, and may hold only a part of a
+                    // playlist: scan once more.
                     if (request.result.objectStoreNames.contains("playlists")) {
                         request.result.deleteObjectStore("playlists");
                     }

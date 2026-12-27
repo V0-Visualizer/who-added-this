@@ -2243,6 +2243,87 @@ const scenarios = {
         assert.deepEqual(errors, []);
     },
 
+    "other keyboards": async (browser) => {
+        const { page, errors } = await openMock(browser, { storage: classic });
+        await page.waitForFunction((s) => document.querySelector(s).textContent === "6", badge);
+        await page.click(badge);
+        await page.waitForSelector(panel);
+        const press = (init) =>
+            page.evaluate(
+                (init) =>
+                    (document.activeElement || document.body).dispatchEvent(
+                        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init })
+                    ),
+                init
+            );
+        // P on a Russian keyboard locks the row.
+        await page.locator('.tp-panel [role="checkbox"]').nth(1).focus();
+        await press({ key: "з", code: "KeyP" });
+        await page.waitForFunction(() =>
+            /protectedPlaylists":\{"/.test(localStorage.getItem("spicetify_track_purger_prefs_v1"))
+        );
+        // A French one needs Shift for the digits.
+        await press({ key: "@", code: "Digit2", shiftKey: true });
+        assert.equal(await page.locator('[data-key="2"][aria-current="page"]').count(), 0);
+        await press({ key: "2", code: "Digit2", shiftKey: true });
+        await page.waitForSelector('[data-key="2"][aria-current="page"]');
+        assert.deepEqual(errors, []);
+    },
+    "an open playlist that is gone": async (browser) => {
+        const { page, errors } = await openMock(browser, { storage: classic });
+        await page.waitForFunction((s) => document.querySelector(s).textContent === "6", badge);
+        await page.click(badge);
+        await page.click('[data-key="2"]');
+        await page.waitForSelector(".tp-pl");
+        // Deleted on another device, so nothing here knows it yet.
+        await page.evaluate(() => delete mock.playlists["Gym rotation"]);
+        await page.locator(".tp-pl", { hasText: "Gym rotation" }).click();
+        await page.waitForFunction(
+            () => document.querySelectorAll(".tp-pl").length > 0 && !document.querySelector(".tp-tidy")
+        );
+        assert.equal(await page.locator(".tp-crash").count(), 0);
+        assert.equal(await page.locator(".tp-pl", { hasText: "Gym rotation" }).count(), 0);
+        assert.deepEqual(errors, []);
+    },
+    "leaving the history during an undo": async (browser) => {
+        const { page, errors } = await openMock(browser, { storage: classic });
+        await page.waitForFunction((s) => document.querySelector(s).textContent === "6", badge);
+        const open = async (text) => {
+            await page.keyboard.press("Control+Space");
+            await page.waitForSelector(".tp-power");
+            await page.keyboard.type(text);
+        };
+        await open("unrel");
+        await page.keyboard.press("Control+Enter");
+        await page.waitForFunction(() => mock.playlists.Unrelated.items.length === 2);
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        // The opening of the bin ends in the very moment the page goes away.
+        await page.evaluate(() => {
+            const { animate } = Element.prototype;
+            window.held = [];
+            Element.prototype.animate = function (...args) {
+                if (!this.closest(".tps-goals")) return animate.apply(this, args);
+                return { finished: new Promise((resolve) => window.held.push(resolve)) };
+            };
+            const letGo = () => window.held.splice(0).forEach((resolve) => resolve());
+            window.letGo = letGo;
+            new MutationObserver(() => {
+                if (window.seen && !document.querySelector(".tps-toss")) letGo();
+            }).observe(document.body, { childList: true, subtree: true });
+        });
+        await open("undo");
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => window.held.length > 0);
+        await page.evaluate(() => window.letGo());
+        await page.waitForFunction(() => window.held.length > 0);
+        await page.evaluate(() => (window.seen = true));
+        await open("glass harb");
+        await page.keyboard.press("Enter");
+        await page.waitForSelector(".tps-toss", { state: "detached" });
+        await page.waitForTimeout(100);
+        assert.deepEqual(errors, []);
+    },
     "on a mac": async (browser) => {
         const context = await browser.newContext({ viewport: { width: 760, height: 900 } });
         await context.addInitScript(() =>
@@ -3111,7 +3192,11 @@ const scenarios = {
             ([name]) => only.length === 0 || only.includes(name)
         );
         // These measure time, so they run alone at the end.
-        const measured = ["a very large library", "tick boxes with many playlists"];
+        const measured = [
+            "a very large library",
+            "bin animation",
+            "tick boxes with many playlists",
+        ];
         const queue = chosen.filter(([name]) => !measured.includes(name));
         const alone = chosen.filter(([name]) => measured.includes(name));
         const work = async (queue) => {

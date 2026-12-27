@@ -190,6 +190,12 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
         if (!refreshing) load();
     }, [refreshing]);
 
+    // Deleted in the meantime: back to the others.
+    const isGone = isList && !playlistIndex.playlists.has(only);
+    useEffect(() => {
+        if (isGone) updateOverlay({ playlist: null });
+    }, [isGone]);
+
     useEffect(() => {
         const uri = isList ? only : kind === "compare" ? pair.second : null;
         if (!uri) return;
@@ -412,6 +418,7 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
         setBusy(null);
     }
 
+    if (isGone) return null;
     if (picking === "move") {
         return h(PlaylistPicker, {
             title: t("moveTitle"),

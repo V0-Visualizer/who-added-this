@@ -1,5 +1,6 @@
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
+import { shortcutOf } from "../keyboard.js";
 import { openTicks } from "../overlay/open.js";
 import { closeOverlay, updateOverlay } from "../overlay/state.js";
 import { supportNote } from "../settings/support.js";
@@ -139,7 +140,8 @@ export function rowHandlers(locked, onToggle, onProtect, onOpen) {
             if (!locked) onProtect();
         },
         onKeyDown: (e) => {
-            const letter = e.ctrlKey || e.metaKey || e.altKey ? "" : e.key.toLowerCase();
+            // Also on keyboards without Latin letters
+            const letter = shortcutOf(e.nativeEvent)?.replace("shift+", "");
             const protect = letter === "p";
             if (e.key !== " " && e.key !== "Enter" && !protect && letter !== "o") return;
             // Keep Space from also toggling playback.

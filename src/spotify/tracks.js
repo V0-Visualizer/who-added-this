@@ -12,8 +12,11 @@ export function isTrackUri(uri) {
     }
 }
 
+// Local files and episodes keep their whole address. The last part of a local file is
+// its length in seconds, so two of the same length would look like one track.
 export function getIdFromUri(uri) {
     if (!uri) return "";
+    if (/^spotify:(local|episode):/.test(uri)) return uri;
     return uri.slice(uri.lastIndexOf(":") + 1);
 }
 

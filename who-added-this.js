@@ -4679,6 +4679,7 @@
   }
   function getIdFromUri(uri) {
     if (!uri) return "";
+    if (/^spotify:(local|episode):/.test(uri)) return uri;
     return uri.slice(uri.lastIndexOf(":") + 1);
   }
   function formatDate(ts) {
@@ -5023,7 +5024,7 @@
           resolve(db);
         };
         try {
-          const request = indexedDB.open(INDEX_DB_NAME, 4);
+          const request = indexedDB.open(INDEX_DB_NAME, 5);
           request.onupgradeneeded = () => {
             if (request.result.objectStoreNames.contains("playlists")) {
               request.result.deleteObjectStore("playlists");
@@ -7026,7 +7027,8 @@ ${t("unreadable", { count: unreadable })}` : text;
       const pressed = own?.replace("meta+", "ctrl+");
       const isTaken = (name) => [own, pressed].includes(userPrefs[name]);
       if (!pressed || SHORTCUT_PREFS.some(isTaken)) return;
-      const key = PANEL_KEYS[pressed] || (/^[1-6]$/.test(pressed) ? pressed : null);
+      const digit = pressed.match(/^(?:shift\+)?([1-6])$/)?.[1];
+      const key = PANEL_KEYS[pressed] || digit;
       if (key) el = panel.querySelector(`[data-key="${key}"]:enabled`);
     }
     if (!el) return;
@@ -7467,7 +7469,7 @@ ${letters.slice(0, count2).join("")}…`
         if (!locked) onProtect();
       },
       onKeyDown: (e) => {
-        const letter = e.ctrlKey || e.metaKey || e.altKey ? "" : e.key.toLowerCase();
+        const letter = shortcutOf(e.nativeEvent)?.replace("shift+", "");
         const protect = letter === "p";
         if (e.key !== " " && e.key !== "Enter" && !protect && letter !== "o") return;
         e.preventDefault();
@@ -8272,6 +8274,7 @@ ${letters.slice(0, count2).join("")}…`
         Object.assign(this, { revision, size: trackMeta.size, rows: [] });
         for (const [id, { name, artists, imageUrl }] of trackMeta) {
           if (!name || !trackToPlaylists.get(id)?.size) continue;
+          if (id.includes(":")) continue;
           const text = searchable(`${name} ${artists || ""}`);
           this.rows.push({ uri: `spotify:track:${id}`, name, artists, imageUrl, text });
         }
@@ -9025,7 +9028,7 @@ ${letters.slice(0, count2).join("")}…`
     onEnd
   }) {
     const trayRef = useRef(null);
-    useEffect(() => {
+    React.useLayoutEffect(() => {
       const tray = trayRef.current;
       const layer = tray.children[1];
       const [backs, fronts] = [tray.children[0], tray.children[2]].map((el) => [
@@ -12019,6 +12022,10 @@ ${letters.slice(0, count2).join("")}…`
     useEffect(() => {
       if (!refreshing) load();
     }, [refreshing]);
+    const isGone = isList && !playlistIndex.playlists.has(only);
+    useEffect(() => {
+      if (isGone) updateOverlay({ playlist: null });
+    }, [isGone]);
     useEffect(() => {
       const uri = isList ? only : kind === "compare" ? pair.second : null;
       if (!uri) return;
@@ -12208,6 +12215,7 @@ ${letters.slice(0, count2).join("")}…`
       toss.clear();
       setBusy(null);
     }
+    if (isGone) return null;
     if (picking === "move") {
       return h(PlaylistPicker, {
         title: t("moveTitle"),
@@ -15177,7 +15185,7 @@ ${letters.slice(0, count2).join("")}…`
       const row = shown[active];
       const up = key === "ArrowUp" || key === "ArrowLeft";
       const sideways = key === "ArrowLeft" || key === "ArrowRight";
-      if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === "z") {
+      if (["ctrl+z", "meta+z"].includes(shortcutOf(e.nativeEvent))) {
         if (query || !outcome?.entry || phase === "undone") return;
         e.preventDefault();
         undo();

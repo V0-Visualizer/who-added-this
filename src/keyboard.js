@@ -135,7 +135,9 @@ export function onPanelKey(e, panel) {
         const pressed = own?.replace("meta+", "ctrl+");
         const isTaken = (name) => [own, pressed].includes(userPrefs[name]);
         if (!pressed || SHORTCUT_PREFS.some(isTaken)) return;
-        const key = PANEL_KEYS[pressed] || (/^[1-6]$/.test(pressed) ? pressed : null);
+        // Some keyboards, like the French one, need Shift for the digits.
+        const digit = pressed.match(/^(?:shift\+)?([1-6])$/)?.[1];
+        const key = PANEL_KEYS[pressed] || digit;
         if (key) el = panel.querySelector(`[data-key="${key}"]:enabled`);
     }
     if (!el) return;
