@@ -174,6 +174,18 @@ export const ICONS = {
     ),
     download: lineIcon(13, `<path d="M8 2v7.5M4.8 6.6 8 9.8l3.2-3.2M2.5 13.5h11"/>`),
     upload: lineIcon(13, `<path d="M8 10V2.6M4.8 5.7 8 2.5l3.2 3.2M2.5 13.5h11"/>`),
+    // The keys of a Mac. As letters they are thin and sit at different heights.
+    keyControl: lineIcon(13, `<path d="M3 10.25 8 5.25l5 5"/>`),
+    keyOption: lineIcon(13, `<path d="M2 3.75h3.5l5 8.5H14M10 3.75h4"/>`),
+    keyShift: lineIcon(13, `<path d="M8 2.25 2.5 8h2.75v5.25h5.5V8h2.75z"/>`),
+    keyCommand: lineIcon(
+        13,
+        `<path d="M6 6V4.1A1.9 1.9 0 1 0 4.1 6h7.8A1.9 1.9 0 1 0 10 4.1v7.8a1.9 1.9 0 1 0 1.9-1.9H4.1A1.9 1.9 0 1 0 6 11.9z"/>`
+    ),
+    keyDelete: lineIcon(
+        14,
+        `<path d="M5.5 3.25h8.25v9.5H5.5L1.75 8zM7.9 6.25l3.5 3.5M11.4 6.25l-3.5 3.5"/>`
+    ),
     support: lineIcon(
         16,
         `<path d="M2.5 6h9v4a3.5 3.5 0 0 1-3.5 3.5H6A3.5 3.5 0 0 1 2.5 10z"/><path d="M11.5 7h.75a1.75 1.75 0 0 1 0 3.5h-.8"/><path d="M5.5 1.75v1.5M8.5 1.75v1.5"/>`

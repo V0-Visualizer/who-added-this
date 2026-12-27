@@ -1,4 +1,4 @@
-export const VERSION = "1.5.1";
+export const VERSION = "1.5.2";
 // The keys keep the first name of the extension, so nothing saved gets lost.
 export const STORAGE_KEY = "spicetify_track_purger_history_v1";
 export const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
@@ -36,6 +36,7 @@ export const MAX_STEPS = 5;
 export const CARDS_FIRST = 60; // more than a large panel shows
 export const CARDS_MORE = 150;
 export const MIN_REPORT_LINES = 7; // fewer do not help
+export const IS_MAC = /^Mac/.test(globalThis.navigator?.platform || "");
 export const STARTED_AT = Date.now();
 export const COPY_GAP_MS = 1000; // one recording can differ this much between two IDs
 export const VERSION_GAP_MS = 5000; // two versions of a song may differ this much in length

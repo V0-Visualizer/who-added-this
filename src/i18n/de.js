@@ -371,6 +371,12 @@ export default {
         "Bemerkt Änderungen in Spotify|Wenn ein Spotify-Update etwas entfernt, das die Erweiterung braucht, sagt sie dir, was fehlt.",
     logSmall151:
         "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
+    logWhole:
+        "Nichts wird auf Verdacht entfernt|Schickt Spotify nur einen Teil einer Playlist, wird sie noch einmal gelesen. Lässt sie sich trotzdem nicht ganz lesen, wird nichts aus ihr entfernt und du siehst eine Warnung. Nach diesem Update werden die Playlists einmal neu gelesen.",
+    logMac:
+        "Besser auf dem Mac|Die Tastenkürzel zeigen die Tasten eines Macs, und die Suchleiste öffnet sich dort mit Control+Shift+Space. Ein selbst gewähltes Kürzel bleibt.",
+    logSmall152:
+        "Lokale Dateien und andere Tastaturen|Zwei gleich lange lokale Dateien zählen nicht mehr als ein Titel. Die Tastenkürzel funktionieren auch auf Tastaturen ohne lateinische Buchstaben und auf solchen, die für Ziffern die Umschalttaste brauchen.",
     projectsSection: "Weitere Projekte",
     projectV0: "Last.fm-Statistiken, Collagen und Live-Hörräume.",
     projectWaveform: "Eine Wellenform als Fortschrittsleiste für Spotify Desktop.",

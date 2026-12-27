@@ -1,7 +1,7 @@
-import { LAYOUT_STORAGE_KEY, SCAN_CONCURRENCY } from "../constants.js";
+import { LAYOUT_STORAGE_KEY } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
-import { startScanAndOpenPurge } from "../overlay/open.js";
+import { rescan, startScanAndOpenPurge } from "../overlay/open.js";
 import { openStats, updateOverlay } from "../overlay/state.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { cycleSkin, getNextSkinOption } from "../settings/skins.js";
@@ -84,10 +84,7 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
             if (state.tab === "purge" && target.some(isTrackUri)) {
                 await startScanAndOpenPurge(target, { force: true, openIfEmpty: true });
             } else {
-                await playlistIndex.sync({ force: true, concurrency: SCAN_CONCURRENCY });
-                Spicetify.showNotification(
-                    t("rescanDone", { count: playlistIndex.playlists.size })
-                );
+                await rescan();
             }
         } catch (err) {
             console.error("[WhoAddedThis] Rescan failed:", err);

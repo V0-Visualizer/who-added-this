@@ -1,4 +1,4 @@
-import { MIN_REPORT_LINES, REPO_URL, REPORT_URL_MAX } from "../constants.js";
+import { IS_MAC, MIN_REPORT_LINES, REPO_URL, REPORT_URL_MAX } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { describeState } from "./diagnostics.js";
 import { describeSetup } from "./setup.js";
@@ -44,7 +44,7 @@ export async function openIssue(title, message, withState) {
     const at = (count) =>
         issueUrl(
             title,
-            `<!-- Paste here, all of it is copied (Ctrl+V) -->\n\n${letters.slice(0, count).join("")}…`
+            `<!-- Paste here, all of it is copied (${IS_MAC ? "Cmd" : "Ctrl"}+V) -->\n\n${letters.slice(0, count).join("")}…`
         );
     let count = letters.length;
     while (count > 0 && at(count).length > REPORT_URL_MAX) count -= 10;

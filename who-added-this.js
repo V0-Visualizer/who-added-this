@@ -1,13 +1,13 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.5.1
+// VERSION: 1.5.2
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 // Made from src/ with "npm run build". Changes in this file get lost.
 "use strict";
 (() => {
   // src/constants.js
-  var VERSION = "1.5.1";
+  var VERSION = "1.5.2";
   var STORAGE_KEY = "spicetify_track_purger_history_v1";
   var LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
   var SKIN_STORAGE_KEY = "spicetify_track_purger_skin_v3";
@@ -43,6 +43,7 @@
   var CARDS_FIRST = 60;
   var CARDS_MORE = 150;
   var MIN_REPORT_LINES = 7;
+  var IS_MAC = /^Mac/.test(globalThis.navigator?.platform || "");
   var STARTED_AT = Date.now();
   var COPY_GAP_MS = 1e3;
   var VERSION_GAP_MS = 5e3;
@@ -150,6 +151,7 @@
 
   // src/settings/prefs.js
   var LIST_SORTS = ["name", "own", "spotify", "played", "added", "size"];
+  var POWER_KEYS = IS_MAC ? "ctrl+shift+space" : "ctrl+space";
   var clampYears = (count) => Math.max(1, Math.min(MAX_YEARS, Math.round(count) || 1));
   function loadPrefs() {
     let saved = null;
@@ -161,6 +163,7 @@
   }
   function readPrefs(saved) {
     const guards = saved?.protectedPlaylists;
+    const isOldMac = IS_MAC && !saved?.macKeys && saved?.shortcutPower === "ctrl+space";
     return {
       addDiagnostics: saved?.addDiagnostics !== false,
       // to a problem that is reported
@@ -189,7 +192,8 @@
       forgottenIn: Number.isInteger(saved?.forgottenIn) ? saved.forgottenIn : null,
       shortcut: typeof saved?.shortcut === "string" ? saved.shortcut : "t",
       // "": off
-      shortcutPower: typeof saved?.shortcutPower === "string" ? saved.shortcutPower : "ctrl+space",
+      shortcutPower: typeof saved?.shortcutPower === "string" && !isOldMac ? saved.shortcutPower : POWER_KEYS,
+      macKeys: IS_MAC || saved?.macKeys === true,
       shortcutAdd: typeof saved?.shortcutAdd === "string" ? saved.shortcutAdd : "shift+t",
       accent: ACCENTS.some(({ id }) => id === saved?.accent) ? saved.accent : DEFAULT_ACCENT,
       language: Object.hasOwn(LANGUAGE_NAMES, saved?.language) ? saved.language : "",
@@ -550,6 +554,9 @@
     logCrash: "An error no longer ends it|If the panel breaks, you can try again or report it on GitHub with the details filled in.",
     logCompat: "Notices changes in Spotify|If an update of Spotify takes away something the extension needs, it tells you what is missing.",
     logSmall151: "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
+    logWhole: "Nothing is removed on a guess|If Spotify sends only part of a playlist, it is read again. If it still cannot be read in full, nothing is removed from it and you see a warning. The playlists are read once more after this update.",
+    logMac: "Better on a Mac|The shortcuts show the keys of a Mac, and the search bar opens with Control+Shift+Space there. A shortcut you chose yourself stays.",
+    logSmall152: "Local files and other keyboards|Two local files of the same length no longer count as one song. The shortcuts also work on keyboards without Latin letters, and on those that need Shift for the digits.",
     projectsSection: "Other projects",
     projectV0: "Last.fm stats, collages, and live listening rooms.",
     projectWaveform: "A waveform seek bar for Spotify Desktop.",
@@ -941,6 +948,9 @@
     logCrash: "Hata artık her şeyi bitirmiyor|Panel bozulursa tekrar deneyebilir veya bilgileri doldurulmuş olarak GitHub'da bildirebilirsin.",
     logCompat: "Spotify'daki değişiklikleri fark eder|Bir Spotify güncellemesi eklentinin ihtiyaç duyduğu bir şeyi kaldırırsa neyin eksik olduğunu söyler.",
     logSmall151: "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
+    logWhole: "Tahminle hiçbir şey silinmez|Spotify bir listenin yalnızca bir kısmını gönderirse liste yeniden okunur. Yine de tam okunamazsa o listeden hiçbir şey silinmez ve bir uyarı görürsün. Bu güncellemeden sonra listeler bir kez daha okunur.",
+    logMac: "Mac'te daha iyi|Kısayollar Mac tuşlarını gösteriyor ve arama çubuğu orada Control+Shift+Space ile açılıyor. Kendi seçtiğin kısayol değişmez.",
+    logSmall152: "Yerel dosyalar ve diğer klavyeler|Aynı uzunluktaki iki yerel dosya artık tek şarkı sayılmıyor. Kısayollar Latin harfi olmayan klavyelerde ve rakamlar için Shift gereken klavyelerde de çalışıyor.",
     projectsSection: "Diğer projeler",
     projectV0: "Last.fm istatistikleri, kolajlar ve canlı dinleme odaları.",
     projectWaveform: "Spotify masaüstü için dalga biçimli ilerleme çubuğu.",
@@ -1332,6 +1342,9 @@
     logCrash: "Un error ya no lo detiene todo|Si el panel falla, puedes reintentar o informar en GitHub con los detalles ya puestos.",
     logCompat: "Detecta cambios en Spotify|Si una actualización de Spotify quita algo que la extensión necesita, te dice qué falta.",
     logSmall151: "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
+    logWhole: "Nada se quita a ciegas|Si Spotify envía solo una parte de una playlist, se vuelve a leer. Si aun así no se puede leer entera, no se quita nada de ella y ves un aviso. Tras esta actualización, las playlists se leen una vez más.",
+    logMac: "Mejor en Mac|Los atajos muestran las teclas de un Mac, y allí la barra de búsqueda se abre con Control+Shift+Space. Un atajo que hayas elegido tú no cambia.",
+    logSmall152: "Archivos locales y otros teclados|Dos archivos locales de la misma duración ya no cuentan como una sola canción. Los atajos también funcionan en teclados sin letras latinas y en los que necesitan Mayús para los números.",
     projectsSection: "Otros proyectos",
     projectV0: "Estadísticas de Last.fm, collages y salas de escucha en vivo.",
     projectWaveform: "Una barra de progreso con forma de onda para Spotify de escritorio.",
@@ -1723,6 +1736,9 @@
     logCrash: "Um erro não encerra mais tudo|Se o painel falhar, você pode tentar de novo ou relatar no GitHub com os detalhes preenchidos.",
     logCompat: "Percebe mudanças no Spotify|Se uma atualização do Spotify remover algo de que a extensão precisa, ela diz o que falta.",
     logSmall151: "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
+    logWhole: "Nada é removido no palpite|Se o Spotify enviar só uma parte de uma playlist, ela é lida de novo. Se ainda assim não puder ser lida por inteiro, nada é removido dela e você vê um aviso. Depois desta atualização, as playlists são lidas mais uma vez.",
+    logMac: "Melhor no Mac|Os atalhos mostram as teclas de um Mac, e lá a barra de busca abre com Control+Shift+Space. Um atalho que você escolheu não muda.",
+    logSmall152: "Arquivos locais e outros teclados|Dois arquivos locais com a mesma duração não contam mais como uma só música. Os atalhos também funcionam em teclados sem letras latinas e nos que precisam de Shift para os números.",
     projectsSection: "Outros projetos",
     projectV0: "Estatísticas do Last.fm, colagens e salas de audição ao vivo.",
     projectWaveform: "Uma barra de progresso em forma de onda para o Spotify Desktop.",
@@ -2114,6 +2130,9 @@
     logCrash: "Ein Fehler beendet nicht mehr alles|Wenn das Panel abstürzt, kannst du es erneut versuchen oder es mit ausgefüllten Angaben auf GitHub melden.",
     logCompat: "Bemerkt Änderungen in Spotify|Wenn ein Spotify-Update etwas entfernt, das die Erweiterung braucht, sagt sie dir, was fehlt.",
     logSmall151: "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
+    logWhole: "Nichts wird auf Verdacht entfernt|Schickt Spotify nur einen Teil einer Playlist, wird sie noch einmal gelesen. Lässt sie sich trotzdem nicht ganz lesen, wird nichts aus ihr entfernt und du siehst eine Warnung. Nach diesem Update werden die Playlists einmal neu gelesen.",
+    logMac: "Besser auf dem Mac|Die Tastenkürzel zeigen die Tasten eines Macs, und die Suchleiste öffnet sich dort mit Control+Shift+Space. Ein selbst gewähltes Kürzel bleibt.",
+    logSmall152: "Lokale Dateien und andere Tastaturen|Zwei gleich lange lokale Dateien zählen nicht mehr als ein Titel. Die Tastenkürzel funktionieren auch auf Tastaturen ohne lateinische Buchstaben und auf solchen, die für Ziffern die Umschalttaste brauchen.",
     projectsSection: "Weitere Projekte",
     projectV0: "Last.fm-Statistiken, Collagen und Live-Hörräume.",
     projectWaveform: "Eine Wellenform als Fortschrittsleiste für Spotify Desktop.",
@@ -2505,6 +2524,9 @@
     logCrash: "Une erreur n'arrête plus tout|Si le panneau plante, vous pouvez réessayer ou le signaler sur GitHub avec les détails déjà remplis.",
     logCompat: "Remarque les changements de Spotify|Si une mise à jour de Spotify retire quelque chose dont l'extension a besoin, elle vous dit ce qui manque.",
     logSmall151: "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
+    logWhole: "Rien n'est retiré au hasard|Si Spotify n'envoie qu'une partie d'une playlist, elle est relue. Si elle ne peut toujours pas être lue en entier, rien n'en est retiré et un avertissement s'affiche. Après cette mise à jour, les playlists sont relues une fois.",
+    logMac: "Mieux sur Mac|Les raccourcis affichent les touches d'un Mac, et la barre de recherche s'y ouvre avec Control+Shift+Space. Un raccourci que tu as choisi ne change pas.",
+    logSmall152: "Fichiers locaux et autres claviers|Deux fichiers locaux de même durée ne comptent plus pour un seul titre. Les raccourcis marchent aussi sur les claviers sans lettres latines et sur ceux qui demandent Maj pour les chiffres.",
     projectsSection: "Autres projets",
     projectV0: "Statistiques Last.fm, collages et salons d'écoute en direct.",
     projectWaveform: "Une barre de lecture en forme d'onde pour Spotify Desktop.",
@@ -2896,6 +2918,9 @@
     logCrash: "Ошибка больше не останавливает всё|Если панель сломалась, можно повторить или сообщить на GitHub с уже заполненными данными.",
     logCompat: "Замечает изменения в Spotify|Если обновление Spotify убирает что-то нужное расширению, оно скажет, чего не хватает.",
     logSmall151: "Небольшие исправления|Список, который появляется под неподвижной мышью, больше не забирает фокус клавиатуры. У числа треков снова значок ноты.",
+    logWhole: "Ничего не удаляется наугад|Если Spotify присылает только часть плейлиста, он читается ещё раз. Если прочитать его целиком всё равно не удаётся, из него ничего не удаляется, и появляется предупреждение. После этого обновления плейлисты будут прочитаны ещё раз.",
+    logMac: "Лучше на Mac|Сочетания клавиш показаны клавишами Mac, а строка поиска открывается там через Control+Shift+Space. Выбранное вами сочетание не меняется.",
+    logSmall152: "Локальные файлы и другие клавиатуры|Два локальных файла одинаковой длины больше не считаются одним треком. Сочетания клавиш работают и на клавиатурах без латинских букв, и на тех, где для цифр нужен Shift.",
     projectsSection: "Другие проекты",
     projectV0: "Статистика Last.fm, коллажи и комнаты для совместного прослушивания.",
     projectWaveform: "Полоса перемотки в виде звуковой волны для Spotify на компьютере.",
@@ -3287,6 +3312,9 @@
     logCrash: "エラーで全部止まらなくなりました|パネルが壊れても、もう一度試すか、詳細が入力済みの状態でGitHubに報告できます。",
     logCompat: "Spotifyの変更に気づきます|Spotifyの更新で必要なものがなくなったとき、何が足りないかを知らせます。",
     logSmall151: "小さな修正|止まっているマウスの下に出たリストが、キーボードのフォーカスを奪わなくなりました。曲数の横に音符のアイコンが戻りました。",
+    logWhole: "推測で削除しません|Spotifyがプレイリストの一部しか返さないときは、読み直します。それでも全部を読めない場合は、そこからは何も削除せず、警告を表示します。この更新のあと、プレイリストをもう一度読み込みます。",
+    logMac: "Macでより使いやすく|ショートカットがMacのキーで表示され、Macでは検索バーがControl+Shift+Spaceで開きます。自分で選んだショートカットは変わりません。",
+    logSmall152: "ローカルファイルとほかのキーボード|同じ長さの2つのローカルファイルが1曲として数えられなくなりました。ラテン文字のないキーボードや、数字にShiftが必要なキーボードでもショートカットが使えます。",
     projectsSection: "その他のプロジェクト",
     projectV0: "Last.fmの統計、コラージュ、ライブリスニングルーム。",
     projectWaveform: "Spotifyデスクトップ版の波形シークバー。",
@@ -3678,6 +3706,9 @@
     logCrash: "오류가 나도 멈추지 않습니다|패널에 문제가 생기면 다시 시도하거나, 세부 정보가 채워진 상태로 GitHub에 신고할 수 있습니다.",
     logCompat: "Spotify의 변화를 알아챕니다|Spotify 업데이트로 필요한 것이 사라지면 무엇이 없는지 알려 줍니다.",
     logSmall151: "작은 수정|멈춰 있는 마우스 아래에 나타난 목록이 더 이상 키보드 포커스를 가져가지 않습니다. 곡 수 옆에 음표 아이콘이 돌아왔습니다.",
+    logWhole: "추측으로 삭제하지 않습니다|Spotify가 플레이리스트의 일부만 보내면 다시 읽습니다. 그래도 전부 읽을 수 없으면 그 플레이리스트에서는 아무것도 삭제하지 않고 경고를 표시합니다. 이번 업데이트 후 플레이리스트를 한 번 더 읽습니다.",
+    logMac: "Mac에서 더 편리하게|단축키가 Mac 키로 표시되고, Mac에서는 검색창이 Control+Shift+Space로 열립니다. 직접 고른 단축키는 그대로입니다.",
+    logSmall152: "로컬 파일과 다른 키보드|길이가 같은 로컬 파일 두 개를 더 이상 한 곡으로 세지 않습니다. 라틴 문자가 없는 키보드와 숫자에 Shift가 필요한 키보드에서도 단축키가 작동합니다.",
     projectsSection: "다른 프로젝트",
     projectV0: "Last.fm 통계, 콜라주, 실시간 청취방.",
     projectWaveform: "Spotify 데스크톱용 파형 재생 바.",
@@ -4069,6 +4100,9 @@
     logCrash: "出错不再全部停止|面板出错时，你可以重试，或在 GitHub 上报告，详细信息已自动填好。",
     logCompat: "能发现 Spotify 的变化|如果 Spotify 更新去掉了扩展需要的内容，它会告诉你缺少什么。",
     logSmall151: "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
+    logWhole: "不凭猜测移除歌曲|如果 Spotify 只返回歌单的一部分，会重新读取。如果仍无法完整读取，就不会从中移除任何歌曲，并显示警告。此次更新后，歌单会重新读取一次。",
+    logMac: "在 Mac 上更好用|快捷键显示为 Mac 的按键，在 Mac 上用 Control+Shift+Space 打开搜索栏。你自己选择的快捷键保持不变。",
+    logSmall152: "本地文件和其他键盘|两个时长相同的本地文件不再被算作一首歌。快捷键也能在没有拉丁字母的键盘上，以及需要按 Shift 输入数字的键盘上使用。",
     projectsSection: "其他项目",
     projectV0: "Last.fm 统计、拼贴图和实时听歌房。",
     projectWaveform: "适用于 Spotify 桌面版的波形进度条。",
@@ -4460,6 +4494,9 @@
     logCrash: "Un errore non ferma più tutto|Se il pannello si blocca, puoi riprovare o segnalarlo su GitHub con i dettagli già compilati.",
     logCompat: "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
     logSmall151: "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
+    logWhole: "Niente viene rimosso alla cieca|Se Spotify invia solo una parte di una playlist, viene letta di nuovo. Se non si riesce comunque a leggerla per intero, non viene rimosso nulla e vedi un avviso. Dopo questo aggiornamento le playlist vengono lette ancora una volta.",
+    logMac: "Meglio su Mac|Le scorciatoie mostrano i tasti di un Mac, e lì la barra di ricerca si apre con Control+Shift+Space. Una scorciatoia scelta da te non cambia.",
+    logSmall152: "File locali e altre tastiere|Due file locali della stessa durata non contano più come un solo brano. Le scorciatoie funzionano anche sulle tastiere senza lettere latine e su quelle che richiedono Maiusc per i numeri.",
     projectsSection: "Altri progetti",
     projectV0: "Statistiche Last.fm, collage e stanze d'ascolto dal vivo.",
     projectWaveform: "Una barra di avanzamento a forma d'onda per Spotify Desktop.",
@@ -4675,6 +4712,7 @@
   }
   function getIdFromUri(uri) {
     if (!uri) return "";
+    if (/^spotify:(local|episode):/.test(uri)) return uri;
     return uri.slice(uri.lastIndexOf(":") + 1);
   }
   function formatDate(ts) {
@@ -5019,7 +5057,7 @@
           resolve(db);
         };
         try {
-          const request = indexedDB.open(INDEX_DB_NAME, 4);
+          const request = indexedDB.open(INDEX_DB_NAME, 5);
           request.onupgradeneeded = () => {
             if (request.result.objectStoreNames.contains("playlists")) {
               request.result.deleteObjectStore("playlists");
@@ -5118,21 +5156,35 @@
     );
   }
   var joinIds = (uris) => encodeURIComponent(uris.map(getIdFromUri).join(","));
+  async function askLiked(uris) {
+    const isAnswer = (list) => Array.isArray(list) && list.length >= uris.length;
+    let answers = null;
+    try {
+      answers = await Spicetify.Platform.LibraryAPI.contains(...uris);
+      if (typeof answers === "boolean") answers = [answers];
+    } catch {
+    }
+    if (!isAnswer(answers)) {
+      answers = await Spicetify.CosmosAsync.get(
+        `https://api.spotify.com/v1/me/tracks/contains?ids=${joinIds(uris)}`
+      );
+    }
+    if (!isAnswer(answers)) throw new Error("Liked Songs could not be read");
+    return uris.filter((_, i) => answers[i]);
+  }
+  async function readLiked(uris) {
+    const liked = [];
+    for (const part of chunks(uris, LIKED_CHUNK)) liked.push(...await askLiked(part));
+    return liked;
+  }
   async function filterLiked(uris) {
-    if (uris.length === 1) return await isTrackLiked(uris[0]) ? uris : [];
     const liked = [];
     for (const part of chunks(uris, LIKED_CHUNK)) {
-      let answers = null;
       try {
-        answers = await Spicetify.Platform.LibraryAPI.contains(...part);
-      } catch {
+        liked.push(...await askLiked(part));
+      } catch (err) {
+        problems.add("Liked check failed", err);
       }
-      if (!Array.isArray(answers)) {
-        answers = await Spicetify.CosmosAsync.get(
-          `https://api.spotify.com/v1/me/tracks/contains?ids=${joinIds(part)}`
-        ).catch(() => []);
-      }
-      liked.push(...part.filter((_, i) => Array.isArray(answers) && answers[i]));
     }
     return liked;
   }
@@ -5195,27 +5247,56 @@
     const root = await Spicetify.Platform.RootlistAPI.getContents();
     const playlists = [];
     const seen = /* @__PURE__ */ new Set();
-    collectEditablePlaylists(root?.items || [], userUri, seen, playlists);
+    if (!Array.isArray(root?.items)) throw new Error("the playlists could not be read");
+    collectEditablePlaylists(root.items, userUri, seen, playlists);
     return playlists;
   }
-  async function getPlaylistItems(playlistUri) {
-    const allItems = [];
-    const limit = 1e3;
-    let offset = 0;
-    while (true) {
+  var PAGE_SIZE = 1e3;
+  var MAX_PAGES = 1e3;
+  var EMPTY_TRIES = 3;
+  var READ_TRIES = 3;
+  var isSameEntry = (a, b) => a?.uri === b?.uri && a?.uid === b?.uid;
+  async function readPages(playlistUri) {
+    const all = [];
+    const uids = /* @__PURE__ */ new Set();
+    let total = null;
+    let empty = 0;
+    for (let asked = 0; asked < MAX_PAGES; asked++) {
+      const overlap = all.length > 0 ? 1 : 0;
       const page = await Spicetify.Platform.PlaylistAPI.getContents(playlistUri, {
-        offset,
-        limit
+        offset: all.length - overlap,
+        limit: PAGE_SIZE
       });
-      const items = page?.items || [];
-      allItems.push(...items);
-      const total = page?.totalLength ?? items.length;
-      offset += items.length;
-      if (items.length === 0 || offset >= total || items.length < limit) {
+      const items = page?.items;
+      if (!Array.isArray(items)) throw new Error("a page of the playlist has no items");
+      const { totalLength } = page;
+      if (totalLength > 0 || totalLength === 0 && all.length + items.length === 0) {
+        if (total !== null && total !== totalLength) return null;
+        total = totalLength;
+      }
+      if (overlap && items.length > 0 && !isSameEntry(items[0], all.at(-1))) return null;
+      const more = items.slice(overlap);
+      if (more.some((item) => item?.uid && uids.has(item.uid))) return null;
+      for (const item of more) {
+        all.push(item);
+        if (item?.uid) uids.add(item.uid);
+      }
+      if (all.length === total) return all;
+      if (total !== null && all.length > total) return null;
+      empty = more.length === 0 ? empty + 1 : 0;
+      if (empty === EMPTY_TRIES) {
+        if (total === null && items.length > 0) return all;
         break;
       }
     }
-    return allItems;
+    throw new Error(`the playlist is incomplete: ${all.length} of ${total ?? "unknown"}`);
+  }
+  async function getPlaylistItems(playlistUri) {
+    for (let i = 0; i < READ_TRIES; i++) {
+      const items = await readPages(playlistUri);
+      if (items) return items;
+    }
+    throw new Error("the pages of the playlist do not fit together");
   }
   async function removeFromPlaylist(playlist, occurrences, trackUris) {
     try {
@@ -5272,6 +5353,8 @@
     dirtyPlaylists: /* @__PURE__ */ new Set(),
     failedPlaylists: /* @__PURE__ */ new Set(),
     syncTimer: null,
+    outdated: false,
+    // something was edited since the last sync began
     activeSyncPromise: null,
     progressListeners: /* @__PURE__ */ new Set(),
     initialized: false,
@@ -5435,10 +5518,11 @@
       this.failedPlaylists.delete(plMeta.uri);
     },
     hasPendingChanges() {
-      return Array.from(this.dirtyPlaylists).some((uri) => this.playlists.has(uri));
+      return this.outdated || Array.from(this.dirtyPlaylists).some((uri) => this.playlists.has(uri));
     },
     // Spotify sends one event per edit; wait for the burst to end.
     scheduleSync() {
+      this.outdated = true;
       clearTimeout(this.syncTimer);
       this.syncTimer = setTimeout(() => {
         this.sync({ concurrency: 2 }).catch(() => {
@@ -5496,7 +5580,11 @@
       }
       const run = async () => {
         await this.hydrate();
-        const currentPlaylists = await getAllEditablePlaylists();
+        this.outdated = false;
+        const currentPlaylists = await getAllEditablePlaylists().catch((err) => {
+          this.outdated = true;
+          throw err;
+        });
         this.places = new Map(currentPlaylists.map(({ uri }, i) => [uri, i]));
         const currentUris = new Set(currentPlaylists.map((p) => p.uri));
         for (const existingUri of Array.from(this.playlists.keys())) {
@@ -5767,23 +5855,15 @@
   }
   async function getFreshOccurrences(pl, track) {
     const ids = new Set(urisOf(track).map(getIdFromUri));
-    try {
-      const items = await getPlaylistItems(pl.uri);
-      playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
-      return {
-        occurrences: playlistIndex.findOccurrences(pl.uri, ids),
-        runs: describeRuns(
-          items,
-          (item) => ids.has(getIdFromUri(item?.uri)) || ids.has(getIdFromUri(item?.linkedFrom?.uri))
-        )
-      };
-    } catch (err) {
-      problems.add("Using indexed entries", err, pl.name);
-      return {
-        occurrences: pl.occurrences,
-        runs: [{ uris: pl.occurrences.map((occ) => occ.uri) }]
-      };
-    }
+    const items = await getPlaylistItems(pl.uri);
+    playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
+    return {
+      occurrences: playlistIndex.findOccurrences(pl.uri, ids),
+      runs: describeRuns(
+        items,
+        (item) => ids.has(getIdFromUri(item?.uri)) || ids.has(getIdFromUri(item?.linkedFrom?.uri))
+      )
+    };
   }
   var countOf = (items, uris) => {
     const wanted = new Set(uris);
@@ -5813,14 +5893,7 @@
         const done = run.done || 0;
         const part = run.uris.slice(done, done + ADD_CHUNK);
         const unsure = Number.isInteger(run.before);
-        if (unsure) await read();
-        else if (known && !items) {
-          try {
-            await read();
-          } catch (err) {
-            problems.add("Position unknown", err, pl.name);
-          }
-        }
+        if (unsure || !items) await read();
         if (!unsure || countOf(items, part) < run.before + part.length) {
           const spot = () => {
             const after = items.findIndex((item) => item.uid === run.afterUid);
@@ -5828,19 +5901,18 @@
             const behind = !(run.afterUid && after !== -1) && run.beforeUid && items.some((item) => item.uid === run.beforeUid);
             return Math.min(behind ? at : at + done, items.length);
           };
-          let index = known && items ? spot() : null;
+          let index = known ? spot() : null;
           if (index > 0 && !items[index - 1].uid) {
             await read();
             index = spot();
           }
-          run.before = items ? countOf(items, part) : null;
+          run.before = countOf(items, part);
           save();
           await addToPlaylist(pl, part, items, index, async () => {
-            if (run.before === null) return false;
             await read();
             return countOf(items, part) >= run.before + part.length;
           });
-          if (index !== null) items.splice(index, 0, ...part.map((uri) => ({ uri })));
+          items.splice(index ?? items.length, 0, ...part.map((uri) => ({ uri })));
         }
         run.before = null;
         run.done = done + part.length;
@@ -6250,6 +6322,18 @@
     ),
     download: lineIcon(13, `<path d="M8 2v7.5M4.8 6.6 8 9.8l3.2-3.2M2.5 13.5h11"/>`),
     upload: lineIcon(13, `<path d="M8 10V2.6M4.8 5.7 8 2.5l3.2 3.2M2.5 13.5h11"/>`),
+    // The keys of a Mac. As letters they are thin and sit at different heights.
+    keyControl: lineIcon(13, `<path d="M3 10.25 8 5.25l5 5"/>`),
+    keyOption: lineIcon(13, `<path d="M2 3.75h3.5l5 8.5H14M10 3.75h4"/>`),
+    keyShift: lineIcon(13, `<path d="M8 2.25 2.5 8h2.75v5.25h5.5V8h2.75z"/>`),
+    keyCommand: lineIcon(
+      13,
+      `<path d="M6 6V4.1A1.9 1.9 0 1 0 4.1 6h7.8A1.9 1.9 0 1 0 10 4.1v7.8a1.9 1.9 0 1 0 1.9-1.9H4.1A1.9 1.9 0 1 0 6 11.9z"/>`
+    ),
+    keyDelete: lineIcon(
+      14,
+      `<path d="M5.5 3.25h8.25v9.5H5.5L1.75 8zM7.9 6.25l3.5 3.5M11.4 6.25l-3.5 3.5"/>`
+    ),
     support: lineIcon(
       16,
       `<path d="M2.5 6h9v4a3.5 3.5 0 0 1-3.5 3.5H6A3.5 3.5 0 0 1 2.5 10z"/><path d="M11.5 7h.75a1.75 1.75 0 0 1 0 3.5h-.8"/><path d="M5.5 1.75v1.5M8.5 1.75v1.5"/>`
@@ -6520,6 +6604,14 @@
       Spicetify.showNotification(t("scanError"), true);
     }
   }
+  async function rescan() {
+    await playlistIndex.sync({ force: true, concurrency: SCAN_CONCURRENCY });
+    const failed = playlistIndex.failedPlaylists.size;
+    Spicetify.showNotification(
+      failed > 0 ? t("unreadable", { count: failed }) : t("rescanDone", { count: playlistIndex.playlists.size }),
+      failed > 0
+    );
+  }
   async function openTicks(trackUris, { back = false } = {}) {
     const uris = [...new Set([trackUris].flat())].filter(isTrackUri);
     if (uris.length === 0) {
@@ -6751,7 +6843,10 @@
     const label = npButtonEl.lastElementChild;
     if (label.textContent !== text) label.textContent = text;
   }
-  function setNpLabel(label) {
+  function setNpLabel(text) {
+    const unreadable = playlistIndex.failedPlaylists.size;
+    const label = unreadable > 0 ? `${text}
+${t("unreadable", { count: unreadable })}` : text;
     npButtonEl.title = label;
     npButtonEl.setAttribute("aria-label", label);
   }
@@ -6961,9 +7056,12 @@
     } else if (e.key === "Backspace") {
       el = panel.querySelector(".tp-back:enabled");
     } else {
-      const pressed = shortcutOf(e)?.replace("meta+", "ctrl+");
-      if (!pressed || SHORTCUT_PREFS.some((name) => userPrefs[name] === pressed)) return;
-      const key = PANEL_KEYS[pressed] || (/^[1-6]$/.test(pressed) ? pressed : null);
+      const own = shortcutOf(e);
+      const pressed = own?.replace("meta+", "ctrl+");
+      const isTaken = (name) => [own, pressed].includes(userPrefs[name]);
+      if (!pressed || SHORTCUT_PREFS.some(isTaken)) return;
+      const digit = pressed.match(/^(?:shift\+)?([1-6])$/)?.[1];
+      const key = PANEL_KEYS[pressed] || digit;
       if (key) el = panel.querySelector(`[data-key="${key}"]:enabled`);
     }
     if (!el) return;
@@ -7264,7 +7362,7 @@ ${lines.join("\n")}
     const letters = Array.from(message);
     const at = (count2) => issueUrl(
       title,
-      `<!-- Paste here, all of it is copied (Ctrl+V) -->
+      `<!-- Paste here, all of it is copied (${IS_MAC ? "Cmd" : "Ctrl"}+V) -->
 
 ${letters.slice(0, count2).join("")}…`
     );
@@ -7404,7 +7502,7 @@ ${letters.slice(0, count2).join("")}…`
         if (!locked) onProtect();
       },
       onKeyDown: (e) => {
-        const letter = e.ctrlKey || e.metaKey || e.altKey ? "" : e.key.toLowerCase();
+        const letter = shortcutOf(e.nativeEvent)?.replace("shift+", "");
         const protect = letter === "p";
         if (e.key !== " " && e.key !== "Enter" && !protect && letter !== "o") return;
         e.preventDefault();
@@ -7554,7 +7652,7 @@ ${letters.slice(0, count2).join("")}…`
   async function likeRecorded(entry) {
     const known = /* @__PURE__ */ new Set([
       ...entry.track.likedUris || [],
-      ...await filterLiked(urisOf(entry.track))
+      ...await readLiked(urisOf(entry.track))
     ]);
     const uris = urisOf(entry.track).filter((uri) => !known.has(uri));
     if (uris.length === 0) return;
@@ -7566,262 +7664,14 @@ ${letters.slice(0, count2).join("")}…`
         if (!saved) throw new Error("history could not be saved");
         await addToLiked(part);
       } catch (err) {
-        entry.addedToLiked.splice(-part.length);
+        const landed = saved ? await readLiked(part).catch(() => null) : [];
+        entry.addedToLiked.splice(-part.length, part.length, ...landed || part);
         saveEntry(entry);
-        throw err;
+        if (landed?.length !== part.length) throw err;
       }
       markCurrentLiked(part, true);
     }
     badgeChanged();
-  }
-
-  // src/changes/purge.js
-  async function purgeTrack(track, { liked, playlists, target = null, entry = createEntry(track) }, onStep = () => {
-  }) {
-    const uris = urisOf(track);
-    const failures = [];
-    let removed = 0;
-    if (target) {
-      try {
-        await addMoved(entry, target);
-      } catch (err) {
-        console.error(`[WhoAddedThis] Failed to add to ${target.name}:`, err);
-        return { entry: null, removed, failures: [target.name], target, moveFailed: true };
-      }
-    }
-    if (liked) {
-      onStep(LIKED_KEY, "working");
-      try {
-        for (const part of chunks(track.likedUris || uris, LIKED_CHUNK)) {
-          const old = { likedUris: entry.likedUris, first: !entry.removedFromLiked };
-          const isNew = !loadHistory().some((item) => item.id === entry.id);
-          entry.likedUris = [...entry.likedUris || [], ...part];
-          entry.removedFromLiked = true;
-          const undoNote = () => {
-            entry.likedUris = old.likedUris;
-            entry.removedFromLiked = !old.first;
-            if (isNew) deleteHistoryEntry(entry.id);
-            else updateHistoryEntry(entry.id, entry);
-          };
-          const saved = isNew ? addHistoryEntry(entry) : updateHistoryEntry(entry.id, entry);
-          try {
-            if (!saved) throw new Error("history could not be saved");
-            await removeFromLiked(part);
-          } catch (err) {
-            undoNote();
-            throw err;
-          }
-          if (old.first) removed++;
-          markCurrentLiked(part, false);
-        }
-        badgeChanged();
-        onStep(LIKED_KEY, "done");
-      } catch (err) {
-        console.error("[WhoAddedThis] Failed to remove from Liked Songs:", err);
-        failures.push(t("likedSongs"));
-        onStep(LIKED_KEY, "failed");
-      }
-    }
-    for (const pl of playlists) {
-      onStep(pl.uri, "working");
-      try {
-        const { occurrences, runs } = await getFreshOccurrences(pl, track);
-        if (occurrences.length > 0) {
-          const record = {
-            uri: pl.uri,
-            id: pl.id,
-            name: pl.name,
-            count: occurrences.length,
-            runs
-          };
-          await removeRecorded(
-            entry,
-            record,
-            () => removeFromPlaylist(pl, occurrences, uris)
-          );
-          removed++;
-        }
-        playlistIndex.onLocalRemove(pl.uri, uris.map(getIdFromUri));
-        onStep(pl.uri, "done");
-      } catch (err) {
-        console.error(`[WhoAddedThis] Failed to remove from ${pl.name}:`, err);
-        failures.push(pl.name);
-        onStep(pl.uri, "failed");
-      }
-    }
-    const any = entry.removedFromLiked || entry.removedFromPlaylists.length > 0 || entry.movedTo?.uris.length > 0 || entry.addedToLiked?.length > 0 || entry.addedTo?.some((record) => record.uris.length > 0);
-    if (!any) deleteHistoryEntry(entry.id);
-    if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
-    return { entry: any ? entry : null, removed, failures, target };
-  }
-  async function purgeGroups(groups, cleanup, pick, describe, onStep, target = null) {
-    const entry = { ...createEntry({ name: "", artists: "" }), cleanup };
-    const failures = [];
-    const gone = [];
-    if (target) {
-      groups = groups.filter(({ uri }) => uri !== target.uri && !isProtected(uri));
-      entry.track = describe(groups.flatMap(({ tracks }) => tracks));
-      try {
-        if (groups.length > 0) await addMoved(entry, target);
-      } catch (err) {
-        console.error(`[WhoAddedThis] Failed to add to ${target.name}:`, err);
-        return { entry: null, removed: 0, failures: [target.name], target, moveFailed: true };
-      }
-    }
-    for (const group of groups) {
-      if (isProtected(group.uri)) continue;
-      const { track } = entry;
-      try {
-        const items = await getPlaylistItems(group.uri);
-        const pl = playlistIndex.playlists.get(group.uri) || group;
-        playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
-        const extras = /* @__PURE__ */ new Map();
-        for (const { uri, uid } of pick(group, items)) {
-          if (!uid) throw new Error("entry without uid");
-          extras.set(uid, { uri, uid });
-        }
-        if (extras.size === 0) continue;
-        const isExtra = (item) => extras.has(item?.uid);
-        const record = {
-          uri: group.uri,
-          id: group.id,
-          name: group.name,
-          count: extras.size,
-          runs: describeRuns(items, isExtra)
-        };
-        const leaving = [...gone, ...extras.values()];
-        entry.track = describe(leaving);
-        await removeRecorded(entry, record, async () => {
-          for (const part of chunks([...extras.values()], 100)) {
-            await Spicetify.Platform.PlaylistAPI.remove(group.uri, part);
-          }
-        });
-        gone.push(...extras.values());
-        onStep(group.uri, true);
-        const rest = items.filter((item) => !isExtra(item));
-        playlistIndex.storePlaylistContents({ ...pl, totalLength: rest.length }, rest);
-        playlistIndex.markDirty(group.uri);
-        playlistIndex.scheduleSync();
-      } catch (err) {
-        console.error(`[WhoAddedThis] Failed to clean up ${group.name}:`, err);
-        failures.push(group.name);
-        onStep(group.uri, false);
-        const cutOff = entry.removedFromPlaylists.at(-1)?.uri === group.uri;
-        if (cutOff) {
-          playlistIndex.markDirty(group.uri);
-          playlistIndex.scheduleSync();
-        } else {
-          entry.track = track;
-          updateHistoryEntry(entry.id, entry);
-        }
-      }
-    }
-    const any = entry.removedFromPlaylists.length > 0 || entry.movedTo?.uris.length > 0;
-    if (!any && target) deleteHistoryEntry(entry.id);
-    if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
-    const result = { entry: any ? entry : null, removed: gone.length, failures };
-    return target ? { ...result, target } : result;
-  }
-  function purgePicked(groups, cleanup, target = null, onStep = () => {
-  }) {
-    return purgeGroups(
-      groups,
-      cleanup,
-      (group, items) => group.tracks.map((track) => {
-        const same = items.filter((item2) => item2?.uri === track.uri);
-        const item = same.find(({ uid }) => uid && uid === track.uid) || same.find((other) => other === items[track.index]) || (same.length === 1 ? same[0] : null);
-        if (!item) throw new Error("the playlist has changed");
-        return item;
-      }),
-      (gone) => {
-        const uris = [...new Set(gone.map(({ uri }) => uri))];
-        const names = uris.map((uri) => playlistIndex.trackMeta.get(getIdFromUri(uri)));
-        return {
-          name: t("tracksFound", { count: gone.length }),
-          artists: names.map((meta) => meta?.name).filter(Boolean).slice(0, 20).join(", "),
-          uris
-        };
-      },
-      onStep,
-      target
-    );
-  }
-
-  // src/changes/ticks.js
-  function placesOf(track) {
-    const uris = urisOf(track);
-    const counts = /* @__PURE__ */ new Map();
-    for (const id of new Set(uris.map(getIdFromUri))) {
-      for (const uri of playlistIndex.trackToPlaylists.get(id) || []) {
-        counts.set(uri, (counts.get(uri) || 0) + 1);
-      }
-    }
-    const liked = track.likedUris?.length || 0;
-    if (liked > 0) counts.set(LIKED_KEY, liked);
-    return new Map([...counts].map(([key, n]) => [key, n >= uris.length ? "all" : "some"]));
-  }
-  async function saveTicks(track, changes, onStep = () => {
-  }, made = /* @__PURE__ */ new Map()) {
-    const entry = createEntry(track);
-    const pick = (on) => Object.keys(changes).filter((key) => changes[key] === on);
-    const failures = [];
-    let added = 0;
-    for (const key of pick(true)) {
-      onStep(key, "working");
-      const pl = made.get(key) || playlistIndex.playlists.get(key);
-      try {
-        if (key === LIKED_KEY) await likeRecorded(entry);
-        else {
-          entry.addedTo ||= [];
-          await addRecorded(
-            entry,
-            pl,
-            (record) => entry.addedTo.push(record),
-            () => entry.addedTo.pop()
-          );
-        }
-        added++;
-        onStep(key, "done");
-      } catch (err) {
-        console.error(`[WhoAddedThis] Failed to add to ${pl?.name || key}:`, err);
-        failures.push(pl?.name || t("likedSongs"));
-        onStep(key, "failed");
-      }
-    }
-    const off = pick(false);
-    const addFailed = failures.length > 0;
-    const ids = urisOf(track).map(getIdFromUri);
-    const playlists = off.map((key) => playlistIndex.playlists.get(key)).filter(Boolean).map((pl) => ({ ...pl, occurrences: playlistIndex.findOccurrences(pl.uri, ids) }));
-    const result = await purgeTrack(
-      track,
-      addFailed ? { liked: false, playlists: [], entry } : { liked: off.includes(LIKED_KEY), playlists, entry },
-      onStep
-    );
-    return {
-      entry: result.entry,
-      added,
-      addFailed,
-      removed: result.removed,
-      failures: [...failures, ...result.failures]
-    };
-  }
-
-  // src/changes/add.js
-  async function quickAdd(uri, pl) {
-    const track = await describeTracks([uri], []);
-    const { entry, failures } = await saveTicks(
-      track,
-      { [pl.uri]: true },
-      void 0,
-      /* @__PURE__ */ new Map([[pl.uri, pl]])
-    );
-    const failed = failures.length > 0;
-    const { name } = pl;
-    Spicetify.showNotification(
-      failed ? t("ticksFailed", { list: name }) : entry ? `${track.name}: ${t("addedTag", { name })}` : `${name}: ${t("moveHas")}`,
-      failed
-    );
-    return !failed;
   }
 
   // src/cleanup/entries.js
@@ -7996,6 +7846,354 @@ ${letters.slice(0, count2).join("")}…`
   var isByMe = ({ addedBy }) => Boolean(addedBy) && addedBy === indexStore.userUri;
   var findMine = (joined) => playlistsOf(joined).map((pl) => cleanupGroup(pl, entriesOf(pl, isByMe))).filter((group) => group.tracks.length > 0);
 
+  // src/cleanup/forgotten.js
+  function forgottenTest() {
+    const { forgottenYears, forgottenIn } = userPrefs;
+    if (forgottenIn !== null) {
+      const [from, to] = [0, 1].map((n) => new Date(forgottenIn + n, 0, 1).getTime());
+      return (time) => time >= from && time < to;
+    }
+    const limit = /* @__PURE__ */ new Date();
+    limit.setFullYear(limit.getFullYear() - forgottenYears);
+    return (time) => time < limit.getTime();
+  }
+  function yearsAdded(joined) {
+    const years = /* @__PURE__ */ new Set();
+    for (const pl of playlistsOf(joined)) {
+      for (const { addedAt } of digestOf(pl).dated) years.add(new Date(addedAt).getFullYear());
+    }
+    return [...years].sort((a, b) => b - a);
+  }
+  function findForgotten(joined) {
+    const matches = forgottenTest();
+    const keep = kept.load();
+    return playlistsOf(joined).map(
+      (pl) => cleanupGroup(
+        pl,
+        entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
+          (entry) => !keep.has(kept.key(entry))
+        )
+      )
+    ).filter((group) => group.tracks.length > 0);
+  }
+
+  // src/cleanup/common.js
+  function findIn(uri, filter = "all") {
+    const pl = playlistIndex.playlists.get(uri);
+    if (!pl) return [];
+    const digest = digestOf(pl);
+    const keep = kept.load();
+    const matches = forgottenTest();
+    const tracks = {
+      all: () => entriesOf(pl),
+      copies: () => digest.copies.flatMap(({ copies }) => copies.slice(1)).sort((a, b) => a.index - b.index),
+      versions: () => digest.versions,
+      unplayable: () => digest.unplayable,
+      forgotten: () => entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
+        (entry) => !keep.has(kept.key(entry))
+      )
+    }[filter]();
+    return tracks.length > 0 ? [cleanupGroup(pl, tracks)] : [];
+  }
+  function findCommon(firstUri, secondUri) {
+    const first = playlistIndex.playlists.get(firstUri);
+    const second = playlistIndex.playlists.get(secondUri);
+    if (!first || !second || first === second || isProtected(secondUri)) return [];
+    const shared = /* @__PURE__ */ new Set();
+    for (const [id, occurrences] of second.tracksById) {
+      if (first.tracksById.has(id)) for (const occ of occurrences) shared.add(occ.index);
+    }
+    const lengths = /* @__PURE__ */ new Map();
+    for (const entry of entriesOf(first)) {
+      const key = recordingKey(entry);
+      if (key) lengths.set(key, [...lengths.get(key) || [], entry.duration]);
+    }
+    const tracks = entriesOf(second).filter(
+      (entry) => shared.has(entry.index) || lengths.get(recordingKey(entry))?.some((length) => Math.abs(length - entry.duration) <= COPY_GAP_MS)
+    );
+    return tracks.length > 0 ? [cleanupGroup(second, tracks)] : [];
+  }
+
+  // src/changes/purge.js
+  async function purgeTrack(track, { liked, playlists, target = null, entry = createEntry(track) }, onStep = () => {
+  }) {
+    const uris = urisOf(track);
+    const failures = [];
+    let removed = 0;
+    if (target) {
+      try {
+        await addMoved(entry, target);
+      } catch (err) {
+        console.error(`[WhoAddedThis] Failed to add to ${target.name}:`, err);
+        return { entry: null, removed, failures: [target.name], target, moveFailed: true };
+      }
+    }
+    if (liked) {
+      onStep(LIKED_KEY, "working");
+      try {
+        for (const part of chunks(track.likedUris || uris, LIKED_CHUNK)) {
+          const old = { likedUris: entry.likedUris, first: !entry.removedFromLiked };
+          const isNew = !loadHistory().some((item) => item.id === entry.id);
+          entry.likedUris = [...entry.likedUris || [], ...part];
+          entry.removedFromLiked = true;
+          const undoNote = () => {
+            entry.likedUris = old.likedUris;
+            entry.removedFromLiked = !old.first;
+            if (isNew) deleteHistoryEntry(entry.id);
+            else updateHistoryEntry(entry.id, entry);
+          };
+          const saved = isNew ? addHistoryEntry(entry) : updateHistoryEntry(entry.id, entry);
+          try {
+            if (!saved) throw new Error("history could not be saved");
+            await removeFromLiked(part);
+          } catch (err) {
+            const left = saved ? await readLiked(part).catch(() => null) : part;
+            if (left?.length === part.length) undoNote();
+            else if (left?.length > 0) {
+              const gone = part.filter((uri) => !left.includes(uri));
+              entry.likedUris = [...old.likedUris || [], ...gone];
+              updateHistoryEntry(entry.id, entry);
+            }
+            if (left?.length !== 0) throw err;
+          }
+          if (old.first) removed++;
+          markCurrentLiked(part, false);
+        }
+        badgeChanged();
+        onStep(LIKED_KEY, "done");
+      } catch (err) {
+        console.error("[WhoAddedThis] Failed to remove from Liked Songs:", err);
+        failures.push(t("likedSongs"));
+        onStep(LIKED_KEY, "failed");
+      }
+    }
+    for (const pl of playlists) {
+      onStep(pl.uri, "working");
+      try {
+        const { occurrences, runs } = await getFreshOccurrences(pl, track);
+        if (occurrences.length > 0) {
+          const record = {
+            uri: pl.uri,
+            id: pl.id,
+            name: pl.name,
+            count: occurrences.length,
+            runs
+          };
+          await removeRecorded(
+            entry,
+            record,
+            () => removeFromPlaylist(pl, occurrences, uris)
+          );
+          removed++;
+        }
+        playlistIndex.onLocalRemove(pl.uri, uris.map(getIdFromUri));
+        onStep(pl.uri, "done");
+      } catch (err) {
+        console.error(`[WhoAddedThis] Failed to remove from ${pl.name}:`, err);
+        playlistIndex.onLocalRestore(pl.uri);
+        failures.push(pl.name);
+        onStep(pl.uri, "failed");
+      }
+    }
+    const any = entry.removedFromLiked || entry.removedFromPlaylists.length > 0 || entry.movedTo?.uris.length > 0 || entry.addedToLiked?.length > 0 || entry.addedTo?.some((record) => record.uris.length > 0);
+    if (!any) deleteHistoryEntry(entry.id);
+    if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
+    return { entry: any ? entry : null, removed, failures, target };
+  }
+  async function purgeGroups(groups, cleanup, pick, describe, onStep, target = null) {
+    const entry = { ...createEntry({ name: "", artists: "" }), cleanup };
+    const failures = [];
+    const gone = [];
+    if (target) {
+      groups = groups.filter(({ uri }) => uri !== target.uri && !isProtected(uri));
+      entry.track = describe(groups.flatMap(({ tracks }) => tracks));
+      try {
+        if (groups.length > 0) await addMoved(entry, target);
+      } catch (err) {
+        console.error(`[WhoAddedThis] Failed to add to ${target.name}:`, err);
+        return { entry: null, removed: 0, failures: [target.name], target, moveFailed: true };
+      }
+    }
+    for (const group of groups) {
+      if (isProtected(group.uri)) continue;
+      const { track } = entry;
+      try {
+        const items = await getPlaylistItems(group.uri);
+        const pl = playlistIndex.playlists.get(group.uri) || group;
+        playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
+        const extras = /* @__PURE__ */ new Map();
+        for (const { uri, uid } of pick(group, items)) {
+          if (!uid) throw new Error("entry without uid");
+          extras.set(uid, { uri, uid });
+        }
+        if (extras.size === 0) continue;
+        const isExtra = (item) => extras.has(item?.uid);
+        const record = {
+          uri: group.uri,
+          id: group.id,
+          name: group.name,
+          count: extras.size,
+          runs: describeRuns(items, isExtra)
+        };
+        const leaving = [...gone, ...extras.values()];
+        entry.track = describe(leaving);
+        await removeRecorded(entry, record, async () => {
+          for (const part of chunks([...extras.values()], 100)) {
+            await Spicetify.Platform.PlaylistAPI.remove(group.uri, part);
+          }
+        });
+        gone.push(...extras.values());
+        onStep(group.uri, true);
+        const rest = items.filter((item) => !isExtra(item));
+        playlistIndex.storePlaylistContents({ ...pl, totalLength: rest.length }, rest);
+        playlistIndex.markDirty(group.uri);
+        playlistIndex.scheduleSync();
+      } catch (err) {
+        console.error(`[WhoAddedThis] Failed to clean up ${group.name}:`, err);
+        failures.push(group.name);
+        onStep(group.uri, false);
+        const cutOff = entry.removedFromPlaylists.at(-1)?.uri === group.uri;
+        if (cutOff) {
+          playlistIndex.markDirty(group.uri);
+          playlistIndex.scheduleSync();
+        } else {
+          entry.track = track;
+          updateHistoryEntry(entry.id, entry);
+        }
+      }
+    }
+    const any = entry.removedFromPlaylists.length > 0 || entry.movedTo?.uris.length > 0;
+    if (!any && target) deleteHistoryEntry(entry.id);
+    if (stats.record(entry)) updateHistoryEntry(entry.id, entry);
+    const result = { entry: any ? entry : null, removed: gone.length, failures };
+    return target ? { ...result, target } : result;
+  }
+  async function readKeeper(uri) {
+    const items = await getPlaylistItems(uri);
+    const pl = playlistIndex.playlists.get(uri);
+    if (!pl) throw new Error("the other playlist is gone");
+    playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
+  }
+  async function purgePicked(groups, cleanup, target = null, onStep = () => {
+  }, keeper = null) {
+    if (target) keeper = null;
+    if (keeper) {
+      try {
+        await readKeeper(keeper);
+      } catch (err) {
+        console.error("[WhoAddedThis] Failed to read the other playlist:", err);
+        for (const { uri } of groups) onStep(uri, false);
+        return { entry: null, removed: 0, failures: groups.map(({ name }) => name) };
+      }
+    }
+    return purgeGroups(
+      groups,
+      cleanup,
+      (group, items) => {
+        const both = keeper && new Set(
+          findCommon(keeper, group.uri).flatMap(({ tracks }) => tracks).map(({ index }) => index)
+        );
+        return group.tracks.map((track) => {
+          const same = items.filter((item2) => item2?.uri === track.uri);
+          const item = same.find(({ uid }) => uid && uid === track.uid) || same.find((other) => other === items[track.index]) || (same.length === 1 ? same[0] : null);
+          if (!item) throw new Error("the playlist has changed");
+          if (both && !both.has(items.indexOf(item))) {
+            throw new Error("the other playlist has changed");
+          }
+          return item;
+        });
+      },
+      (gone) => {
+        const uris = [...new Set(gone.map(({ uri }) => uri))];
+        const names = uris.map((uri) => playlistIndex.trackMeta.get(getIdFromUri(uri)));
+        return {
+          name: t("tracksFound", { count: gone.length }),
+          artists: names.map((meta) => meta?.name).filter(Boolean).slice(0, 20).join(", "),
+          uris
+        };
+      },
+      onStep,
+      target
+    );
+  }
+
+  // src/changes/ticks.js
+  function placesOf(track) {
+    const uris = urisOf(track);
+    const counts = /* @__PURE__ */ new Map();
+    for (const id of new Set(uris.map(getIdFromUri))) {
+      for (const uri of playlistIndex.trackToPlaylists.get(id) || []) {
+        counts.set(uri, (counts.get(uri) || 0) + 1);
+      }
+    }
+    const liked = track.likedUris?.length || 0;
+    if (liked > 0) counts.set(LIKED_KEY, liked);
+    return new Map([...counts].map(([key, n]) => [key, n >= uris.length ? "all" : "some"]));
+  }
+  async function saveTicks(track, changes, onStep = () => {
+  }, made = /* @__PURE__ */ new Map()) {
+    const entry = createEntry(track);
+    const pick = (on) => Object.keys(changes).filter((key) => changes[key] === on);
+    const failures = [];
+    let added = 0;
+    for (const key of pick(true)) {
+      onStep(key, "working");
+      const pl = made.get(key) || playlistIndex.playlists.get(key);
+      try {
+        if (key === LIKED_KEY) await likeRecorded(entry);
+        else {
+          entry.addedTo ||= [];
+          await addRecorded(
+            entry,
+            pl,
+            (record) => entry.addedTo.push(record),
+            () => entry.addedTo.pop()
+          );
+        }
+        added++;
+        onStep(key, "done");
+      } catch (err) {
+        console.error(`[WhoAddedThis] Failed to add to ${pl?.name || key}:`, err);
+        failures.push(pl?.name || t("likedSongs"));
+        onStep(key, "failed");
+      }
+    }
+    const off = pick(false);
+    const addFailed = failures.length > 0;
+    const ids = urisOf(track).map(getIdFromUri);
+    const playlists = off.map((key) => playlistIndex.playlists.get(key)).filter(Boolean).map((pl) => ({ ...pl, occurrences: playlistIndex.findOccurrences(pl.uri, ids) }));
+    const result = await purgeTrack(
+      track,
+      addFailed ? { liked: false, playlists: [], entry } : { liked: off.includes(LIKED_KEY), playlists, entry },
+      onStep
+    );
+    return {
+      entry: result.entry,
+      added,
+      addFailed,
+      removed: result.removed,
+      failures: [...failures, ...result.failures]
+    };
+  }
+
+  // src/changes/add.js
+  async function quickAdd(uri, pl) {
+    const track = await describeTracks([uri], []);
+    const { entry, failures } = await saveTicks(
+      track,
+      { [pl.uri]: true },
+      void 0,
+      /* @__PURE__ */ new Map([[pl.uri, pl]])
+    );
+    const failed = failures.length > 0;
+    const { name } = pl;
+    Spicetify.showNotification(
+      failed ? t("ticksFailed", { list: name }) : entry ? `${track.name}: ${t("addedTag", { name })}` : `${name}: ${t("moveHas")}`,
+      failed
+    );
+    return !failed;
+  }
+
   // src/cleanup/duplicates.js
   function crowdOf(playlistUri) {
     const pl = playlistIndex.playlists.get(playlistUri);
@@ -8034,37 +8232,6 @@ ${letters.slice(0, count2).join("")}…`
       (gone) => ({ name: t("copiesCount", { count: gone.length }), artists: "" }),
       onStep
     );
-  }
-
-  // src/cleanup/forgotten.js
-  function forgottenTest() {
-    const { forgottenYears, forgottenIn } = userPrefs;
-    if (forgottenIn !== null) {
-      const [from, to] = [0, 1].map((n) => new Date(forgottenIn + n, 0, 1).getTime());
-      return (time) => time >= from && time < to;
-    }
-    const limit = /* @__PURE__ */ new Date();
-    limit.setFullYear(limit.getFullYear() - forgottenYears);
-    return (time) => time < limit.getTime();
-  }
-  function yearsAdded(joined) {
-    const years = /* @__PURE__ */ new Set();
-    for (const pl of playlistsOf(joined)) {
-      for (const { addedAt } of digestOf(pl).dated) years.add(new Date(addedAt).getFullYear());
-    }
-    return [...years].sort((a, b) => b - a);
-  }
-  function findForgotten(joined) {
-    const matches = forgottenTest();
-    const keep = kept.load();
-    return playlistsOf(joined).map(
-      (pl) => cleanupGroup(
-        pl,
-        entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
-          (entry) => !keep.has(kept.key(entry))
-        )
-      )
-    ).filter((group) => group.tracks.length > 0);
   }
 
   // src/cleanup/counts.js
@@ -8140,6 +8307,7 @@ ${letters.slice(0, count2).join("")}…`
         Object.assign(this, { revision, size: trackMeta.size, rows: [] });
         for (const [id, { name, artists, imageUrl }] of trackMeta) {
           if (!name || !trackToPlaylists.get(id)?.size) continue;
+          if (id.includes(":")) continue;
           const text = searchable(`${name} ${artists || ""}`);
           this.rows.push({ uri: `spotify:track:${id}`, name, artists, imageUrl, text });
         }
@@ -8181,9 +8349,11 @@ ${letters.slice(0, count2).join("")}…`
     const shown = CLEANUP_KINDS.filter(
       ([kind]) => kind !== "versions" || prefs.findVersions
     );
-    return h(
+    const unreadable = playlistIndex.failedPlaylists.size;
+    const kinds = h(
       "div",
       {
+        key: "kinds",
         className: "tp-kinds",
         role: "group",
         "aria-label": t("tabCleanup"),
@@ -8207,6 +8377,15 @@ ${letters.slice(0, count2).join("")}…`
         )
       )
     );
+    if (unreadable === 0) return kinds;
+    return [
+      kinds,
+      h(
+        "div",
+        { key: "unreadable", className: "tp-warning", role: "status" },
+        t("unreadable", { count: unreadable })
+      )
+    ];
   }
 
   // src/settings/updates.js
@@ -8283,6 +8462,15 @@ ${letters.slice(0, count2).join("")}…`
 
   // src/settings/changelog.js
   var CHANGELOG = [
+    {
+      version: "1.5.2",
+      date: "2026-12-27",
+      items: [
+        ["shield", "logWhole"],
+        ["settings", "logMac"],
+        ["check", "logSmall152"]
+      ]
+    },
     {
       version: "1.5.1",
       date: "2026-12-26",
@@ -8373,14 +8561,26 @@ ${letters.slice(0, count2).join("")}…`
   var changesSince = (version) => CHANGELOG.filter((entry) => updates.isNewer(entry.version, version));
 
   // src/ui/news-and-guide.js
+  var MAC_KEYS = { ctrl: "⌃", alt: "⌥", shift: "⇧", meta: "⌘" };
+  var MAC_KEY_ICONS = {
+    "⌃": [ICONS.keyControl, "Control"],
+    "⌥": [ICONS.keyOption, "Option"],
+    "⇧": [ICONS.keyShift, "Shift"],
+    "⌘": [ICONS.keyCommand, "Command"],
+    "⌫": [ICONS.keyDelete, "Delete"]
+  };
+  var MAIN_KEY = IS_MAC ? "⌘" : "Ctrl";
   function shortcutKeys(value) {
-    return value ? value.split(/\+(?=.)/).map((key) => key[0].toUpperCase() + key.slice(1)) : [t("shortcutOff")];
+    return value ? value.split(/\+(?=.)/).map((key) => IS_MAC && MAC_KEYS[key] || key[0].toUpperCase() + key.slice(1)) : [t("shortcutOff")];
   }
   function Keys({ keys, waiting: waiting2 }) {
     return h(
       "span",
       { className: `tp-keys${waiting2 ? " tp-keys-wait" : ""}`, dir: "ltr" },
-      ...keys.map((key, i) => h("kbd", { key: i }, key))
+      ...keys.map((key, i) => {
+        const [icon, name] = MAC_KEY_ICONS[key] || [];
+        return icon ? h("kbd", { key: i, title: name, "aria-label": name }, svgNode(icon)) : h("kbd", { key: i }, key);
+      })
     );
   }
   function News({ from, alone, onDragStart }) {
@@ -8424,7 +8624,7 @@ ${letters.slice(0, count2).join("")}…`
               "ul",
               null,
               ...items.map(([icon, key]) => {
-                const [title, text] = t(key).split("|");
+                const [title, text] = (IS_MAC ? t(key).replace(/(Ctrl|Strg)\+/, "$1+Shift+") : t(key)).split("|");
                 return h(
                   "li",
                   { key },
@@ -8472,12 +8672,12 @@ ${letters.slice(0, count2).join("")}…`
       ...first ? [] : [
         [["A"], t("ticksMenu")],
         [["M"], t("keyMove")],
-        [["Ctrl", "Z"], t("undo")],
-        [["Ctrl", "A"], t("keyAll")],
+        [[MAIN_KEY, "Z"], t("undo")],
+        [[MAIN_KEY, "A"], t("keyAll")],
         [["↑", "↓"], t("keyMoveRow")],
         [["Enter"], t("keySave")],
         [["/"], t("keySearch")],
-        [["Backspace"], t("back")],
+        [[IS_MAC ? "⌫" : "Backspace"], t("back")],
         [["1", "…", "6"], t("keyTabs")]
       ]
     ];
@@ -8870,7 +9070,7 @@ ${letters.slice(0, count2).join("")}…`
     onEnd
   }) {
     const trayRef = useRef(null);
-    useEffect(() => {
+    React.useLayoutEffect(() => {
       const tray = trayRef.current;
       const layer = tray.children[1];
       const [backs, fronts] = [tray.children[0], tray.children[2]].map((el) => [
@@ -9315,10 +9515,7 @@ ${letters.slice(0, count2).join("")}…`
     async function rescanAll() {
       Spicetify.showNotification(t("scanning"));
       try {
-        await playlistIndex.sync({ force: true, concurrency: SCAN_CONCURRENCY });
-        Spicetify.showNotification(
-          t("rescanDone", { count: playlistIndex.playlists.size })
-        );
+        await rescan();
       } catch (err) {
         console.error("[WhoAddedThis] Rescan failed:", err);
         Spicetify.showNotification(t("scanError"), true);
@@ -9520,7 +9717,7 @@ ${letters.slice(0, count2).join("")}…`
           { className: "tp-power-foot", "aria-hidden": true },
           h(Keys, { keys: ["↑", "↓"] }),
           h("span", null, h(Keys, { keys: ["Enter"] }), t("powerOpen")),
-          second && !rows[at].inside ? h("span", null, h(Keys, { keys: ["Ctrl", "Enter"] }), second.label) : null,
+          second && !rows[at].inside ? h("span", null, h(Keys, { keys: [MAIN_KEY, "Enter"] }), second.label) : null,
           h(
             "span",
             { className: "tp-power-esc" },
@@ -9718,7 +9915,8 @@ ${letters.slice(0, count2).join("")}…`
     async load() {
       const times = /* @__PURE__ */ new Map();
       const limit = 200;
-      for (let offset = 0; offset < 1e4; offset += limit) {
+      let offset = 0;
+      while (offset < 1e4) {
         const page = await Spicetify.Platform.LibraryAPI.getContents({
           flattenTree: true,
           offset,
@@ -9730,7 +9928,9 @@ ${letters.slice(0, count2).join("")}…`
           if (!uri || !(time > 0)) continue;
           times.set(/:collection(:tracks)?$/.test(uri) ? LIKED_KEY : uri, time);
         }
-        if (items.length < limit) break;
+        offset += items.length;
+        const total = page?.totalLength ?? (items.length < limit ? offset : Infinity);
+        if (items.length === 0 || offset >= total) break;
       }
       this.times = times;
     }
@@ -11744,43 +11944,6 @@ ${letters.slice(0, count2).join("")}…`
     );
   }
 
-  // src/cleanup/common.js
-  function findIn(uri, filter = "all") {
-    const pl = playlistIndex.playlists.get(uri);
-    if (!pl) return [];
-    const digest = digestOf(pl);
-    const keep = kept.load();
-    const matches = forgottenTest();
-    const tracks = {
-      all: () => entriesOf(pl),
-      copies: () => digest.copies.flatMap(({ copies }) => copies.slice(1)).sort((a, b) => a.index - b.index),
-      versions: () => digest.versions,
-      unplayable: () => digest.unplayable,
-      forgotten: () => entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
-        (entry) => !keep.has(kept.key(entry))
-      )
-    }[filter]();
-    return tracks.length > 0 ? [cleanupGroup(pl, tracks)] : [];
-  }
-  function findCommon(firstUri, secondUri) {
-    const first = playlistIndex.playlists.get(firstUri);
-    const second = playlistIndex.playlists.get(secondUri);
-    if (!first || !second || first === second || isProtected(secondUri)) return [];
-    const shared = /* @__PURE__ */ new Set();
-    for (const [id, occurrences] of second.tracksById) {
-      if (first.tracksById.has(id)) for (const occ of occurrences) shared.add(occ.index);
-    }
-    const lengths = /* @__PURE__ */ new Map();
-    for (const entry of entriesOf(first)) {
-      const key = recordingKey(entry);
-      if (key) lengths.set(key, [...lengths.get(key) || [], entry.duration]);
-    }
-    const tracks = entriesOf(second).filter(
-      (entry) => shared.has(entry.index) || lengths.get(recordingKey(entry))?.some((length) => Math.abs(length - entry.duration) <= COPY_GAP_MS)
-    );
-    return tracks.length > 0 ? [cleanupGroup(second, tracks)] : [];
-  }
-
   // src/ui/cleanup/tidy-view.js
   var formatLength = (ms) => {
     const seconds = Math.round(ms / 1e3);
@@ -11901,6 +12064,10 @@ ${letters.slice(0, count2).join("")}…`
     useEffect(() => {
       if (!refreshing) load();
     }, [refreshing]);
+    const isGone = isList && !playlistIndex.playlists.has(only);
+    useEffect(() => {
+      if (isGone) updateOverlay({ playlist: null });
+    }, [isGone]);
     useEffect(() => {
       const uri = isList ? only : kind === "compare" ? pair.second : null;
       if (!uri) return;
@@ -12053,7 +12220,8 @@ ${letters.slice(0, count2).join("")}…`
           for (const { key, playlist } of thrown) {
             if (playlist === uri) toss.land(key, ok);
           }
-        }
+        },
+        kind === "compare" ? pair.first : null
       );
       await toss.settle();
       if (!mountedRef.current) {
@@ -12089,6 +12257,7 @@ ${letters.slice(0, count2).join("")}…`
       toss.clear();
       setBusy(null);
     }
+    if (isGone) return null;
     if (picking === "move") {
       return h(PlaylistPicker, {
         title: t("moveTitle"),
@@ -15058,7 +15227,7 @@ ${letters.slice(0, count2).join("")}…`
       const row = shown[active];
       const up = key === "ArrowUp" || key === "ArrowLeft";
       const sideways = key === "ArrowLeft" || key === "ArrowRight";
-      if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === "z") {
+      if (["ctrl+z", "meta+z"].includes(shortcutOf(e.nativeEvent))) {
         if (query || !outcome?.entry || phase === "undone") return;
         e.preventDefault();
         undo();
@@ -15802,10 +15971,7 @@ ${letters.slice(0, count2).join("")}…`
         if (state.tab === "purge" && target.some(isTrackUri)) {
           await startScanAndOpenPurge(target, { force: true, openIfEmpty: true });
         } else {
-          await playlistIndex.sync({ force: true, concurrency: SCAN_CONCURRENCY });
-          Spicetify.showNotification(
-            t("rescanDone", { count: playlistIndex.playlists.size })
-          );
+          await rescan();
         }
       } catch (err) {
         console.error("[WhoAddedThis] Rescan failed:", err);
@@ -16171,6 +16337,8 @@ ${letters.slice(0, count2).join("")}…`
 .tp-panel, .tp-panel * { box-sizing: border-box; }
 /* Spotify's own color would turn off the thin scrollbars below. */
 .tp-panel { scrollbar-color: auto; }
+/* Over the top of a page, where Spotify lets you drag the window, clicks have to arrive. */
+.tp-panel, .tp-power, .tp-crash { -webkit-app-region: no-drag; }
 .tp-panel {
     position: fixed;
     z-index: 99999;
@@ -16568,7 +16736,7 @@ button.tp-pill { cursor: pointer; color: var(--tp-ink); }
 `;
 
   // src/styles/shortcuts-and-crash.css
-  var shortcuts_and_crash_default = '/* The shortcut in the settings */\n.tp-keys { display: inline-flex; gap: 4px; flex-shrink: 0; }\n.tp-keys kbd {\n    min-width: 28px;\n    height: 26px;\n    box-sizing: border-box;\n    padding: 0 8px;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 7px;\n    background: color-mix(in srgb, var(--tp-ink) 13%, transparent);\n    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.28);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 700;\n}\n.tp-keys-wait kbd { background: var(--tp-cut); color: var(--tp-on-cut); animation: tp-wait 0.9s ease-in-out infinite alternate; }\n@keyframes tp-wait { to { opacity: 0.45; } }\n\n.tp-setting-link svg { rotate: -90deg; opacity: 0.7; }\n\n.tp-settings-body .tp-tiles { margin-bottom: 4px; }\n.tp-index-state { flex: 1; text-align: end; font-size: 12px; color: var(--tp-dim); }\n.tp-index .tp-setting:disabled { cursor: default; opacity: 0.6; }\n.tp-feedback { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--tp-row); color: var(--tp-ink); }\n.tp-feedback-kinds { display: flex; gap: 6px; }\n.tp-feedback-kinds .tp-btn { flex: 1; justify-content: center; background: var(--tp-row-hover); color: var(--tp-ink); }\n.tp-feedback-kinds .tp-btn[aria-checked="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-feedback textarea {\n    box-sizing: border-box;\n    width: 100%;\n    height: 92px;\n    resize: none;\n    padding: 9px 11px;\n    border: 1px solid color-mix(in srgb, var(--tp-ink) 16%, transparent);\n    border-radius: 8px;\n    background: color-mix(in srgb, #000000 22%, transparent);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 13px;\n    line-height: 1.4;\n    user-select: text;\n}\n.tp-feedback textarea::placeholder { color: var(--tp-dim); opacity: 1; }\n.tp-panel .tp-feedback textarea:focus-visible { outline: none; border-color: color-mix(in srgb, var(--tp-ink) 45%, transparent); }\n.tp-feedback p { margin: 0 2px; font-size: 11.5px; line-height: 1.4; color: var(--tp-dim); overflow-wrap: anywhere; }\n.tp-feedback .tp-setting { margin: 0; background: var(--tp-row-hover); }\n.tp-diag, .tp-compat { margin-top: 8px; }\n.tp-diag > b, .tp-compat > b { margin: 0 2px; font-size: 13.5px; }\n.tp-compat { margin: 0 0 10px; box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tp-diag .tp-feedback-end > p { flex: 1; }\n.tp-diag .tp-feedback-end .tp-btn { margin-inline-start: 0; }\n.tp-diag-text { margin: 0; max-height: 220px; overflow: auto; padding: 9px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); color: var(--tp-ink); font: 11px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }\n/* Has its own colors: the panel with the tokens may be what broke. */\n.tp-crash { --tp-ink: #ffffff; --tp-cut: #1ed760; --tp-on-cut: #07170c; position: fixed; z-index: 99999; left: 50%; bottom: 110px; translate: -50% 0; box-sizing: border-box; width: min(400px, calc(100vw - 20px)); padding: 16px 18px; border-radius: 14px; background: #232325; color: #ffffff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 44px rgba(0, 0, 0, 0.6); font-family: var(--font-family, "Helvetica Neue", Helvetica, Arial, sans-serif); font-size: 13px; line-height: 1.45; }\n.tp-crash > b { font-size: 16px; }\n.tp-crash .tp-btn { border-radius: 9px; }\n.tp-crash p { margin: 6px 0 0; color: rgba(255, 255, 255, 0.75); }\n.tp-crash > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }\n.tp-feedback-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; }\n.tp-feedback-end .tp-btn { flex-shrink: 0; margin-inline-start: auto; }\n\n.tp-version .tp-setting svg { flex-shrink: 0; width: 15px; height: 15px; opacity: 0.8; }\n.tp-index .tp-setting svg { width: 15px; height: 15px; opacity: 0.8; }\n.tp-index-ask { gap: 6px; }\n.tp-index-ask > span { flex: 1; font-size: 12px; line-height: 1.4; }\n\n.tp-title-line { display: flex; align-items: center; gap: 5px; min-width: 0; }\n.tp-title-line > .tp-title { min-width: 0; }\n.tp-songs-more { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 21px; padding: 0 7px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--tp-ink) 15%, transparent); color: var(--tp-ink); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0; vertical-align: middle; cursor: pointer; }\n.tp-songs-more:hover, .tp-songs-more[aria-expanded="true"] { background: color-mix(in srgb, var(--tp-ink) 26%, transparent); }\n.tp-songs-more svg:last-child { width: 9px; height: 9px; transform: rotate(-90deg); }\n.tps-title .tp-songs-more { margin-inline-start: 7px; }\n.tp-songs { position: absolute; z-index: 8; box-sizing: border-box; overflow-y: auto; padding: 0 6px 6px; border-radius: 13px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; color: var(--tp-ink); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 1px color-mix(in srgb, var(--tp-ink) 12%, transparent); outline: 0; animation: tp-info-in 0.16s ease; }\n.tp-songs-count { position: sticky; top: 0; z-index: 1; padding: 10px 8px 7px; background: inherit; font-size: 12px; font-weight: 700; }\n.tp-songs ol { margin: 0; padding: 0; list-style: none; }\n.tp-songs li { display: flex; align-items: center; gap: 9px; padding: 4px 8px; border-radius: 8px; content-visibility: auto; contain-intrinsic-size: auto 42px; }\n.tp-songs li:hover { background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }\n.tp-songs-at { min-width: 18px; flex-shrink: 0; font-size: 11.5px; font-variant-numeric: tabular-nums; text-align: end; opacity: 0.6; }\n.tp-songs :is(img, .tp-songs-art) { width: 34px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; }\n.tp-songs-art { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tp-ink) 12%, transparent); }\n.tp-songs-name { min-width: 0; display: flex; flex-direction: column; }\n.tp-songs-name > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-songs-name b { font-size: 13px; font-weight: 600; }\n.tp-songs-name small { font-size: 11.5px; opacity: 0.7; }\n.tp-info { display: inline-flex; flex-shrink: 0; margin: -4px 0; padding: 5px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.5; cursor: help; vertical-align: middle; transition: opacity 0.15s ease; }\n.tp-info:hover, .tp-info:focus-visible { opacity: 1; }\n.tp-toggle-title:has(> .tp-info) { display: flex; align-items: center; }\n.tp-toggle-title > .tp-info { margin: -7px 0 -5px 1px; }\n.tp-result-text .tp-info { margin: -5px 0 -5px 2px; }\n.tps-note .tp-info { margin: -4px 0 -4px 2px; }\n.tp-info-bubble { position: absolute; z-index: 9; width: max-content; box-sizing: border-box; padding: 8px 11px; border-radius: 10px; background: #ffffff; color: #17181c; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); font-size: 12px; font-weight: 500; line-height: 1.45; letter-spacing: 0; text-align: start; pointer-events: none; animation: tp-info-in 0.16s ease; }\n@keyframes tp-info-in { from { opacity: 0; transform: translateY(3px); } }\n.tp-project { gap: 11px; padding: 8px 12px 8px 8px; }\n.tp-project > svg, .tp-project > span:last-child svg { flex-shrink: 0; opacity: 0.6; transition: translate 0.2s ease, opacity 0.2s ease; }\n.tp-project:hover > span:last-child svg { opacity: 1; translate: 2px -2px; }\n.tp-project-logo { width: 42px; height: 42px; border-radius: 23.4%; overflow: hidden; flex-shrink: 0; transition: scale 0.25s cubic-bezier(0.2, 1, 0.3, 1); }\n.tp-project-logo > svg { width: 100%; height: 100%; display: block; }\n.tp-project:hover .tp-project-logo { scale: 1.06; }\n.tp-project-text { flex: 1; min-width: 0; }\n.tp-about { display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: var(--tp-row); color: var(--tp-ink); }\n.tp-about-mark { width: 42px; height: 42px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-about-mark svg { width: 26px; height: 26px; }\n.tp-about b { font-size: 14px; }\n.tp-about small { margin-inline-start: 6px; font-size: 11.5px; font-weight: 500; color: var(--tp-dim); }\n.tp-about p { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; color: var(--tp-dim); }\n.tp-about-links { display: flex; flex-wrap: wrap; gap: 6px; }\n.tp-about-links .tp-btn { background: var(--tp-row-hover); color: var(--tp-ink); }\n.tp-about-links .tp-btn:hover { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-footer .tp-play-egg { margin-inline-start: auto; }\n\n.tp-new-row { flex-shrink: 0; }\n.tp-row-art.tp-new-art { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); color: var(--tp-ink); }\n.tp-new-row input { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; outline: 0; background: none; color: var(--tp-ink); font: inherit; font-size: 13.5px; font-weight: 600; }\n.tp-panel .tp-new-row input:focus-visible { outline: none; }\n.tp-new-row input::placeholder { color: var(--tp-dim); }\n.tp-new-asking { cursor: default; outline: 2px solid color-mix(in srgb, var(--tp-ink) 45%, transparent); outline-offset: -2px; }\n';
+  var shortcuts_and_crash_default = '/* The shortcut in the settings */\n.tp-keys { display: inline-flex; gap: 4px; flex-shrink: 0; }\n.tp-keys kbd {\n    min-width: 28px;\n    height: 26px;\n    box-sizing: border-box;\n    padding: 0 8px;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 7px;\n    background: color-mix(in srgb, var(--tp-ink) 13%, transparent);\n    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.28);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 700;\n}\n/* As bold as the letters, and at their height */\n.tp-keys kbd > span { transform: translateY(-1px); }\n.tp-keys kbd svg { display: block; stroke-width: 1.9; }\n.tp-keys-wait kbd { background: var(--tp-cut); color: var(--tp-on-cut); animation: tp-wait 0.9s ease-in-out infinite alternate; }\n@keyframes tp-wait { to { opacity: 0.45; } }\n\n.tp-setting-link svg { rotate: -90deg; opacity: 0.7; }\n\n.tp-settings-body .tp-tiles { margin-bottom: 4px; }\n.tp-index-state { flex: 1; text-align: end; font-size: 12px; color: var(--tp-dim); }\n.tp-index .tp-setting:disabled { cursor: default; opacity: 0.6; }\n.tp-feedback { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--tp-row); color: var(--tp-ink); }\n.tp-feedback-kinds { display: flex; gap: 6px; }\n.tp-feedback-kinds .tp-btn { flex: 1; justify-content: center; background: var(--tp-row-hover); color: var(--tp-ink); }\n.tp-feedback-kinds .tp-btn[aria-checked="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-feedback textarea {\n    box-sizing: border-box;\n    width: 100%;\n    height: 92px;\n    resize: none;\n    padding: 9px 11px;\n    border: 1px solid color-mix(in srgb, var(--tp-ink) 16%, transparent);\n    border-radius: 8px;\n    background: color-mix(in srgb, #000000 22%, transparent);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 13px;\n    line-height: 1.4;\n    user-select: text;\n}\n.tp-feedback textarea::placeholder { color: var(--tp-dim); opacity: 1; }\n.tp-panel .tp-feedback textarea:focus-visible { outline: none; border-color: color-mix(in srgb, var(--tp-ink) 45%, transparent); }\n.tp-feedback p { margin: 0 2px; font-size: 11.5px; line-height: 1.4; color: var(--tp-dim); overflow-wrap: anywhere; }\n.tp-feedback .tp-setting { margin: 0; background: var(--tp-row-hover); }\n.tp-diag, .tp-compat { margin-top: 8px; }\n.tp-diag > b, .tp-compat > b { margin: 0 2px; font-size: 13.5px; }\n.tp-compat { margin: 0 0 10px; box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tp-diag .tp-feedback-end > p { flex: 1; }\n.tp-diag .tp-feedback-end .tp-btn { margin-inline-start: 0; }\n.tp-diag-text { margin: 0; max-height: 220px; overflow: auto; padding: 9px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); color: var(--tp-ink); font: 11px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }\n/* Has its own colors: the panel with the tokens may be what broke. */\n.tp-crash { --tp-ink: #ffffff; --tp-cut: #1ed760; --tp-on-cut: #07170c; position: fixed; z-index: 99999; left: 50%; bottom: 110px; translate: -50% 0; box-sizing: border-box; width: min(400px, calc(100vw - 20px)); padding: 16px 18px; border-radius: 14px; background: #232325; color: #ffffff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 44px rgba(0, 0, 0, 0.6); font-family: var(--font-family, "Helvetica Neue", Helvetica, Arial, sans-serif); font-size: 13px; line-height: 1.45; }\n.tp-crash > b { font-size: 16px; }\n.tp-crash .tp-btn { border-radius: 9px; }\n.tp-crash p { margin: 6px 0 0; color: rgba(255, 255, 255, 0.75); }\n.tp-crash > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }\n.tp-feedback-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; }\n.tp-feedback-end .tp-btn { flex-shrink: 0; margin-inline-start: auto; }\n\n.tp-version .tp-setting svg { flex-shrink: 0; width: 15px; height: 15px; opacity: 0.8; }\n.tp-index .tp-setting svg { width: 15px; height: 15px; opacity: 0.8; }\n.tp-index-ask { gap: 6px; }\n.tp-index-ask > span { flex: 1; font-size: 12px; line-height: 1.4; }\n\n.tp-title-line { display: flex; align-items: center; gap: 5px; min-width: 0; }\n.tp-title-line > .tp-title { min-width: 0; }\n.tp-songs-more { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 21px; padding: 0 7px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--tp-ink) 15%, transparent); color: var(--tp-ink); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0; vertical-align: middle; cursor: pointer; }\n.tp-songs-more:hover, .tp-songs-more[aria-expanded="true"] { background: color-mix(in srgb, var(--tp-ink) 26%, transparent); }\n.tp-songs-more svg:last-child { width: 9px; height: 9px; transform: rotate(-90deg); }\n.tps-title .tp-songs-more { margin-inline-start: 7px; }\n.tp-songs { position: absolute; z-index: 8; box-sizing: border-box; overflow-y: auto; padding: 0 6px 6px; border-radius: 13px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; color: var(--tp-ink); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 1px color-mix(in srgb, var(--tp-ink) 12%, transparent); outline: 0; animation: tp-info-in 0.16s ease; }\n.tp-songs-count { position: sticky; top: 0; z-index: 1; padding: 10px 8px 7px; background: inherit; font-size: 12px; font-weight: 700; }\n.tp-songs ol { margin: 0; padding: 0; list-style: none; }\n.tp-songs li { display: flex; align-items: center; gap: 9px; padding: 4px 8px; border-radius: 8px; content-visibility: auto; contain-intrinsic-size: auto 42px; }\n.tp-songs li:hover { background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }\n.tp-songs-at { min-width: 18px; flex-shrink: 0; font-size: 11.5px; font-variant-numeric: tabular-nums; text-align: end; opacity: 0.6; }\n.tp-songs :is(img, .tp-songs-art) { width: 34px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; }\n.tp-songs-art { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tp-ink) 12%, transparent); }\n.tp-songs-name { min-width: 0; display: flex; flex-direction: column; }\n.tp-songs-name > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-songs-name b { font-size: 13px; font-weight: 600; }\n.tp-songs-name small { font-size: 11.5px; opacity: 0.7; }\n.tp-info { display: inline-flex; flex-shrink: 0; margin: -4px 0; padding: 5px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.5; cursor: help; vertical-align: middle; transition: opacity 0.15s ease; }\n.tp-info:hover, .tp-info:focus-visible { opacity: 1; }\n.tp-toggle-title:has(> .tp-info) { display: flex; align-items: center; }\n.tp-toggle-title > .tp-info { margin: -7px 0 -5px 1px; }\n.tp-result-text .tp-info { margin: -5px 0 -5px 2px; }\n.tps-note .tp-info { margin: -4px 0 -4px 2px; }\n.tp-info-bubble { position: absolute; z-index: 9; width: max-content; box-sizing: border-box; padding: 8px 11px; border-radius: 10px; background: #ffffff; color: #17181c; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); font-size: 12px; font-weight: 500; line-height: 1.45; letter-spacing: 0; text-align: start; pointer-events: none; animation: tp-info-in 0.16s ease; }\n@keyframes tp-info-in { from { opacity: 0; transform: translateY(3px); } }\n.tp-project { gap: 11px; padding: 8px 12px 8px 8px; }\n.tp-project > svg, .tp-project > span:last-child svg { flex-shrink: 0; opacity: 0.6; transition: translate 0.2s ease, opacity 0.2s ease; }\n.tp-project:hover > span:last-child svg { opacity: 1; translate: 2px -2px; }\n.tp-project-logo { width: 42px; height: 42px; border-radius: 23.4%; overflow: hidden; flex-shrink: 0; transition: scale 0.25s cubic-bezier(0.2, 1, 0.3, 1); }\n.tp-project-logo > svg { width: 100%; height: 100%; display: block; }\n.tp-project:hover .tp-project-logo { scale: 1.06; }\n.tp-project-text { flex: 1; min-width: 0; }\n.tp-about { display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: var(--tp-row); color: var(--tp-ink); }\n.tp-about-mark { width: 42px; height: 42px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-about-mark svg { width: 26px; height: 26px; }\n.tp-about b { font-size: 14px; }\n.tp-about small { margin-inline-start: 6px; font-size: 11.5px; font-weight: 500; color: var(--tp-dim); }\n.tp-about p { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; color: var(--tp-dim); }\n.tp-about-links { display: flex; flex-wrap: wrap; gap: 6px; }\n.tp-about-links .tp-btn { background: var(--tp-row-hover); color: var(--tp-ink); }\n.tp-about-links .tp-btn:hover { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-footer .tp-play-egg { margin-inline-start: auto; }\n\n.tp-new-row { flex-shrink: 0; }\n.tp-row-art.tp-new-art { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); color: var(--tp-ink); }\n.tp-new-row input { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; outline: 0; background: none; color: var(--tp-ink); font: inherit; font-size: 13.5px; font-weight: 600; }\n.tp-panel .tp-new-row input:focus-visible { outline: none; }\n.tp-new-row input::placeholder { color: var(--tp-dim); }\n.tp-new-asking { cursor: default; outline: 2px solid color-mix(in srgb, var(--tp-ink) 45%, transparent); outline-offset: -2px; }\n';
 
   // src/styles/power-bar.css
   var power_bar_default = '/* The search bar in the middle of the window */\n.tp-power {\n    position: fixed;\n    inset: 0;\n    z-index: 100000;\n    display: flex;\n    justify-content: center;\n    align-items: flex-start;\n    padding: min(17vh, 150px) 16px 16px;\n    background: rgba(0, 0, 0, 0.5);\n    color: var(--tp-ink);\n    font-family: var(--font-family, CircularSp, "Helvetica Neue", Helvetica, Arial, sans-serif);\n    user-select: none;\n    animation: tp-power-dim 0.14s ease;\n}\n@keyframes tp-power-dim { from { background: transparent; } }\n.tp-power-box {\n    width: min(620px, 100%);\n    max-height: min(520px, 100%);\n    box-sizing: border-box;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n    border-radius: 20px;\n    background: linear-gradient(var(--tp-bg), var(--tp-bg)), #17181c;\n    box-shadow: 0 0 0 1px var(--tp-edge), 0 28px 80px rgba(0, 0, 0, 0.65);\n    animation: tp-enter 0.18s cubic-bezier(0.16, 1, 0.3, 1);\n}\n.tp-skin-glass .tp-power-box { background: var(--tp-bg); backdrop-filter: blur(32px) saturate(180%); }\n.tp-power-top { display: flex; align-items: center; gap: 13px; height: 66px; padding: 0 16px; flex-shrink: 0; border-bottom: 1px solid var(--tp-line); }\n.tp-power-mark { width: 34px; height: 34px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-power-mark svg { width: 20px; height: 20px; }\n.tp-power input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--tp-ink); font: inherit; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; user-select: text; }\n.tp-power input::placeholder { color: var(--tp-dim); opacity: 0.75; font-weight: 500; }\n.tp-power-song { max-width: 32%; min-width: 0; height: 34px; display: inline-flex; align-items: center; gap: 8px; padding-inline: 4px 10px; box-sizing: border-box; border-radius: 9px; background: var(--tp-row); font-size: 12px; }\n.tp-power-song img { width: 26px; height: 26px; flex-shrink: 0; border-radius: 6px; object-fit: cover; }\n.tp-power-song b { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-power-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px 8px; }\n.tp-power-group { padding: 10px 10px 5px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }\n.tp-power-row { display: flex; align-items: center; gap: 11px; height: 42px; box-sizing: border-box; padding: 0 8px; border-radius: 11px; cursor: pointer; }\n.tp-power-row[aria-selected="true"] { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); }\n.tp-power-row > img, .tp-power-icon { width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; object-fit: cover; }\n.tp-power-icon { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }\n.tp-power-row[aria-selected="true"] .tp-power-icon { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-power-icon svg { width: 16px; height: 16px; }\n.tp-power-label { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }\n.tp-power-label > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-power-label b { font-size: 14px; font-weight: 600; }\n.tp-power-label small { flex: 1 1 0; font-size: 12.5px; color: var(--tp-dim); }\n.tp-power-count { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tp-dim); }\n.tp-power-in, .tp-power-also { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }\n.tp-power-in { color: var(--tp-dim); }\n.tp-power-also { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--tp-ink) 12%, transparent); color: var(--tp-ink); font-family: inherit; cursor: pointer; }\n.tp-power-also:hover:not(:disabled) { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-power-in svg, .tp-power-also svg { width: 12px; height: 12px; }\n.tp-power-none { padding: 34px 16px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--tp-dim); }\n.tp-power-foot { display: flex; align-items: center; gap: 16px; height: 42px; padding: 0 14px; flex-shrink: 0; border-top: 1px solid var(--tp-line); font-size: 12px; color: var(--tp-dim); white-space: nowrap; overflow: hidden; }\n.tp-power-foot > span:not(.tp-keys) { display: inline-flex; align-items: center; gap: 7px; }\n.tp-power-foot .tp-power-esc { margin-inline-start: auto; }\n.tp-power-foot kbd { min-width: 22px; height: 21px; padding-inline: 6px; font-size: 11px; }\n@media (max-width: 560px) { .tp-power-song, .tp-power-esc { display: none !important; } }\n@media (max-height: 480px) { .tp-power { padding-top: 16px; } }\n';

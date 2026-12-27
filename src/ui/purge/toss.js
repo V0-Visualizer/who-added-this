@@ -3,7 +3,7 @@ import { ICONS } from "../../icons.js";
 import { playlistIndex } from "../../playlist-index/index.js";
 import { svgNode } from "../parts.js";
 import { COVER_KEY } from "./strip.js";
-import { h, useEffect, useRef, useState } from "../react.js";
+import { h, React, useEffect, useRef, useState } from "../react.js";
 
 export const isStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -59,7 +59,9 @@ export function Toss({
 }) {
     const trayRef = useRef(null);
 
-    useEffect(() => {
+    // A layout effect ends together with the page. A plain one ends a moment later, and
+    // until then findFrame would look for a row in a page that is gone.
+    React.useLayoutEffect(() => {
         const tray = trayRef.current;
         const layer = tray.children[1];
         const [backs, fronts] = [tray.children[0], tray.children[2]].map((el) => [

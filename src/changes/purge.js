@@ -1,5 +1,6 @@
 import { addMoved, createEntry, removeRecorded } from "./record.js";
 import { describeRuns, getFreshOccurrences } from "./runs.js";
+import { findCommon } from "../cleanup/common.js";
 import { LIKED_KEY } from "../constants.js";
 import {
     addHistoryEntry,
@@ -13,7 +14,7 @@ import { playlistIndex } from "../playlist-index/index.js";
 import { isProtected } from "../settings/prefs.js";
 import { stats } from "../settings/stats.js";
 import { badgeChanged } from "../signals.js";
-import { chunks, LIKED_CHUNK, removeFromLiked } from "../spotify/liked.js";
+import { chunks, LIKED_CHUNK, readLiked, removeFromLiked } from "../spotify/liked.js";
 import { getPlaylistItems, removeFromPlaylist, urisOf } from "../spotify/playlists.js";
 import { getIdFromUri } from "../spotify/tracks.js";
 
@@ -59,8 +60,16 @@ export async function purgeTrack(
                     if (!saved) throw new Error("history could not be saved");
                     await removeFromLiked(part);
                 } catch (err) {
-                    undoNote();
-                    throw err;
+                    // An error can also arrive after they went. If nobody can say, the
+                    // note stays, so they can still be brought back.
+                    const left = saved ? await readLiked(part).catch(() => null) : part;
+                    if (left?.length === part.length) undoNote();
+                    else if (left?.length > 0) {
+                        const gone = part.filter((uri) => !left.includes(uri));
+                        entry.likedUris = [...(old.likedUris || []), ...gone];
+                        updateHistoryEntry(entry.id, entry);
+                    }
+                    if (left?.length !== 0) throw err;
                 }
                 if (old.first) removed++;
                 markCurrentLiked(part, false);
@@ -95,6 +104,8 @@ export async function purgeTrack(
             onStep(pl.uri, "done");
         } catch (err) {
             console.error(`[WhoAddedThis] Failed to remove from ${pl.name}:`, err);
+            // Some of them may be gone.
+            playlistIndex.onLocalRestore(pl.uri);
             failures.push(pl.name);
             onStep(pl.uri, "failed");
         }
@@ -191,22 +202,58 @@ export async function purgeGroups(groups, cleanup, pick, describe, onStep, targe
     return target ? { ...result, target } : result;
 }
 
+// Compare removes a track because another playlist has it too. Is that still so?
+async function readKeeper(uri) {
+    const items = await getPlaylistItems(uri);
+    const pl = playlistIndex.playlists.get(uri);
+    if (!pl) throw new Error("the other playlist is gone");
+    playlistIndex.storePlaylistContents({ ...pl, totalLength: items.length }, items);
+}
+
 // Removes exactly the entries that were ticked. IDs of entries can change between two
 // starts of Spotify: then the entry has to be at its old place, or be the only one.
-export function purgePicked(groups, cleanup, target = null, onStep = () => {}) {
+// keeper: the playlist that has to have the tracks as well, unless they move.
+export async function purgePicked(
+    groups,
+    cleanup,
+    target = null,
+    onStep = () => {},
+    keeper = null
+) {
+    if (target) keeper = null;
+    if (keeper) {
+        try {
+            await readKeeper(keeper);
+        } catch (err) {
+            console.error("[WhoAddedThis] Failed to read the other playlist:", err);
+            for (const { uri } of groups) onStep(uri, false);
+            return { entry: null, removed: 0, failures: groups.map(({ name }) => name) };
+        }
+    }
     return purgeGroups(
         groups,
         cleanup,
-        (group, items) =>
-            group.tracks.map((track) => {
+        (group, items) => {
+            const both =
+                keeper &&
+                new Set(
+                    findCommon(keeper, group.uri)
+                        .flatMap(({ tracks }) => tracks)
+                        .map(({ index }) => index)
+                );
+            return group.tracks.map((track) => {
                 const same = items.filter((item) => item?.uri === track.uri);
                 const item =
                     same.find(({ uid }) => uid && uid === track.uid) ||
                     same.find((other) => other === items[track.index]) ||
                     (same.length === 1 ? same[0] : null);
                 if (!item) throw new Error("the playlist has changed");
+                if (both && !both.has(items.indexOf(item))) {
+                    throw new Error("the other playlist has changed");
+                }
                 return item;
-            }),
+            });
+        },
         (gone) => {
             const uris = [...new Set(gone.map(({ uri }) => uri))];
             const names = uris.map((uri) => playlistIndex.trackMeta.get(getIdFromUri(uri)));

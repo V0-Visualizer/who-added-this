@@ -76,6 +76,14 @@ const scenarios = {
         });
         await partial.page.click(badge);
         await partial.page.waitForSelector(".tp-warning");
+        assert.match(await partial.page.getAttribute(badge, "title"), /could not be read/);
+        // Neither the cleanup nor a scan with a gap says that all is well.
+        await partial.page.click('[data-key="3"]');
+        await partial.page.waitForSelector(".tp-kinds + .tp-warning");
+        await partial.page.click('[aria-label="Rescan Playlists"]');
+        await partial.page.waitForFunction(() =>
+            mock.notifications.some(({ text, isError }) => isError && /could not be read/.test(text))
+        );
         assert.deepEqual(partial.errors, []);
     },
     "saved index": async (browser) => {
@@ -2235,6 +2243,127 @@ const scenarios = {
         assert.deepEqual(errors, []);
     },
 
+    "other keyboards": async (browser) => {
+        const { page, errors } = await openMock(browser, { storage: classic });
+        await page.waitForFunction((s) => document.querySelector(s).textContent === "6", badge);
+        await page.click(badge);
+        await page.waitForSelector(panel);
+        const press = (init) =>
+            page.evaluate(
+                (init) =>
+                    (document.activeElement || document.body).dispatchEvent(
+                        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init })
+                    ),
+                init
+            );
+        // P on a Russian keyboard locks the row.
+        await page.locator('.tp-panel [role="checkbox"]').nth(1).focus();
+        await press({ key: "з", code: "KeyP" });
+        await page.waitForFunction(() =>
+            /protectedPlaylists":\{"/.test(localStorage.getItem("spicetify_track_purger_prefs_v1"))
+        );
+        // A French one needs Shift for the digits.
+        await press({ key: "@", code: "Digit2", shiftKey: true });
+        assert.equal(await page.locator('[data-key="2"][aria-current="page"]').count(), 0);
+        await press({ key: "2", code: "Digit2", shiftKey: true });
+        await page.waitForSelector('[data-key="2"][aria-current="page"]');
+        assert.deepEqual(errors, []);
+    },
+    "an open playlist that is gone": async (browser) => {
+        const { page, errors } = await openMock(browser, { storage: classic });
+        await page.waitForFunction((s) => document.querySelector(s).textContent === "6", badge);
+        await page.click(badge);
+        await page.click('[data-key="2"]');
+        await page.waitForSelector(".tp-pl");
+        // Deleted on another device, so nothing here knows it yet.
+        await page.evaluate(() => delete mock.playlists["Gym rotation"]);
+        await page.locator(".tp-pl", { hasText: "Gym rotation" }).click();
+        await page.waitForFunction(
+            () => document.querySelectorAll(".tp-pl").length > 0 && !document.querySelector(".tp-tidy")
+        );
+        assert.equal(await page.locator(".tp-crash").count(), 0);
+        assert.equal(await page.locator(".tp-pl", { hasText: "Gym rotation" }).count(), 0);
+        assert.deepEqual(errors, []);
+    },
+    "leaving the history during an undo": async (browser) => {
+        const { page, errors } = await openMock(browser, { storage: classic });
+        await page.waitForFunction((s) => document.querySelector(s).textContent === "6", badge);
+        const open = async (text) => {
+            await page.keyboard.press("Control+Space");
+            await page.waitForSelector(".tp-power");
+            await page.keyboard.type(text);
+        };
+        await open("unrel");
+        await page.keyboard.press("Control+Enter");
+        await page.waitForFunction(() => mock.playlists.Unrelated.items.length === 2);
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Escape");
+        // The opening of the bin ends in the very moment the page goes away.
+        await page.evaluate(() => {
+            const { animate } = Element.prototype;
+            window.held = [];
+            Element.prototype.animate = function (...args) {
+                if (!this.closest(".tps-goals")) return animate.apply(this, args);
+                return { finished: new Promise((resolve) => window.held.push(resolve)) };
+            };
+            const letGo = () => window.held.splice(0).forEach((resolve) => resolve());
+            window.letGo = letGo;
+            new MutationObserver(() => {
+                if (window.seen && !document.querySelector(".tps-toss")) letGo();
+            }).observe(document.body, { childList: true, subtree: true });
+        });
+        await open("undo");
+        await page.keyboard.press("Enter");
+        await page.waitForFunction(() => window.held.length > 0);
+        await page.evaluate(() => window.letGo());
+        await page.waitForFunction(() => window.held.length > 0);
+        await page.evaluate(() => (window.seen = true));
+        await open("glass harb");
+        await page.keyboard.press("Enter");
+        await page.waitForSelector(".tps-toss", { state: "detached" });
+        await page.waitForTimeout(100);
+        assert.deepEqual(errors, []);
+    },
+    "on a mac": async (browser) => {
+        const context = await browser.newContext({ viewport: { width: 760, height: 900 } });
+        await context.addInitScript(() =>
+            Object.defineProperty(navigator, "platform", { get: () => "MacIntel" })
+        );
+        const { page, errors } = await openMock(browser, { context, storage: classic });
+        await page.waitForFunction((s) => document.querySelector(s).textContent === "6", badge);
+        // The system keeps Ctrl+Space for itself.
+        await page.keyboard.press("Control+Space");
+        assert.equal(await page.locator(".tp-power").count(), 0);
+        await page.keyboard.press("Control+Shift+Space");
+        await page.waitForSelector(".tp-power");
+        await page.keyboard.type("unrelated");
+        await page.waitForFunction(() => document.querySelector('.tp-power-foot kbd[title="Command"]'));
+        await page.keyboard.press("Control+Shift+Space");
+
+        // Cmd does in the panel what Ctrl does elsewhere.
+        await page.click(badge);
+        await page.waitForSelector(panel);
+        const ticked = () => page.locator('.tp-panel [role="checkbox"][aria-checked="true"]').count();
+        const before = await ticked();
+        await page.keyboard.press("Meta+a");
+        await page.waitForFunction(
+            (n) => document.querySelectorAll('.tp-panel [role="checkbox"][aria-checked="true"]').length !== n,
+            before
+        );
+
+        await page.click('[data-key="6"]');
+        await page.click(".tp-setting-link:has-text('All shortcuts')");
+        const keys = await page
+            .locator(".tp-guide .tp-keys")
+            .evaluateAll((all) =>
+                all.map((one) => [...one.children].map((key) => key.title || key.textContent).join("+"))
+            );
+        for (const key of ["Control+Shift+Space", "Command+Z", "Command+A", "Delete"])
+            assert.ok(keys.includes(key), key);
+        assert.equal(await page.locator(".tp-guide kbd svg").count(), 6);
+        assert.deepEqual(errors, []);
+        await context.close();
+    },
     "search bar": async (browser) => {
         for (const skin of ["slice", "glass"]) {
             const { page, errors } = await openMock(browser, {
@@ -2924,7 +3053,7 @@ const scenarios = {
         const versions = (page) => page.locator(".tp-news h3").evaluateAll((all) =>
             all.map((el) => el.firstChild.textContent)
         );
-        const all = ["1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
+        const all = ["1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
         const newer = (version) => all.slice(0, all.indexOf(version));
         const update = { who_added_this_update_v1: "{}" };
         // null: from a time when the version was not written down.
@@ -3063,7 +3192,11 @@ const scenarios = {
             ([name]) => only.length === 0 || only.includes(name)
         );
         // These measure time, so they run alone at the end.
-        const measured = ["a very large library", "tick boxes with many playlists"];
+        const measured = [
+            "a very large library",
+            "bin animation",
+            "tick boxes with many playlists",
+        ];
         const queue = chosen.filter(([name]) => !measured.includes(name));
         const alone = chosen.filter(([name]) => measured.includes(name));
         const work = async (queue) => {

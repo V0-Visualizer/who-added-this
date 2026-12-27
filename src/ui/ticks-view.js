@@ -4,7 +4,7 @@ import { placesOf, saveTicks } from "../changes/ticks.js";
 import { LIKED_KEY } from "../constants.js";
 import { activeLocaleTag, t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
-import { rowBeside } from "../keyboard.js";
+import { rowBeside, shortcutOf } from "../keyboard.js";
 import { allLists, recentPlaylists } from "../lists/recent.js";
 import { moveList, sortLists } from "../lists/sort.js";
 import { startScanAndOpenPurge } from "../overlay/open.js";
@@ -199,7 +199,7 @@ export function TicksView({ ticks, prefs, refreshing, onDragStart }) {
         const row = shown[active];
         const up = key === "ArrowUp" || key === "ArrowLeft";
         const sideways = key === "ArrowLeft" || key === "ArrowRight";
-        if ((e.ctrlKey || e.metaKey) && key.toLowerCase() === "z") {
+        if (["ctrl+z", "meta+z"].includes(shortcutOf(e.nativeEvent))) {
             if (query || !outcome?.entry || phase === "undone") return;
             e.preventDefault();
             undo();

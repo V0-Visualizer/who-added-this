@@ -363,6 +363,12 @@ export default {
         "Spotify'daki değişiklikleri fark eder|Bir Spotify güncellemesi eklentinin ihtiyaç duyduğu bir şeyi kaldırırsa neyin eksik olduğunu söyler.",
     logSmall151:
         "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
+    logWhole:
+        "Tahminle hiçbir şey silinmez|Spotify bir listenin yalnızca bir kısmını gönderirse liste yeniden okunur. Yine de tam okunamazsa o listeden hiçbir şey silinmez ve bir uyarı görürsün. Bu güncellemeden sonra listeler bir kez daha okunur.",
+    logMac:
+        "Mac'te daha iyi|Kısayollar Mac tuşlarını gösteriyor ve arama çubuğu orada Control+Shift+Space ile açılıyor. Kendi seçtiğin kısayol değişmez.",
+    logSmall152:
+        "Yerel dosyalar ve diğer klavyeler|Aynı uzunluktaki iki yerel dosya artık tek şarkı sayılmıyor. Kısayollar Latin harfi olmayan klavyelerde ve rakamlar için Shift gereken klavyelerde de çalışıyor.",
     projectsSection: "Diğer projeler",
     projectV0: "Last.fm istatistikleri, kolajlar ve canlı dinleme odaları.",
     projectWaveform: "Spotify masaüstü için dalga biçimli ilerleme çubuğu.",

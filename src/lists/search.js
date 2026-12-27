@@ -26,6 +26,7 @@ export const trackSearch = {
             Object.assign(this, { revision, size: trackMeta.size, rows: [] });
             for (const [id, { name, artists, imageUrl }] of trackMeta) {
                 if (!name || !trackToPlaylists.get(id)?.size) continue;
+                if (id.includes(":")) continue; // a local file or an episode
                 const text = searchable(`${name} ${artists || ""}`);
                 this.rows.push({ uri: `spotify:track:${id}`, name, artists, imageUrl, text });
             }

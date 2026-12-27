@@ -368,6 +368,12 @@ export default {
         "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
     logSmall151:
         "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
+    logWhole:
+        "Niente viene rimosso alla cieca|Se Spotify invia solo una parte di una playlist, viene letta di nuovo. Se non si riesce comunque a leggerla per intero, non viene rimosso nulla e vedi un avviso. Dopo questo aggiornamento le playlist vengono lette ancora una volta.",
+    logMac:
+        "Meglio su Mac|Le scorciatoie mostrano i tasti di un Mac, e lì la barra di ricerca si apre con Control+Shift+Space. Una scorciatoia scelta da te non cambia.",
+    logSmall152:
+        "File locali e altre tastiere|Due file locali della stessa durata non contano più come un solo brano. Le scorciatoie funzionano anche sulle tastiere senza lettere latine e su quelle che richiedono Maiusc per i numeri.",
     projectsSection: "Altri progetti",
     projectV0: "Statistiche Last.fm, collage e stanze d'ascolto dal vivo.",
     projectWaveform: "Una barra di avanzamento a forma d'onda per Spotify Desktop.",

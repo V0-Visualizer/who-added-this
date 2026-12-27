@@ -368,6 +368,12 @@ export default {
         "Detecta cambios en Spotify|Si una actualización de Spotify quita algo que la extensión necesita, te dice qué falta.",
     logSmall151:
         "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
+    logWhole:
+        "Nada se quita a ciegas|Si Spotify envía solo una parte de una playlist, se vuelve a leer. Si aun así no se puede leer entera, no se quita nada de ella y ves un aviso. Tras esta actualización, las playlists se leen una vez más.",
+    logMac:
+        "Mejor en Mac|Los atajos muestran las teclas de un Mac, y allí la barra de búsqueda se abre con Control+Shift+Space. Un atajo que hayas elegido tú no cambia.",
+    logSmall152:
+        "Archivos locales y otros teclados|Dos archivos locales de la misma duración ya no cuentan como una sola canción. Los atajos también funcionan en teclados sin letras latinas y en los que necesitan Mayús para los números.",
     projectsSection: "Otros proyectos",
     projectV0: "Estadísticas de Last.fm, collages y salas de escucha en vivo.",
     projectWaveform: "Una barra de progreso con forma de onda para Spotify de escritorio.",

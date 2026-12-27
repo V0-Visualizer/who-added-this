@@ -56,6 +56,7 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 
 - **<kbd>Ctrl</kbd>+<kbd>Space</kbd> opens a search bar** in the middle of Spotify. It finds the songs in your playlists, the playlists themselves, every cleanup and every page of the panel.
 - **<kbd>Enter</kbd> opens** what you chose. On a playlist, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> adds the playing song and the bar stays open for the next one. On a song it opens the tick boxes.
+- **On a Mac** the search bar opens with <kbd>⌃</kbd> <kbd>⇧</kbd> <kbd>Space</kbd>, because macOS uses <kbd>⌃</kbd> <kbd>Space</kbd> to switch the keyboard language. Everywhere else, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.
 
 ### Keep the rest tidy
 

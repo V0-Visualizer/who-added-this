@@ -131,9 +131,13 @@ export function onPanelKey(e, panel) {
     } else if (e.key === "Backspace") {
         el = panel.querySelector(".tp-back:enabled");
     } else {
-        const pressed = shortcutOf(e)?.replace("meta+", "ctrl+");
-        if (!pressed || SHORTCUT_PREFS.some((name) => userPrefs[name] === pressed)) return;
-        const key = PANEL_KEYS[pressed] || (/^[1-6]$/.test(pressed) ? pressed : null);
+        const own = shortcutOf(e);
+        const pressed = own?.replace("meta+", "ctrl+");
+        const isTaken = (name) => [own, pressed].includes(userPrefs[name]);
+        if (!pressed || SHORTCUT_PREFS.some(isTaken)) return;
+        // Some keyboards, like the French one, need Shift for the digits.
+        const digit = pressed.match(/^(?:shift\+)?([1-6])$/)?.[1];
+        const key = PANEL_KEYS[pressed] || digit;
         if (key) el = panel.querySelector(`[data-key="${key}"]:enabled`);
     }
     if (!el) return;

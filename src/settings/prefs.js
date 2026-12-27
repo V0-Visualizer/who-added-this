@@ -1,8 +1,11 @@
-import { MAX_YEARS, PREFS_STORAGE_KEY } from "../constants.js";
+import { IS_MAC, MAX_YEARS, PREFS_STORAGE_KEY } from "../constants.js";
 import { LANGUAGE_NAMES } from "../i18n/languages.js";
 import { ACCENTS, DEFAULT_ACCENT } from "./accents.js";
 
 const LIST_SORTS = ["name", "own", "spotify", "played", "added", "size"];
+
+// On a Mac, Ctrl+Space belongs to the system: it switches the keyboard language.
+const POWER_KEYS = IS_MAC ? "ctrl+shift+space" : "ctrl+space";
 
 export const clampYears = (count) => Math.max(1, Math.min(MAX_YEARS, Math.round(count) || 1));
 
@@ -19,6 +22,8 @@ function loadPrefs() {
 // Without anything saved these are the defaults.
 export function readPrefs(saved) {
     const guards = saved?.protectedPlaylists;
+    // Up to 1.5.1 a Mac had the keys of the others. Then they were no choice.
+    const isOldMac = IS_MAC && !saved?.macKeys && saved?.shortcutPower === "ctrl+space";
     return {
         addDiagnostics: saved?.addDiagnostics !== false, // to a problem that is reported
         includeLikedInCount: saved?.includeLikedInCount !== false,
@@ -45,7 +50,10 @@ export function readPrefs(saved) {
         forgottenIn: Number.isInteger(saved?.forgottenIn) ? saved.forgottenIn : null,
         shortcut: typeof saved?.shortcut === "string" ? saved.shortcut : "t", // "": off
         shortcutPower:
-            typeof saved?.shortcutPower === "string" ? saved.shortcutPower : "ctrl+space",
+            typeof saved?.shortcutPower === "string" && !isOldMac
+                ? saved.shortcutPower
+                : POWER_KEYS,
+        macKeys: IS_MAC || saved?.macKeys === true,
         shortcutAdd: typeof saved?.shortcutAdd === "string" ? saved.shortcutAdd : "shift+t",
         accent: ACCENTS.some(({ id }) => id === saved?.accent) ? saved.accent : DEFAULT_ACCENT,
         language: Object.hasOwn(LANGUAGE_NAMES, saved?.language) ? saved.language : "", // "": like Spotify
