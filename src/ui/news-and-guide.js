@@ -9,6 +9,13 @@ import { svgNode } from "./parts.js";
 import { h, React, useEffect, useRef } from "./react.js";
 
 const MAC_KEYS = { ctrl: "⌃", alt: "⌥", shift: "⇧", meta: "⌘" };
+const MAC_KEY_ICONS = {
+    "⌃": [ICONS.keyControl, "Control"],
+    "⌥": [ICONS.keyOption, "Option"],
+    "⇧": [ICONS.keyShift, "Shift"],
+    "⌘": [ICONS.keyCommand, "Command"],
+    "⌫": [ICONS.keyDelete, "Delete"],
+};
 // The panel takes Cmd and Ctrl for the same.
 export const MAIN_KEY = IS_MAC ? "⌘" : "Ctrl";
 
@@ -24,7 +31,12 @@ export function Keys({ keys, waiting }) {
     return h(
         "span",
         { className: `tp-keys${waiting ? " tp-keys-wait" : ""}`, dir: "ltr" },
-        ...keys.map((key, i) => h("kbd", { key: i }, key))
+        ...keys.map((key, i) => {
+            const [icon, name] = MAC_KEY_ICONS[key] || [];
+            return icon
+                ? h("kbd", { key: i, title: name, "aria-label": name }, svgNode(icon))
+                : h("kbd", { key: i }, key);
+        })
     );
 }
 
@@ -75,7 +87,7 @@ export function News({ from, alone, onDragStart }) {
                         null,
                         ...items.map(([icon, key]) => {
                             const [title, text] = (
-                                IS_MAC ? t(key).replace(/(Ctrl|Strg)\+/, "⌃⇧") : t(key)
+                                IS_MAC ? t(key).replace(/(Ctrl|Strg)\+/, "$1+Shift+") : t(key)
                             ).split("|");
                             return h(
                                 "li",

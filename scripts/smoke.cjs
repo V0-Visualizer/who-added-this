@@ -2256,7 +2256,7 @@ const scenarios = {
         await page.keyboard.press("Control+Shift+Space");
         await page.waitForSelector(".tp-power");
         await page.keyboard.type("unrelated");
-        await page.waitForFunction(() => /⌘Enter/.test(document.querySelector(".tp-power").textContent));
+        await page.waitForFunction(() => document.querySelector('.tp-power-foot kbd[title="Command"]'));
         await page.keyboard.press("Control+Shift+Space");
 
         // Cmd does in the panel what Ctrl does elsewhere.
@@ -2272,10 +2272,14 @@ const scenarios = {
 
         await page.click('[data-key="6"]');
         await page.click(".tp-setting-link:has-text('All shortcuts')");
-        const keys = await page.textContent(".tp-guide");
-        assert.match(keys, /⌃⇧Space/);
-        assert.match(keys, /⌘Z/);
-        assert.doesNotMatch(keys, /Ctrl|Backspace/);
+        const keys = await page
+            .locator(".tp-guide .tp-keys")
+            .evaluateAll((all) =>
+                all.map((one) => [...one.children].map((key) => key.title || key.textContent).join("+"))
+            );
+        for (const key of ["Control+Shift+Space", "Command+Z", "Command+A", "Delete"])
+            assert.ok(keys.includes(key), key);
+        assert.equal(await page.locator(".tp-guide kbd svg").count(), 6);
         assert.deepEqual(errors, []);
         await context.close();
     },

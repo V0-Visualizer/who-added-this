@@ -16,6 +16,9 @@
     font-size: 12.5px;
     font-weight: 700;
 }
+/* As bold as the letters, and at their height */
+.tp-keys kbd > span { transform: translateY(-1px); }
+.tp-keys kbd svg { display: block; stroke-width: 1.9; }
 .tp-keys-wait kbd { background: var(--tp-cut); color: var(--tp-on-cut); animation: tp-wait 0.9s ease-in-out infinite alternate; }
 @keyframes tp-wait { to { opacity: 0.45; } }
 
