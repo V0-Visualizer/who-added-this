@@ -363,6 +363,12 @@ export default {
         "Notices changes in Spotify|If an update of Spotify takes away something the extension needs, it tells you what is missing.",
     logSmall151:
         "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
+    logWhole:
+        "Nothing is removed on a guess|If Spotify sends only part of a playlist, it is read again. If it still cannot be read in full, nothing is removed from it and you see a warning. The playlists are read once more after this update.",
+    logMac:
+        "Better on a Mac|The shortcuts show the keys of a Mac, and the search bar opens with Control+Shift+Space there. A shortcut you chose yourself stays.",
+    logSmall152:
+        "Local files and other keyboards|Two local files of the same length no longer count as one song. The shortcuts also work on keyboards without Latin letters, and on those that need Shift for the digits.",
     projectsSection: "Other projects",
     projectV0: "Last.fm stats, collages, and live listening rooms.",
     projectWaveform: "A waveform seek bar for Spotify Desktop.",

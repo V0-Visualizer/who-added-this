@@ -373,6 +373,12 @@ export default {
         "Remarque les changements de Spotify|Si une mise à jour de Spotify retire quelque chose dont l'extension a besoin, elle vous dit ce qui manque.",
     logSmall151:
         "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
+    logWhole:
+        "Rien n'est retiré au hasard|Si Spotify n'envoie qu'une partie d'une playlist, elle est relue. Si elle ne peut toujours pas être lue en entier, rien n'en est retiré et un avertissement s'affiche. Après cette mise à jour, les playlists sont relues une fois.",
+    logMac:
+        "Mieux sur Mac|Les raccourcis affichent les touches d'un Mac, et la barre de recherche s'y ouvre avec Control+Shift+Space. Un raccourci que tu as choisi ne change pas.",
+    logSmall152:
+        "Fichiers locaux et autres claviers|Deux fichiers locaux de même durée ne comptent plus pour un seul titre. Les raccourcis marchent aussi sur les claviers sans lettres latines et sur ceux qui demandent Maj pour les chiffres.",
     projectsSection: "Autres projets",
     projectV0: "Statistiques Last.fm, collages et salons d'écoute en direct.",
     projectWaveform: "Une barre de lecture en forme d'onde pour Spotify Desktop.",

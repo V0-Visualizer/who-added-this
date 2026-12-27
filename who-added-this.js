@@ -1,13 +1,13 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.5.1
+// VERSION: 1.5.2
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 // Made from src/ with "npm run build". Changes in this file get lost.
 "use strict";
 (() => {
   // src/constants.js
-  var VERSION = "1.5.1";
+  var VERSION = "1.5.2";
   var STORAGE_KEY = "spicetify_track_purger_history_v1";
   var LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
   var SKIN_STORAGE_KEY = "spicetify_track_purger_skin_v3";
@@ -554,6 +554,9 @@
     logCrash: "An error no longer ends it|If the panel breaks, you can try again or report it on GitHub with the details filled in.",
     logCompat: "Notices changes in Spotify|If an update of Spotify takes away something the extension needs, it tells you what is missing.",
     logSmall151: "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
+    logWhole: "Nothing is removed on a guess|If Spotify sends only part of a playlist, it is read again. If it still cannot be read in full, nothing is removed from it and you see a warning. The playlists are read once more after this update.",
+    logMac: "Better on a Mac|The shortcuts show the keys of a Mac, and the search bar opens with Control+Shift+Space there. A shortcut you chose yourself stays.",
+    logSmall152: "Local files and other keyboards|Two local files of the same length no longer count as one song. The shortcuts also work on keyboards without Latin letters, and on those that need Shift for the digits.",
     projectsSection: "Other projects",
     projectV0: "Last.fm stats, collages, and live listening rooms.",
     projectWaveform: "A waveform seek bar for Spotify Desktop.",
@@ -945,6 +948,9 @@
     logCrash: "Hata artık her şeyi bitirmiyor|Panel bozulursa tekrar deneyebilir veya bilgileri doldurulmuş olarak GitHub'da bildirebilirsin.",
     logCompat: "Spotify'daki değişiklikleri fark eder|Bir Spotify güncellemesi eklentinin ihtiyaç duyduğu bir şeyi kaldırırsa neyin eksik olduğunu söyler.",
     logSmall151: "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
+    logWhole: "Tahminle hiçbir şey silinmez|Spotify bir listenin yalnızca bir kısmını gönderirse liste yeniden okunur. Yine de tam okunamazsa o listeden hiçbir şey silinmez ve bir uyarı görürsün. Bu güncellemeden sonra listeler bir kez daha okunur.",
+    logMac: "Mac'te daha iyi|Kısayollar Mac tuşlarını gösteriyor ve arama çubuğu orada Control+Shift+Space ile açılıyor. Kendi seçtiğin kısayol değişmez.",
+    logSmall152: "Yerel dosyalar ve diğer klavyeler|Aynı uzunluktaki iki yerel dosya artık tek şarkı sayılmıyor. Kısayollar Latin harfi olmayan klavyelerde ve rakamlar için Shift gereken klavyelerde de çalışıyor.",
     projectsSection: "Diğer projeler",
     projectV0: "Last.fm istatistikleri, kolajlar ve canlı dinleme odaları.",
     projectWaveform: "Spotify masaüstü için dalga biçimli ilerleme çubuğu.",
@@ -1336,6 +1342,9 @@
     logCrash: "Un error ya no lo detiene todo|Si el panel falla, puedes reintentar o informar en GitHub con los detalles ya puestos.",
     logCompat: "Detecta cambios en Spotify|Si una actualización de Spotify quita algo que la extensión necesita, te dice qué falta.",
     logSmall151: "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
+    logWhole: "Nada se quita a ciegas|Si Spotify envía solo una parte de una playlist, se vuelve a leer. Si aun así no se puede leer entera, no se quita nada de ella y ves un aviso. Tras esta actualización, las playlists se leen una vez más.",
+    logMac: "Mejor en Mac|Los atajos muestran las teclas de un Mac, y allí la barra de búsqueda se abre con Control+Shift+Space. Un atajo que hayas elegido tú no cambia.",
+    logSmall152: "Archivos locales y otros teclados|Dos archivos locales de la misma duración ya no cuentan como una sola canción. Los atajos también funcionan en teclados sin letras latinas y en los que necesitan Mayús para los números.",
     projectsSection: "Otros proyectos",
     projectV0: "Estadísticas de Last.fm, collages y salas de escucha en vivo.",
     projectWaveform: "Una barra de progreso con forma de onda para Spotify de escritorio.",
@@ -1727,6 +1736,9 @@
     logCrash: "Um erro não encerra mais tudo|Se o painel falhar, você pode tentar de novo ou relatar no GitHub com os detalhes preenchidos.",
     logCompat: "Percebe mudanças no Spotify|Se uma atualização do Spotify remover algo de que a extensão precisa, ela diz o que falta.",
     logSmall151: "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
+    logWhole: "Nada é removido no palpite|Se o Spotify enviar só uma parte de uma playlist, ela é lida de novo. Se ainda assim não puder ser lida por inteiro, nada é removido dela e você vê um aviso. Depois desta atualização, as playlists são lidas mais uma vez.",
+    logMac: "Melhor no Mac|Os atalhos mostram as teclas de um Mac, e lá a barra de busca abre com Control+Shift+Space. Um atalho que você escolheu não muda.",
+    logSmall152: "Arquivos locais e outros teclados|Dois arquivos locais com a mesma duração não contam mais como uma só música. Os atalhos também funcionam em teclados sem letras latinas e nos que precisam de Shift para os números.",
     projectsSection: "Outros projetos",
     projectV0: "Estatísticas do Last.fm, colagens e salas de audição ao vivo.",
     projectWaveform: "Uma barra de progresso em forma de onda para o Spotify Desktop.",
@@ -2118,6 +2130,9 @@
     logCrash: "Ein Fehler beendet nicht mehr alles|Wenn das Panel abstürzt, kannst du es erneut versuchen oder es mit ausgefüllten Angaben auf GitHub melden.",
     logCompat: "Bemerkt Änderungen in Spotify|Wenn ein Spotify-Update etwas entfernt, das die Erweiterung braucht, sagt sie dir, was fehlt.",
     logSmall151: "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
+    logWhole: "Nichts wird auf Verdacht entfernt|Schickt Spotify nur einen Teil einer Playlist, wird sie noch einmal gelesen. Lässt sie sich trotzdem nicht ganz lesen, wird nichts aus ihr entfernt und du siehst eine Warnung. Nach diesem Update werden die Playlists einmal neu gelesen.",
+    logMac: "Besser auf dem Mac|Die Tastenkürzel zeigen die Tasten eines Macs, und die Suchleiste öffnet sich dort mit Control+Shift+Space. Ein selbst gewähltes Kürzel bleibt.",
+    logSmall152: "Lokale Dateien und andere Tastaturen|Zwei gleich lange lokale Dateien zählen nicht mehr als ein Titel. Die Tastenkürzel funktionieren auch auf Tastaturen ohne lateinische Buchstaben und auf solchen, die für Ziffern die Umschalttaste brauchen.",
     projectsSection: "Weitere Projekte",
     projectV0: "Last.fm-Statistiken, Collagen und Live-Hörräume.",
     projectWaveform: "Eine Wellenform als Fortschrittsleiste für Spotify Desktop.",
@@ -2509,6 +2524,9 @@
     logCrash: "Une erreur n'arrête plus tout|Si le panneau plante, vous pouvez réessayer ou le signaler sur GitHub avec les détails déjà remplis.",
     logCompat: "Remarque les changements de Spotify|Si une mise à jour de Spotify retire quelque chose dont l'extension a besoin, elle vous dit ce qui manque.",
     logSmall151: "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
+    logWhole: "Rien n'est retiré au hasard|Si Spotify n'envoie qu'une partie d'une playlist, elle est relue. Si elle ne peut toujours pas être lue en entier, rien n'en est retiré et un avertissement s'affiche. Après cette mise à jour, les playlists sont relues une fois.",
+    logMac: "Mieux sur Mac|Les raccourcis affichent les touches d'un Mac, et la barre de recherche s'y ouvre avec Control+Shift+Space. Un raccourci que tu as choisi ne change pas.",
+    logSmall152: "Fichiers locaux et autres claviers|Deux fichiers locaux de même durée ne comptent plus pour un seul titre. Les raccourcis marchent aussi sur les claviers sans lettres latines et sur ceux qui demandent Maj pour les chiffres.",
     projectsSection: "Autres projets",
     projectV0: "Statistiques Last.fm, collages et salons d'écoute en direct.",
     projectWaveform: "Une barre de lecture en forme d'onde pour Spotify Desktop.",
@@ -2900,6 +2918,9 @@
     logCrash: "Ошибка больше не останавливает всё|Если панель сломалась, можно повторить или сообщить на GitHub с уже заполненными данными.",
     logCompat: "Замечает изменения в Spotify|Если обновление Spotify убирает что-то нужное расширению, оно скажет, чего не хватает.",
     logSmall151: "Небольшие исправления|Список, который появляется под неподвижной мышью, больше не забирает фокус клавиатуры. У числа треков снова значок ноты.",
+    logWhole: "Ничего не удаляется наугад|Если Spotify присылает только часть плейлиста, он читается ещё раз. Если прочитать его целиком всё равно не удаётся, из него ничего не удаляется, и появляется предупреждение. После этого обновления плейлисты будут прочитаны ещё раз.",
+    logMac: "Лучше на Mac|Сочетания клавиш показаны клавишами Mac, а строка поиска открывается там через Control+Shift+Space. Выбранное вами сочетание не меняется.",
+    logSmall152: "Локальные файлы и другие клавиатуры|Два локальных файла одинаковой длины больше не считаются одним треком. Сочетания клавиш работают и на клавиатурах без латинских букв, и на тех, где для цифр нужен Shift.",
     projectsSection: "Другие проекты",
     projectV0: "Статистика Last.fm, коллажи и комнаты для совместного прослушивания.",
     projectWaveform: "Полоса перемотки в виде звуковой волны для Spotify на компьютере.",
@@ -3291,6 +3312,9 @@
     logCrash: "エラーで全部止まらなくなりました|パネルが壊れても、もう一度試すか、詳細が入力済みの状態でGitHubに報告できます。",
     logCompat: "Spotifyの変更に気づきます|Spotifyの更新で必要なものがなくなったとき、何が足りないかを知らせます。",
     logSmall151: "小さな修正|止まっているマウスの下に出たリストが、キーボードのフォーカスを奪わなくなりました。曲数の横に音符のアイコンが戻りました。",
+    logWhole: "推測で削除しません|Spotifyがプレイリストの一部しか返さないときは、読み直します。それでも全部を読めない場合は、そこからは何も削除せず、警告を表示します。この更新のあと、プレイリストをもう一度読み込みます。",
+    logMac: "Macでより使いやすく|ショートカットがMacのキーで表示され、Macでは検索バーがControl+Shift+Spaceで開きます。自分で選んだショートカットは変わりません。",
+    logSmall152: "ローカルファイルとほかのキーボード|同じ長さの2つのローカルファイルが1曲として数えられなくなりました。ラテン文字のないキーボードや、数字にShiftが必要なキーボードでもショートカットが使えます。",
     projectsSection: "その他のプロジェクト",
     projectV0: "Last.fmの統計、コラージュ、ライブリスニングルーム。",
     projectWaveform: "Spotifyデスクトップ版の波形シークバー。",
@@ -3682,6 +3706,9 @@
     logCrash: "오류가 나도 멈추지 않습니다|패널에 문제가 생기면 다시 시도하거나, 세부 정보가 채워진 상태로 GitHub에 신고할 수 있습니다.",
     logCompat: "Spotify의 변화를 알아챕니다|Spotify 업데이트로 필요한 것이 사라지면 무엇이 없는지 알려 줍니다.",
     logSmall151: "작은 수정|멈춰 있는 마우스 아래에 나타난 목록이 더 이상 키보드 포커스를 가져가지 않습니다. 곡 수 옆에 음표 아이콘이 돌아왔습니다.",
+    logWhole: "추측으로 삭제하지 않습니다|Spotify가 플레이리스트의 일부만 보내면 다시 읽습니다. 그래도 전부 읽을 수 없으면 그 플레이리스트에서는 아무것도 삭제하지 않고 경고를 표시합니다. 이번 업데이트 후 플레이리스트를 한 번 더 읽습니다.",
+    logMac: "Mac에서 더 편리하게|단축키가 Mac 키로 표시되고, Mac에서는 검색창이 Control+Shift+Space로 열립니다. 직접 고른 단축키는 그대로입니다.",
+    logSmall152: "로컬 파일과 다른 키보드|길이가 같은 로컬 파일 두 개를 더 이상 한 곡으로 세지 않습니다. 라틴 문자가 없는 키보드와 숫자에 Shift가 필요한 키보드에서도 단축키가 작동합니다.",
     projectsSection: "다른 프로젝트",
     projectV0: "Last.fm 통계, 콜라주, 실시간 청취방.",
     projectWaveform: "Spotify 데스크톱용 파형 재생 바.",
@@ -4073,6 +4100,9 @@
     logCrash: "出错不再全部停止|面板出错时，你可以重试，或在 GitHub 上报告，详细信息已自动填好。",
     logCompat: "能发现 Spotify 的变化|如果 Spotify 更新去掉了扩展需要的内容，它会告诉你缺少什么。",
     logSmall151: "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
+    logWhole: "不凭猜测移除歌曲|如果 Spotify 只返回歌单的一部分，会重新读取。如果仍无法完整读取，就不会从中移除任何歌曲，并显示警告。此次更新后，歌单会重新读取一次。",
+    logMac: "在 Mac 上更好用|快捷键显示为 Mac 的按键，在 Mac 上用 Control+Shift+Space 打开搜索栏。你自己选择的快捷键保持不变。",
+    logSmall152: "本地文件和其他键盘|两个时长相同的本地文件不再被算作一首歌。快捷键也能在没有拉丁字母的键盘上，以及需要按 Shift 输入数字的键盘上使用。",
     projectsSection: "其他项目",
     projectV0: "Last.fm 统计、拼贴图和实时听歌房。",
     projectWaveform: "适用于 Spotify 桌面版的波形进度条。",
@@ -4464,6 +4494,9 @@
     logCrash: "Un errore non ferma più tutto|Se il pannello si blocca, puoi riprovare o segnalarlo su GitHub con i dettagli già compilati.",
     logCompat: "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
     logSmall151: "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
+    logWhole: "Niente viene rimosso alla cieca|Se Spotify invia solo una parte di una playlist, viene letta di nuovo. Se non si riesce comunque a leggerla per intero, non viene rimosso nulla e vedi un avviso. Dopo questo aggiornamento le playlist vengono lette ancora una volta.",
+    logMac: "Meglio su Mac|Le scorciatoie mostrano i tasti di un Mac, e lì la barra di ricerca si apre con Control+Shift+Space. Una scorciatoia scelta da te non cambia.",
+    logSmall152: "File locali e altre tastiere|Due file locali della stessa durata non contano più come un solo brano. Le scorciatoie funzionano anche sulle tastiere senza lettere latine e su quelle che richiedono Maiusc per i numeri.",
     projectsSection: "Altri progetti",
     projectV0: "Statistiche Last.fm, collage e stanze d'ascolto dal vivo.",
     projectWaveform: "Una barra di avanzamento a forma d'onda per Spotify Desktop.",
@@ -8429,6 +8462,15 @@ ${letters.slice(0, count2).join("")}…`
 
   // src/settings/changelog.js
   var CHANGELOG = [
+    {
+      version: "1.5.2",
+      date: "2026-12-27",
+      items: [
+        ["shield", "logWhole"],
+        ["settings", "logMac"],
+        ["check", "logSmall152"]
+      ]
+    },
     {
       version: "1.5.1",
       date: "2026-12-26",

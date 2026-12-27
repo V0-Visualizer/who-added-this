@@ -329,6 +329,12 @@ export default {
     logCompat: "能发现 Spotify 的变化|如果 Spotify 更新去掉了扩展需要的内容，它会告诉你缺少什么。",
     logSmall151:
         "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
+    logWhole:
+        "不凭猜测移除歌曲|如果 Spotify 只返回歌单的一部分，会重新读取。如果仍无法完整读取，就不会从中移除任何歌曲，并显示警告。此次更新后，歌单会重新读取一次。",
+    logMac:
+        "在 Mac 上更好用|快捷键显示为 Mac 的按键，在 Mac 上用 Control+Shift+Space 打开搜索栏。你自己选择的快捷键保持不变。",
+    logSmall152:
+        "本地文件和其他键盘|两个时长相同的本地文件不再被算作一首歌。快捷键也能在没有拉丁字母的键盘上，以及需要按 Shift 输入数字的键盘上使用。",
     projectsSection: "其他项目",
     projectV0: "Last.fm 统计、拼贴图和实时听歌房。",
     projectWaveform: "适用于 Spotify 桌面版的波形进度条。",

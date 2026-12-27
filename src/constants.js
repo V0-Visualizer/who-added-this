@@ -1,4 +1,4 @@
-export const VERSION = "1.5.1";
+export const VERSION = "1.5.2";
 // The keys keep the first name of the extension, so nothing saved gets lost.
 export const STORAGE_KEY = "spicetify_track_purger_history_v1";
 export const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
