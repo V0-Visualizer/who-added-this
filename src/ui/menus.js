@@ -3,14 +3,15 @@ import { FORGOTTEN_YEARS, MAX_YEARS } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { people } from "../people.js";
+import { indexStore } from "../playlist-index/store.js";
 import { clampYears } from "../settings/prefs.js";
 import { formatYears } from "./format.js";
 import { svgNode } from "./parts.js";
 import { Face } from "./people.js";
 import { h, useEffect, useRef, useState } from "./react.js";
 
-// A button that opens its choices over the list.
-function Menu({ className = "", icon, label, bare, on, disabled, children }) {
+// A button that opens its choices over the list. mark: shown instead of the icon.
+function Menu({ className = "", icon, mark, label, bare, on, disabled, children }) {
     const [open, setOpen] = useState(false);
     const rootRef = useRef(null);
     const buttonRef = useRef(null);
@@ -50,7 +51,7 @@ function Menu({ className = "", icon, label, bare, on, disabled, children }) {
                 disabled,
                 onClick: () => setOpen(!open),
             },
-            svgNode(icon),
+            mark || svgNode(icon),
             bare ? null : h("b", null, label),
             svgNode(ICONS.chevron)
         ),
@@ -224,25 +225,59 @@ export const adderName = (id) =>
     ({ all: t("byAnyone"), others: t("byOthers"), me: t("byMe") })[id] ||
     t("byName", { name: people.get(id).name });
 
-// value: "all", "others", "me", or the address of one person. joined: true shows
-// the playlists of others, undefined means there are none.
-export function AdderMenu({ value, choices, joined, disabled, onChange, onScope }) {
-    const names = [adderName(value), joined ? t("scopeJoined") : null].filter(Boolean);
+// Your playlists, or the ones of others that you are in, and what tells them apart.
+export function ScopeSwitch({ joined, disabled, onChange }) {
+    const side = (value, icon, name, fact) =>
+        h(
+            "button",
+            {
+                type: "button",
+                "aria-pressed": joined === value,
+                title: `${t(name)}: ${t(fact)}`,
+                disabled,
+                onClick: () => joined === value || onChange(value),
+            },
+            svgNode(icon),
+            h("span", null, h("b", null, t(name)), h("small", null, t(fact)))
+        );
+    return h(
+        "div",
+        { className: "tp-scope", role: "group", "aria-label": t("scopeTitle") },
+        side(false, ICONS.playlist, "listsMine", "madeByMe"),
+        side(true, ICONS.people, "listsJoined", "madeByOthers")
+    );
+}
+
+// Everyone has a face, but not everyone a picture.
+const faceOf = (id) => {
+    const uri = id === "me" ? indexStore.userUri : id;
+    return uri.includes(":") && (id !== "me" || people.get(uri).image)
+        ? h(Face, people.get(uri))
+        : h("span", { className: "tp-face" }, svgNode(ICONS.people));
+};
+
+// value: "all", "others", "me", or the address of one person. counts: how many songs each
+// of them added. maker: who made the playlist, whose songs are not to be picked.
+// joined: true shows the playlists of others, undefined leaves that choice out.
+export function AdderMenu({ value, choices, counts, maker, joined, disabled, onChange, onScope }) {
+    const names = [adderName(value), joined ? t("listsJoined") : null].filter(Boolean);
     return h(
         Menu,
         {
             className: "tp-by",
             icon: ICONS.people,
+            mark: value.includes(":") || value === "me" ? faceOf(value) : null,
             label: names.join(" • "),
             bare: value === "all" && !joined, // nothing is filtered
             on: value !== choices[0] || Boolean(joined),
             disabled,
         },
-        (close) => h(AdderChoices, { value, choices, joined, onChange, onScope, close })
+        (close) =>
+            h(AdderChoices, { value, choices, counts, maker, joined, onChange, onScope, close })
     );
 }
 
-function AdderChoices({ value, choices, joined, onChange, onScope, close }) {
+function AdderChoices({ value, choices, counts, maker, joined, onChange, onScope, close }) {
     const [asking, setAsking] = useState(false);
     const scope = (next) => {
         onScope(next);
@@ -278,20 +313,18 @@ function AdderChoices({ value, choices, joined, onChange, onScope, close }) {
             )
         );
     }
-    const chip = (label, active, onClick) =>
-        h("button", { type: "button", "aria-pressed": active, onClick }, label);
     return [
         joined === undefined
             ? null
             : h("div", { key: "title", className: "tp-menu-title" }, t("scopeTitle")),
         joined === undefined
             ? null
-            : h(
-                  "div",
-                  { key: "scope", className: "tp-chips tp-scope" },
-                  chip(t("scopeMine"), !joined, () => scope(false)),
-                  chip(t("scopeJoined"), joined, () => (joined ? close() : setAsking(true)))
-              ),
+            : h(ScopeSwitch, {
+                  key: "scope",
+                  joined,
+                  onChange: (next) => (next ? setAsking(true) : scope(false)),
+              }),
+        h("div", { key: "who", className: "tp-menu-title" }, t("sortPerson")),
         ...choices.map((id) =>
             h(
                 "button",
@@ -305,12 +338,20 @@ function AdderChoices({ value, choices, joined, onChange, onScope, close }) {
                         close();
                     },
                 },
-                id.includes(":")
-                    ? h(Face, people.get(id))
-                    : h("span", { className: "tp-face" }, svgNode(ICONS.people)),
+                faceOf(id),
                 h("span", null, id.includes(":") ? people.get(id).name : adderName(id)),
-                id === value ? svgNode(ICONS.check) : null
+                id === value ? svgNode(ICONS.check) : null,
+                counts ? h("small", null, counts.get(id) || 0) : null
             )
         ),
+        maker
+            ? h(
+                  "div",
+                  { key: "maker", className: "tp-menu-row tp-menu-safe", title: t("creatorNote") },
+                  faceOf(maker),
+                  h("span", null, t("createdBy", { name: people.get(maker).name })),
+                  svgNode(ICONS.shield)
+              )
+            : null,
     ];
 }

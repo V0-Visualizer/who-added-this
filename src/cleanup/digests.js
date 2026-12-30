@@ -22,7 +22,11 @@ export function digestOf(pl) {
             unplayable: entries.filter((entry) => entry.unplayable),
             dated: entries
                 .filter((entry) => entry.addedAt)
-                .map((entry) => ({ addedAt: entry.addedAt, key: kept.key(entry) })),
+                .map((entry) => ({
+                    addedAt: entry.addedAt,
+                    addedBy: entry.addedBy,
+                    key: kept.key(entry),
+                })),
             versions: versionsIn(pl, entries),
             others: entries.filter(isByOther),
         });
@@ -35,17 +39,35 @@ export function digestOf(pl) {
 export const playlistsOf = (joined = false) =>
     openPlaylists().filter((pl) => pl.own === !joined);
 
+// In the playlist of someone else, the songs of the one who made it are not yours to
+// clean up. Without knowing who made it or who added a song, it could be one of them.
+export const mayClean = (pl, { addedBy }) =>
+    pl.own || Boolean(pl.owner && addedBy && addedBy !== pl.owner);
+
 const digestGroups = (kind, joined) =>
     playlistsOf(joined)
-        .map((pl) => cleanupGroup(pl, digestOf(pl)[kind]))
+        .map((pl) =>
+            cleanupGroup(
+                pl,
+                digestOf(pl)[kind].filter((entry) => mayClean(pl, entry))
+            )
+        )
         .filter((group) => group.tracks.length > 0);
 
-export const findVersions = (joined) => digestGroups("versions", joined);
+export const findVersions = (joined) =>
+    digestGroups("versions", joined)
+        .map((group) => {
+            // One that is left alone has nothing to be compared with.
+            const seen = new Map();
+            for (const { song } of group.tracks) seen.set(song, (seen.get(song) || 0) + 1);
+            return { ...group, tracks: group.tracks.filter(({ song }) => seen.get(song) > 1) };
+        })
+        .filter((group) => group.tracks.length > 0);
 export const findUnplayable = (joined) => digestGroups("unplayable", joined);
 export const findOthers = (joined) => digestGroups("others", joined);
 
 export const isByMe = ({ addedBy }) => Boolean(addedBy) && addedBy === indexStore.userUri;
 export const findMine = (joined) =>
     playlistsOf(joined)
-        .map((pl) => cleanupGroup(pl, entriesOf(pl, isByMe)))
+        .map((pl) => cleanupGroup(pl, entriesOf(pl, (occ) => isByMe(occ) && mayClean(pl, occ))))
         .filter((group) => group.tracks.length > 0);

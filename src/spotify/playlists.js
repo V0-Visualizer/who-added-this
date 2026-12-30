@@ -30,6 +30,7 @@ function collectEditablePlaylists(items, userUri, seen, out) {
                     // Editable without being yours, or open to everyone with the link.
                     open: item.collaborative === true || !isOwn,
                     own: Boolean(isOwn),
+                    owner: item.owner?.uri || null, // who made it
                 });
             }
         }

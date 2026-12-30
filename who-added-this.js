@@ -1,13 +1,13 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.6.2
+// VERSION: 1.7.0
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 // Made from src/ with "npm run build". Changes in this file get lost.
 "use strict";
 (() => {
   // src/constants.js
-  var VERSION = "1.6.2";
+  var VERSION = "1.7.0";
   var STORAGE_KEY = "spicetify_track_purger_history_v1";
   var LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
   var SKIN_STORAGE_KEY = "spicetify_track_purger_skin_v3";
@@ -362,9 +362,22 @@
     logLooks: "Your look, your language|Five looks, twelve colors and 11 languages.",
     byMe: "Added by me",
     scopeTitle: "Whose playlists",
-    scopeMine: "Mine",
-    scopeJoined: "Someone else's",
     joinedAsk: "These playlists belong to someone else. What you remove there is gone for everyone who uses them.",
+    othersLoss: "What you remove is gone for them too.",
+    listsMine: "My playlists",
+    listsJoined: "Shared with me",
+    madeByMe: "Made by you",
+    madeByOthers: "Made by others",
+    crewMine: "People who added songs to your playlists",
+    showAll: "Show all",
+    createdBy: "Made by {name}",
+    creatorSafe: "The creator's songs are protected.",
+    creatorsFound: "Creators: {count}",
+    playlistsFound: "Playlists: {count}",
+    crewQuiet: "Only songs by the creator or you",
+    you: "You",
+    mineFound: "Songs by you: {count}",
+    creatorNote: "Songs of the playlist's creator are protected and not shown.",
     joinedShow: "Show them",
     kindVersions: "Versions",
     kindUnplayable: "Unplayable",
@@ -586,6 +599,9 @@
     logCompat: "Notices changes in Spotify|If an update of Spotify takes away something the extension needs, it tells you what is missing.",
     logSmall151: "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
     logSmall161: "One number for each song|“Most saved” now counts 1, 2, 3, 4. Before, songs in as many playlists shared a number, and the next one jumped ahead.",
+    logCrew: "By others, playlist by playlist|See who added songs to your playlists, and every playlist others share with you: who made it, who is in it and how many songs are yours. A click on the cover opens it.",
+    logCreator: "The creator's songs are safe|In a playlist someone else made, Versions, Unplayable, Forgotten and By others leave out the songs its creator added.",
+    logWho: "Clearer choices|The menu in a playlist only has the people who added songs to it, with how many. Your own picture is shown too.",
     logSmooth: "Long lists stay smooth|“Most saved”, the page of a playlist, Cleanup and History only keep the songs in sight on the page. With thousands of songs they no longer slow down, and these lists scroll to the end without “Show more”.",
     logRanking: "Most saved|A new page ranks the songs that are in the most of your playlists, as a list or a grid. It has its own icon and key, so the pages after it moved on by one: 1 to 7.",
     logNewHistory: "A new history|Every entry says what was done, to which songs and in which playlists. Click it for the details. Filter by action or time, sort it, and search for any song in it.",
@@ -794,9 +810,22 @@
     logLooks: "Senin görünümün, senin dilin|Beş görünüm, on iki renk ve 11 dil.",
     byMe: "Benim eklediklerim",
     scopeTitle: "Kimin playlistleri",
-    scopeMine: "Benim",
-    scopeJoined: "Başkasının",
     joinedAsk: "Bu playlistler başkasına ait. Oradan sildiğin şarkılar, o playlisti kullanan herkes için silinir.",
+    othersLoss: "Sildiğin şarkı onlardan da gider.",
+    listsMine: "Benim playlistlerim",
+    listsJoined: "Ortak olduklarım",
+    madeByMe: "Sen oluşturdun",
+    madeByOthers: "Başkası oluşturdu",
+    crewMine: "Senin playlistlerine şarkı ekleyenler",
+    showAll: "Hepsini göster",
+    createdBy: "Oluşturan: {name}",
+    creatorSafe: "Oluşturanın şarkıları korunur.",
+    creatorsFound: "Oluşturan kişi: {count}",
+    playlistsFound: "Playlist: {count}",
+    crewQuiet: "Yalnızca oluşturanın veya senin şarkıların olanlar",
+    you: "Sen",
+    mineFound: "Senin eklediğin: {count}",
+    creatorNote: "Playlisti oluşturan kişinin şarkıları korunur ve gösterilmez.",
     joinedShow: "Yine de göster",
     kindVersions: "Sürümler",
     kindUnplayable: "Çalınamayan",
@@ -1018,6 +1047,9 @@
     logCompat: "Spotify'daki değişiklikleri fark eder|Bir Spotify güncellemesi eklentinin ihtiyaç duyduğu bir şeyi kaldırırsa neyin eksik olduğunu söyler.",
     logSmall151: "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
     logSmall161: "Her şarkıya bir sıra|“En çok kaydedilenler” artık 1, 2, 3, 4 diye sayıyor. Önceden aynı sayıda playlist'te olan şarkılar aynı numarayı alıyor, sonraki numara atlıyordu.",
+    logCrew: "Başkaları, playlist playlist|Playlistlerine kimlerin şarkı eklediğini ve ortak olduğun bütün playlistleri gör: kim oluşturmuş, kimler eklemiş, kaç şarkı senin. Kapağa tıklayınca playlist açılır.",
+    logCreator: "Oluşturanın şarkıları güvende|Başkasının oluşturduğu playlistlerde Sürümler, Çalınamayan, Unutulan ve Başkaları, oluşturanın eklediği şarkıları göstermez.",
+    logWho: "Daha anlaşılır seçimler|Playlistin içindeki menüde yalnızca oraya şarkı ekleyenler var, sayılarıyla. Kendi fotoğrafın da görünüyor.",
     logSmooth: "Uzun listeler akıcı kalıyor|“En çok eklenen”, playlist sayfası, Temizlik ve Geçmiş artık yalnızca görünen şarkıları sayfada tutuyor. Binlerce şarkıda bile yavaşlamıyor ve listeler “Daha fazla göster” olmadan sonuna kadar kayıyor.",
     logRanking: "En çok kaydedilenler|Yeni sayfa, en çok playlist'inde olan şarkıları liste veya ızgara olarak sıralıyor. Kendi ikonu ve tuşu var; bu yüzden sonraki sayfaların tuşu bir kaydı: 1-7.",
     logNewHistory: "Yenilenen geçmiş|Her kayıt ne yapıldığını, hangi şarkılara ve hangi playlist'lerde yapıldığını söylüyor. Ayrıntılar için tıkla. İşleme veya zamana göre filtrele, sırala, içindeki her şarkıyı ara.",
@@ -1226,9 +1258,22 @@
     logLooks: "Tu estilo, tu idioma|Cinco estilos, doce colores y 11 idiomas.",
     byMe: "Añadidas por mí",
     scopeTitle: "Playlists de quién",
-    scopeMine: "Mías",
-    scopeJoined: "De otra persona",
     joinedAsk: "Estas playlists son de otra persona. Lo que quites desaparece para todos los que las usan.",
+    othersLoss: "Lo que quites desaparece también para ellos.",
+    listsMine: "Mis playlists",
+    listsJoined: "Compartidas conmigo",
+    madeByMe: "Creadas por ti",
+    madeByOthers: "Creadas por otros",
+    crewMine: "Quienes añadieron canciones a tus playlists",
+    showAll: "Ver todas",
+    createdBy: "Creada por {name}",
+    creatorSafe: "Las canciones de quien la creó están protegidas.",
+    creatorsFound: "Creadores: {count}",
+    playlistsFound: "Playlists: {count}",
+    crewQuiet: "Solo canciones de quien la creó o tuyas",
+    you: "Tú",
+    mineFound: "Tuyas: {count}",
+    creatorNote: "Las canciones de quien creó la playlist están protegidas y no se muestran.",
     joinedShow: "Mostrarlas",
     kindVersions: "Versiones",
     kindUnplayable: "No disponibles",
@@ -1450,6 +1495,9 @@
     logCompat: "Detecta cambios en Spotify|Si una actualización de Spotify quita algo que la extensión necesita, te dice qué falta.",
     logSmall151: "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
     logSmall161: "Un número para cada canción|«Las más guardadas» ahora cuenta 1, 2, 3, 4. Antes, las canciones que estaban en la misma cantidad de playlists compartían número y el siguiente daba un salto.",
+    logCrew: "De otros, playlist por playlist|Mira quién añadió canciones a tus playlists y todas las que otros comparten contigo: quién la creó, quién participa y cuántas canciones son tuyas. Un clic en la portada la abre.",
+    logCreator: "Las canciones de quien la creó están a salvo|En una playlist creada por otra persona, las listas de Limpieza dejan fuera las canciones que añadió quien la creó. No se aplica a Duplicados ni a Comparar.",
+    logWho: "Opciones más claras|El menú de una playlist solo muestra a quienes añadieron canciones, con cuántas. También se ve tu propia foto.",
     logSmooth: "Las listas largas van fluidas|«Más guardadas», la página de una playlist, Limpieza e Historial solo mantienen en la página las canciones a la vista. Con miles de canciones ya no se ralentizan, y las listas llegan al final sin «Mostrar más».",
     logRanking: "Las más guardadas|Una página nueva ordena las canciones que están en más playlists tuyas, en lista o cuadrícula. Tiene su propio icono y tecla, así que las páginas siguientes avanzan uno: del 1 al 7.",
     logNewHistory: "Historial nuevo|Cada entrada dice qué se hizo, con qué canciones y en qué playlists. Haz clic para ver los detalles. Filtra por acción o fecha, ordénalo y busca cualquier canción.",
@@ -1658,9 +1706,22 @@
     logLooks: "Seu visual, seu idioma|Cinco visuais, doze cores e 11 idiomas.",
     byMe: "Adicionadas por mim",
     scopeTitle: "Playlists de quem",
-    scopeMine: "Minhas",
-    scopeJoined: "De outra pessoa",
     joinedAsk: "Estas playlists são de outra pessoa. O que você remover some para todos que as usam.",
+    othersLoss: "O que você remover some para eles também.",
+    listsMine: "Minhas playlists",
+    listsJoined: "Compartilhadas comigo",
+    madeByMe: "Criadas por você",
+    madeByOthers: "Criadas por outros",
+    crewMine: "Quem adicionou músicas às suas playlists",
+    showAll: "Mostrar todas",
+    createdBy: "Criada por {name}",
+    creatorSafe: "As músicas de quem criou são protegidas.",
+    creatorsFound: "Criadores: {count}",
+    playlistsFound: "Playlists: {count}",
+    crewQuiet: "Só músicas de quem criou ou suas",
+    you: "Você",
+    mineFound: "Suas: {count}",
+    creatorNote: "As músicas de quem criou a playlist são protegidas e não aparecem.",
     joinedShow: "Mostrar",
     kindVersions: "Versões",
     kindUnplayable: "Indisponíveis",
@@ -1882,6 +1943,9 @@
     logCompat: "Percebe mudanças no Spotify|Se uma atualização do Spotify remover algo de que a extensão precisa, ela diz o que falta.",
     logSmall151: "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
     logSmall161: "Um número para cada música|“Mais salvas” agora conta 1, 2, 3, 4. Antes, músicas na mesma quantidade de playlists dividiam o número, e o seguinte dava um salto.",
+    logCrew: "De outros, playlist por playlist|Veja quem adicionou músicas às suas playlists e todas as que outros compartilham com você: quem criou, quem participa e quantas músicas são suas. Um clique na capa abre a playlist.",
+    logCreator: "As músicas de quem criou estão protegidas|Em uma playlist criada por outra pessoa, a Limpeza deixa de fora as músicas que essa pessoa adicionou. Não vale para Duplicadas e Comparar.",
+    logWho: "Escolhas mais claras|O menu de uma playlist mostra só quem adicionou músicas a ela, e quantas. Sua própria foto também aparece.",
     logSmooth: "Listas longas continuam fluidas|“Mais salvas”, a página de uma playlist, Limpeza e Histórico mantêm na página só as músicas visíveis. Mesmo com milhares de músicas não ficam mais lentas, e as listas rolam até o fim sem “Mostrar mais”.",
     logRanking: "Mais salvas|Uma nova página classifica as músicas que estão em mais playlists suas, em lista ou grade. Ela tem ícone e tecla próprios, então as páginas seguintes avançaram uma posição: de 1 a 7.",
     logNewHistory: "Novo histórico|Cada registro diz o que foi feito, com quais músicas e em quais playlists. Clique para ver os detalhes. Filtre por ação ou período, ordene e busque qualquer música.",
@@ -2090,9 +2154,22 @@
     logLooks: "Dein Look, deine Sprache|Fünf Looks, zwölf Farben und 11 Sprachen.",
     byMe: "Von mir hinzugefügt",
     scopeTitle: "Wessen Playlists",
-    scopeMine: "Meine",
-    scopeJoined: "Von anderen",
     joinedAsk: "Diese Playlists gehören jemand anderem. Was du dort entfernst, ist für alle weg, die sie nutzen.",
+    othersLoss: "Was du entfernst, ist auch für sie weg.",
+    listsMine: "Meine Playlists",
+    listsJoined: "Mit mir geteilt",
+    madeByMe: "Von dir erstellt",
+    madeByOthers: "Von anderen erstellt",
+    crewMine: "Wer Titel zu deinen Playlists hinzugefügt hat",
+    showAll: "Alle zeigen",
+    createdBy: "Erstellt von {name}",
+    creatorSafe: "Titel der Ersteller sind geschützt.",
+    creatorsFound: "Erstellt von: {count} Pers.",
+    playlistsFound: "Playlists: {count}",
+    crewQuiet: "Nur Titel der Ersteller oder von dir",
+    you: "Du",
+    mineFound: "Von dir: {count}",
+    creatorNote: "Titel der Person, die die Playlist erstellt hat, sind geschützt und werden nicht gezeigt.",
     joinedShow: "Anzeigen",
     kindVersions: "Versionen",
     kindUnplayable: "Nicht spielbar",
@@ -2314,6 +2391,9 @@
     logCompat: "Bemerkt Änderungen in Spotify|Wenn ein Spotify-Update etwas entfernt, das die Erweiterung braucht, sagt sie dir, was fehlt.",
     logSmall151: "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
     logSmall161: "Eine Nummer für jeden Song|„Am häufigsten gespeichert“ zählt jetzt 1, 2, 3, 4. Vorher teilten sich Songs in gleich vielen Playlists eine Nummer, und die nächste machte einen Sprung.",
+    logCrew: "Von anderen, Playlist für Playlist|Sieh, wer Titel zu deinen Playlists hinzugefügt hat, und alle Playlists, die andere mit dir teilen: wer sie erstellt hat, wer dabei ist und wie viele Titel von dir sind. Ein Klick auf das Cover öffnet sie.",
+    logCreator: "Titel des Erstellers bleiben|In Playlists, die jemand anderes erstellt hat, lässt Aufräumen die Titel dieser Person aus. Das gilt nicht für Duplikate und Vergleichen.",
+    logWho: "Klarere Auswahl|Das Menü in einer Playlist zeigt nur, wer dort Titel hinzugefügt hat, und wie viele. Auch dein eigenes Bild ist zu sehen.",
     logSmooth: "Lange Listen bleiben flüssig|„Meistgespeichert“, die Seite einer Playlist, Aufräumen und Verlauf halten nur noch die sichtbaren Songs auf der Seite. Auch Tausende Songs bremsen sie nicht mehr, und diese Listen scrollen ohne „Mehr anzeigen“ bis zum Ende.",
     logRanking: "Am häufigsten gespeichert|Eine neue Seite zeigt die Titel, die in den meisten deiner Playlists sind, als Liste oder Raster. Sie hat ein eigenes Symbol und eine eigene Taste, darum sind die Seiten danach um eins weitergerückt: 1 bis 7.",
     logNewHistory: "Neuer Verlauf|Jeder Eintrag sagt, was getan wurde, mit welchen Titeln und in welchen Playlists. Ein Klick zeigt die Details. Filtere nach Aktion oder Zeit, sortiere und suche nach jedem Titel darin.",
@@ -2522,9 +2602,22 @@
     logLooks: "Votre style, votre langue|Cinq styles, douze couleurs et 11 langues.",
     byMe: "Ajoutés par moi",
     scopeTitle: "Playlists de qui",
-    scopeMine: "Les miennes",
-    scopeJoined: "D'une autre personne",
     joinedAsk: "Ces playlists appartiennent à quelqu'un d'autre. Ce que vous retirez disparaît pour tous ceux qui les utilisent.",
+    othersLoss: "Ce que vous retirez disparaît aussi pour eux.",
+    listsMine: "Mes playlists",
+    listsJoined: "Partagées avec moi",
+    madeByMe: "Créées par vous",
+    madeByOthers: "Créées par d'autres",
+    crewMine: "Qui a ajouté des titres à vos playlists",
+    showAll: "Tout afficher",
+    createdBy: "Créée par {name}",
+    creatorSafe: "Les titres de qui l'a créée sont protégés.",
+    creatorsFound: "Créateurs : {count}",
+    playlistsFound: "Playlists : {count}",
+    crewQuiet: "Seulement des titres de qui l'a créée ou de vous",
+    you: "Vous",
+    mineFound: "De vous : {count}",
+    creatorNote: "Les titres de la personne qui a créé la playlist sont protégés et masqués.",
     joinedShow: "Les afficher",
     kindVersions: "Versions",
     kindUnplayable: "Indisponibles",
@@ -2746,6 +2839,9 @@
     logCompat: "Remarque les changements de Spotify|Si une mise à jour de Spotify retire quelque chose dont l'extension a besoin, elle vous dit ce qui manque.",
     logSmall151: "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
     logSmall161: "Un numéro par titre|« Les plus enregistrés » compte maintenant 1, 2, 3, 4. Avant, les titres présents dans autant de playlists partageaient un numéro, et le suivant faisait un saut.",
+    logCrew: "Des autres, playlist par playlist|Voyez qui a ajouté des titres à vos playlists, et toutes celles que d’autres partagent avec vous : qui l’a créée, qui participe et combien de titres sont de vous. Un clic sur la pochette l’ouvre.",
+    logCreator: "Les titres du créateur sont protégés|Dans une playlist créée par quelqu’un d’autre, Ménage laisse de côté les titres ajoutés par cette personne. Cela ne vaut pas pour Doublons et Comparer.",
+    logWho: "Des choix plus clairs|Le menu d’une playlist ne montre que les personnes qui y ont ajouté des titres, avec leur nombre. Votre photo s’affiche aussi.",
     logSmooth: "Les longues listes restent fluides|« Les plus ajoutés », la page d’une playlist, Ménage et Historique ne gardent que les titres visibles. Même avec des milliers de titres, rien ne ralentit, et les listes défilent jusqu’au bout sans « Afficher plus ».",
     logRanking: "Les plus enregistrés|Une nouvelle page classe les titres présents dans le plus de vos playlists, en liste ou en grille. Elle a son icône et sa touche, les pages suivantes avancent donc d’un cran : de 1 à 7.",
     logNewHistory: "Nouvel historique|Chaque entrée dit ce qui a été fait, pour quels titres et dans quelles playlists. Cliquez pour les détails. Filtrez par action ou par date, triez et cherchez n’importe quel titre.",
@@ -2954,9 +3050,22 @@
     logLooks: "Ваш вид, ваш язык|Пять видов, двенадцать цветов и 11 языков.",
     byMe: "Добавлены мной",
     scopeTitle: "Чьи плейлисты",
-    scopeMine: "Мои",
-    scopeJoined: "Чужие",
     joinedAsk: "Эти плейлисты принадлежат другим. То, что вы удалите, исчезнет у всех, кто ими пользуется.",
+    othersLoss: "То, что вы удалите, исчезнет и у них.",
+    listsMine: "Мои плейлисты",
+    listsJoined: "Общие со мной",
+    madeByMe: "Созданы вами",
+    madeByOthers: "Созданы другими",
+    crewMine: "Кто добавил треки в ваши плейлисты",
+    showAll: "Показать все",
+    createdBy: "Создатель: {name}",
+    creatorSafe: "Треки создателя под защитой.",
+    creatorsFound: "Создателей: {count}",
+    playlistsFound: "Плейлистов: {count}",
+    crewQuiet: "Только треки создателя или ваши",
+    you: "Вы",
+    mineFound: "Ваших треков: {count}",
+    creatorNote: "Треки создателя плейлиста защищены и не показываются.",
     joinedShow: "Показать",
     kindVersions: "Версии",
     kindUnplayable: "Недоступные",
@@ -3178,6 +3287,9 @@
     logCompat: "Замечает изменения в Spotify|Если обновление Spotify убирает что-то нужное расширению, оно скажет, чего не хватает.",
     logSmall151: "Небольшие исправления|Список, который появляется под неподвижной мышью, больше не забирает фокус клавиатуры. У числа треков снова значок ноты.",
     logSmall161: "Свой номер у каждого трека|«Чаще всего сохранённые» теперь считает 1, 2, 3, 4. Раньше у треков из одинакового числа плейлистов был один номер, а следующий перескакивал вперёд.",
+    logCrew: "От других, по плейлистам|Видно, кто добавлял треки в ваши плейлисты, и все плейлисты, которыми с вами поделились: кто создал, кто участвует и сколько треков ваши. Нажатие на обложку открывает плейлист.",
+    logCreator: "Треки создателя под защитой|В чужом плейлисте «Уборка» не показывает треки, которые добавил его создатель. Это не касается дубликатов и сравнения.",
+    logWho: "Понятнее выбор|В меню плейлиста только те, кто добавлял в него треки, и сколько. Ваше фото тоже видно.",
     logSmooth: "Длинные списки не тормозят|«Чаще всего», страница плейлиста, «Уборка» и «История» держат на странице только видимые треки. Даже с тысячами треков они больше не замедляются, а списки прокручиваются до конца без кнопки «Показать ещё».",
     logRanking: "Чаще всего сохранённые|Новая страница показывает треки, которые есть в наибольшем числе ваших плейлистов, списком или сеткой. У неё свой значок и своя клавиша, поэтому следующие страницы сдвинулись на одну: от 1 до 7.",
     logNewHistory: "Новая история|Каждая запись говорит, что было сделано, с какими треками и в каких плейлистах. Нажмите, чтобы увидеть подробности. Фильтруйте по действию или времени, сортируйте и ищите любой трек.",
@@ -3386,9 +3498,22 @@
     logLooks: "好みの見た目と言語|5つの見た目、12色、11言語。",
     byMe: "自分が追加した曲",
     scopeTitle: "誰のプレイリスト",
-    scopeMine: "自分",
-    scopeJoined: "ほかの人",
     joinedAsk: "これらはほかの人のプレイリストです。削除した曲は、使っている全員のプレイリストから消えます。",
+    othersLoss: "削除した曲は、その人たちからも消えます。",
+    listsMine: "自分のプレイリスト",
+    listsJoined: "共有プレイリスト",
+    madeByMe: "自分が作成",
+    madeByOthers: "ほかの人が作成",
+    crewMine: "自分のプレイリストに曲を追加した人",
+    showAll: "すべて表示",
+    createdBy: "作成者: {name}",
+    creatorSafe: "作成者の曲は保護されます。",
+    creatorsFound: "作成者: {count}人",
+    playlistsFound: "プレイリスト: {count}",
+    crewQuiet: "作成者か自分の曲だけ",
+    you: "自分",
+    mineFound: "自分の曲: {count}",
+    creatorNote: "プレイリスト作成者の曲は保護され、表示されません。",
     joinedShow: "表示する",
     kindVersions: "別バージョン",
     kindUnplayable: "再生不可",
@@ -3610,6 +3735,9 @@
     logCompat: "Spotifyの変更に気づきます|Spotifyの更新で必要なものがなくなったとき、何が足りないかを知らせます。",
     logSmall151: "小さな修正|止まっているマウスの下に出たリストが、キーボードのフォーカスを奪わなくなりました。曲数の横に音符のアイコンが戻りました。",
     logSmall161: "1曲に1つの番号|「よく保存されている曲」の番号が1、2、3、4と続くようになりました。以前は、入っているプレイリストの数が同じ曲は同じ番号になり、次の番号が飛んでいました。",
+    logCrew: "ほかの人の曲をプレイリストごとに|自分のプレイリストに曲を追加した人と、共有されているすべてのプレイリストを確認できます。作成者、参加者、自分の曲数もわかります。カバーをクリックすると開きます。",
+    logCreator: "作成者の曲は保護|ほかの人が作成したプレイリストでは、作成者が追加した曲は整理に表示されません。重複と比較は対象外です。",
+    logWho: "選びやすいメニュー|プレイリスト内のメニューには、そこに曲を追加した人だけが曲数つきで表示されます。自分の写真も表示されます。",
     logSmooth: "長いリストもなめらか|「登録数順」、プレイリストのページ、整理、履歴は、見えている曲だけをページに置くようになりました。数千曲あっても遅くならず、「もっと見る」なしで最後までスクロールできます。",
     logRanking: "よく保存されている曲|最も多くのプレイリストに入っている曲を、リストまたはグリッドで順位表示する新しいページです。専用のアイコンとキーがあるため、後ろのページは1つずつずれて1〜7になりました。",
     logNewHistory: "新しい履歴|何をしたか、どの曲か、どのプレイリストかが各項目に表示されます。クリックすると詳細が開きます。操作や期間で絞り込み、並べ替え、どの曲でも検索できます。",
@@ -3818,9 +3946,22 @@
     logLooks: "원하는 모습과 언어|다섯 가지 디자인, 열두 가지 색, 11개 언어.",
     byMe: "내가 추가한 곡",
     scopeTitle: "누구의 플레이리스트",
-    scopeMine: "내 것",
-    scopeJoined: "다른 사람 것",
     joinedAsk: "다른 사람의 플레이리스트입니다. 여기서 삭제한 곡은 사용하는 모든 사람에게서 사라집니다.",
+    othersLoss: "삭제한 곡은 그 사람들에게서도 사라집니다.",
+    listsMine: "내 플레이리스트",
+    listsJoined: "공유된 플레이리스트",
+    madeByMe: "내가 만듦",
+    madeByOthers: "다른 사람이 만듦",
+    crewMine: "내 플레이리스트에 곡을 추가한 사람",
+    showAll: "모두 보기",
+    createdBy: "만든 사람: {name}",
+    creatorSafe: "만든 사람의 곡은 보호됩니다.",
+    creatorsFound: "만든 사람: {count}명",
+    playlistsFound: "플레이리스트: {count}개",
+    crewQuiet: "만든 사람이나 내 곡만 있음",
+    you: "나",
+    mineFound: "내 곡: {count}",
+    creatorNote: "플레이리스트를 만든 사람의 곡은 보호되며 표시되지 않습니다.",
     joinedShow: "표시",
     kindVersions: "다른 버전",
     kindUnplayable: "재생 불가",
@@ -4042,6 +4183,9 @@
     logCompat: "Spotify의 변화를 알아챕니다|Spotify 업데이트로 필요한 것이 사라지면 무엇이 없는지 알려 줍니다.",
     logSmall151: "작은 수정|멈춰 있는 마우스 아래에 나타난 목록이 더 이상 키보드 포커스를 가져가지 않습니다. 곡 수 옆에 음표 아이콘이 돌아왔습니다.",
     logSmall161: "곡마다 하나의 번호|‘가장 많이 저장한 곡’의 번호가 이제 1, 2, 3, 4로 이어집니다. 이전에는 같은 수의 플레이리스트에 있는 곡들이 번호를 함께 쓰고 다음 번호가 건너뛰었습니다.",
+    logCrew: "다른 사람의 곡을 플레이리스트별로|내 플레이리스트에 곡을 추가한 사람과 나와 공유된 모든 플레이리스트를 볼 수 있습니다. 만든 사람, 참여한 사람, 내 곡 수도 나옵니다. 커버를 클릭하면 열립니다.",
+    logCreator: "만든 사람의 곡은 보호|다른 사람이 만든 플레이리스트에서는 만든 사람이 추가한 곡이 정리에 나오지 않습니다. 중복과 비교에는 적용되지 않습니다.",
+    logWho: "더 알기 쉬운 선택|플레이리스트 안의 메뉴에는 그곳에 곡을 추가한 사람만 곡 수와 함께 나옵니다. 내 사진도 표시됩니다.",
     logSmooth: "긴 목록도 부드럽게|‘많이 담은 곡’, 플레이리스트 페이지, 정리, 기록은 이제 보이는 곡만 페이지에 둡니다. 수천 곡이 있어도 느려지지 않으며, ‘더 보기’ 없이 끝까지 스크롤됩니다.",
     logRanking: "가장 많이 저장한 곡|가장 많은 플레이리스트에 들어 있는 곡을 목록이나 그리드로 순위를 매겨 보여주는 새 페이지입니다. 전용 아이콘과 키가 있어 뒤의 페이지는 하나씩 밀려 1~7이 되었습니다.",
     logNewHistory: "새로워진 기록|각 항목이 무엇을 했는지, 어떤 곡과 어떤 플레이리스트인지 알려줍니다. 클릭하면 자세한 내용이 열립니다. 작업이나 기간으로 필터링하고, 정렬하고, 어떤 곡이든 검색하세요.",
@@ -4250,9 +4394,22 @@
     logLooks: "你的外观，你的语言|五种外观、十二种颜色和 11 种语言。",
     byMe: "我添加的歌曲",
     scopeTitle: "谁的歌单",
-    scopeMine: "我的",
-    scopeJoined: "他人的",
     joinedAsk: "这些歌单属于其他人。你移除的歌曲会对所有使用者消失。",
+    othersLoss: "你移除的歌曲也会对他们消失。",
+    listsMine: "我的歌单",
+    listsJoined: "与我共享",
+    madeByMe: "由你创建",
+    madeByOthers: "由他人创建",
+    crewMine: "向你的歌单添加歌曲的人",
+    showAll: "显示全部",
+    createdBy: "创建者：{name}",
+    creatorSafe: "创建者的歌曲受保护。",
+    creatorsFound: "创建者：{count} 人",
+    playlistsFound: "歌单：{count}",
+    crewQuiet: "仅有创建者或你的歌曲",
+    you: "你",
+    mineFound: "你添加的：{count}",
+    creatorNote: "歌单创建者的歌曲受保护，不会显示。",
     joinedShow: "仍要显示",
     kindVersions: "不同版本",
     kindUnplayable: "无法播放",
@@ -4474,6 +4631,9 @@
     logCompat: "能发现 Spotify 的变化|如果 Spotify 更新去掉了扩展需要的内容，它会告诉你缺少什么。",
     logSmall151: "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
     logSmall161: "每首歌一个序号|“收藏最多”现在按 1、2、3、4 依次编号。以前，所在歌单数量相同的歌曲共用一个序号，下一个序号会跳过几位。",
+    logCrew: "他人添加的歌曲，按歌单查看|查看谁向你的歌单添加了歌曲，以及他人与你共享的所有歌单：谁创建、谁参与、有多少首是你的。点击封面即可打开。",
+    logCreator: "创建者的歌曲受保护|在他人创建的歌单中，清理不会列出创建者添加的歌曲。重复和比较除外。",
+    logWho: "选择更清晰|歌单内的菜单只显示向其中添加过歌曲的人及其数量。你自己的头像也会显示。",
     logSmooth: "长列表依然流畅|“收藏最多”、歌单页面、清理和历史记录现在只在页面上保留可见的歌曲。即使有数千首歌也不再变慢，列表无需“显示更多”即可滚动到底。",
     logRanking: "收藏最多|新页面按所在歌单数量为歌曲排名，可用列表或网格查看。它有自己的图标和按键，因此后面的页面顺延一位：1 到 7。",
     logNewHistory: "全新的历史记录|每条记录都会说明做了什么、涉及哪些歌曲和哪些歌单。点击查看详情。可按操作或时间筛选、排序，并搜索其中任何一首歌。",
@@ -4682,9 +4842,22 @@
     logLooks: "Il tuo stile, la tua lingua|Cinque stili, dodici colori e 11 lingue.",
     byMe: "Aggiunti da me",
     scopeTitle: "Playlist di chi",
-    scopeMine: "Mie",
-    scopeJoined: "Di altri",
     joinedAsk: "Queste playlist sono di qualcun altro. Ciò che rimuovi sparisce per tutti quelli che le usano.",
+    othersLoss: "Ciò che rimuovi sparisce anche per loro.",
+    listsMine: "Le mie playlist",
+    listsJoined: "Condivise con me",
+    madeByMe: "Create da te",
+    madeByOthers: "Create da altri",
+    crewMine: "Chi ha aggiunto brani alle tue playlist",
+    showAll: "Mostra tutti",
+    createdBy: "Creata da {name}",
+    creatorSafe: "I brani di chi l'ha creata sono protetti.",
+    creatorsFound: "Creatori: {count}",
+    playlistsFound: "Playlist: {count}",
+    crewQuiet: "Solo brani di chi l'ha creata o tuoi",
+    you: "Tu",
+    mineFound: "Tuoi: {count}",
+    creatorNote: "I brani di chi ha creato la playlist sono protetti e non vengono mostrati.",
     joinedShow: "Mostrale",
     kindVersions: "Versioni",
     kindUnplayable: "Non riproducibili",
@@ -4906,6 +5079,9 @@
     logCompat: "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
     logSmall151: "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
     logSmall161: "Un numero per ogni brano|“I più salvati” ora conta 1, 2, 3, 4. Prima i brani presenti in altrettante playlist avevano lo stesso numero, e quello dopo faceva un salto.",
+    logCrew: "Di altri, playlist per playlist|Vedi chi ha aggiunto brani alle tue playlist e tutte quelle che altri condividono con te: chi l’ha creata, chi partecipa e quanti brani sono tuoi. Un clic sulla copertina la apre.",
+    logCreator: "I brani di chi l’ha creata sono al sicuro|In una playlist creata da altri, Pulizia lascia fuori i brani aggiunti da chi l’ha creata. Non vale per Duplicati e Confronta.",
+    logWho: "Scelte più chiare|Il menu di una playlist mostra solo chi ha aggiunto brani, e quanti. Si vede anche la tua foto.",
     logSmooth: "Gli elenchi lunghi restano fluidi|“Più salvati”, la pagina di una playlist, Pulizia e Cronologia tengono nella pagina solo i brani in vista. Anche con migliaia di brani non rallentano più, e gli elenchi scorrono fino in fondo senza “Mostra altri”.",
     logRanking: "I più salvati|Una nuova pagina classifica i brani presenti in più playlist, come elenco o griglia. Ha la sua icona e il suo tasto, quindi le pagine successive avanzano di uno: da 1 a 7.",
     logNewHistory: "Nuova cronologia|Ogni voce dice che cosa è stato fatto, con quali brani e in quali playlist. Fai clic per i dettagli. Filtra per azione o periodo, ordina e cerca qualsiasi brano.",
@@ -5662,7 +5838,9 @@
             totalLength: typeof item.totalLength === "number" ? item.totalLength : null,
             // Editable without being yours, or open to everyone with the link.
             open: item.collaborative === true || !isOwn,
-            own: Boolean(isOwn)
+            own: Boolean(isOwn),
+            owner: item.owner?.uri || null
+            // who made it
           });
         }
       }
@@ -5881,6 +6059,7 @@
       this.playlists.delete(playlistUri);
     },
     storePlaylistContents(plMeta, items) {
+      const owner = plMeta.owner || this.playlists.get(plMeta.uri)?.owner || null;
       this.removePlaylistFromReverseIndex(plMeta.uri);
       const tracksById = /* @__PURE__ */ new Map();
       const savedMeta = /* @__PURE__ */ new Map();
@@ -5936,6 +6115,7 @@
         print: fingerprint(items),
         open: Boolean(plMeta.open),
         own: Boolean(plMeta.own),
+        owner,
         mixed,
         tracksById
       };
@@ -6033,6 +6213,10 @@
           cached.open = pl.open;
           if (cached.own !== pl.own) {
             cached.own = pl.own;
+            this.revision++;
+          }
+          if (pl.owner && cached.owner !== pl.owner) {
+            cached.owner = pl.owner;
             this.revision++;
           }
           if (pl.imageUrl) cached.imageUrl = pl.imageUrl;
@@ -7018,6 +7202,21 @@
   }
 
   // src/shared.js
+  async function learnOwners(playlists) {
+    const api = Spicetify.Platform.PlaylistAPI;
+    if (typeof api.getMetadata !== "function") return;
+    await Promise.all(
+      playlists.filter((pl) => !pl.owner).map(async (pl) => {
+        try {
+          const owner = (await api.getMetadata(pl.uri))?.owner?.uri;
+          if (!owner) return;
+          pl.owner = owner;
+          playlistIndex.revision++;
+        } catch {
+        }
+      })
+    );
+  }
   var guests = /* @__PURE__ */ new Map();
   async function learnShared(playlists) {
     const api = Spicetify.Platform.PlaylistAPI;
@@ -8381,7 +8580,11 @@ ${letters.slice(0, count2).join("")}…`
       digests.set(pl, {
         copies: copiesIn(pl, entries),
         unplayable: entries.filter((entry) => entry.unplayable),
-        dated: entries.filter((entry) => entry.addedAt).map((entry) => ({ addedAt: entry.addedAt, key: kept.key(entry) })),
+        dated: entries.filter((entry) => entry.addedAt).map((entry) => ({
+          addedAt: entry.addedAt,
+          addedBy: entry.addedBy,
+          key: kept.key(entry)
+        })),
         versions: versionsIn(pl, entries),
         others: entries.filter(isByOther)
       });
@@ -8389,12 +8592,22 @@ ${letters.slice(0, count2).join("")}…`
     return digests.get(pl);
   }
   var playlistsOf = (joined = false) => openPlaylists().filter((pl) => pl.own === !joined);
-  var digestGroups = (kind, joined) => playlistsOf(joined).map((pl) => cleanupGroup(pl, digestOf(pl)[kind])).filter((group) => group.tracks.length > 0);
-  var findVersions = (joined) => digestGroups("versions", joined);
+  var mayClean = (pl, { addedBy }) => pl.own || Boolean(pl.owner && addedBy && addedBy !== pl.owner);
+  var digestGroups = (kind, joined) => playlistsOf(joined).map(
+    (pl) => cleanupGroup(
+      pl,
+      digestOf(pl)[kind].filter((entry) => mayClean(pl, entry))
+    )
+  ).filter((group) => group.tracks.length > 0);
+  var findVersions = (joined) => digestGroups("versions", joined).map((group) => {
+    const seen = /* @__PURE__ */ new Map();
+    for (const { song } of group.tracks) seen.set(song, (seen.get(song) || 0) + 1);
+    return { ...group, tracks: group.tracks.filter(({ song }) => seen.get(song) > 1) };
+  }).filter((group) => group.tracks.length > 0);
   var findUnplayable = (joined) => digestGroups("unplayable", joined);
   var findOthers = (joined) => digestGroups("others", joined);
   var isByMe = ({ addedBy }) => Boolean(addedBy) && addedBy === indexStore.userUri;
-  var findMine = (joined) => playlistsOf(joined).map((pl) => cleanupGroup(pl, entriesOf(pl, isByMe))).filter((group) => group.tracks.length > 0);
+  var findMine = (joined) => playlistsOf(joined).map((pl) => cleanupGroup(pl, entriesOf(pl, (occ) => isByMe(occ) && mayClean(pl, occ)))).filter((group) => group.tracks.length > 0);
 
   // src/cleanup/forgotten.js
   function forgottenTest() {
@@ -8410,7 +8623,9 @@ ${letters.slice(0, count2).join("")}…`
   function yearsAdded(joined) {
     const years = /* @__PURE__ */ new Set();
     for (const pl of playlistsOf(joined)) {
-      for (const { addedAt } of digestOf(pl).dated) years.add(new Date(addedAt).getFullYear());
+      for (const entry of digestOf(pl).dated) {
+        if (mayClean(pl, entry)) years.add(new Date(entry.addedAt).getFullYear());
+      }
     }
     return [...years].sort((a, b) => b - a);
   }
@@ -8420,7 +8635,7 @@ ${letters.slice(0, count2).join("")}…`
     return playlistsOf(joined).map(
       (pl) => cleanupGroup(
         pl,
-        entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
+        entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt) && mayClean(pl, occ)).filter(
           (entry) => !keep.has(kept.key(entry))
         )
       )
@@ -8647,6 +8862,10 @@ ${letters.slice(0, count2).join("")}…`
           const same = items.filter((item2) => item2?.uri === track.uri);
           const item = same.find(({ uid }) => uid && uid === track.uid) || same.find((other) => other === items[track.index]) || (same.length === 1 ? same[0] : null);
           if (!item) throw new Error("the playlist has changed");
+          const isOwn = playlistIndex.playlists.get(group.uri)?.own;
+          if (!isOwn && (item.addedBy?.uri || null) !== (track.addedBy || null)) {
+            throw new Error("the entry belongs to someone else");
+          }
           if (both && !both.has(items.indexOf(item))) {
             throw new Error("the other playlist has changed");
           }
@@ -9012,6 +9231,15 @@ ${letters.slice(0, count2).join("")}…`
 
   // src/settings/changelog.js
   var CHANGELOG = [
+    {
+      version: "1.7.0",
+      date: "2026-12-30",
+      items: [
+        ["people", "logCrew"],
+        ["shield", "logCreator"],
+        ["filter", "logWho"]
+      ]
+    },
     {
       version: "1.6.2",
       date: "2026-12-30",
@@ -10666,7 +10894,7 @@ ${letters.slice(0, count2).join("")}…`
   }).format(count);
 
   // src/ui/menus.js
-  function Menu({ className = "", icon, label, bare, on, disabled, children }) {
+  function Menu({ className = "", icon, mark, label, bare, on, disabled, children }) {
     const [open, setOpen] = useState(false);
     const rootRef = useRef(null);
     const buttonRef = useRef(null);
@@ -10706,7 +10934,7 @@ ${letters.slice(0, count2).join("")}…`
           disabled,
           onClick: () => setOpen(!open)
         },
-        svgNode(icon),
+        mark || svgNode(icon),
         bare ? null : h("b", null, label),
         svgNode(ICONS.chevron)
       ),
@@ -10861,23 +11089,48 @@ ${letters.slice(0, count2).join("")}…`
     );
   }
   var adderName = (id) => ({ all: t("byAnyone"), others: t("byOthers"), me: t("byMe") })[id] || t("byName", { name: people.get(id).name });
-  function AdderMenu({ value, choices, joined, disabled, onChange, onScope }) {
-    const names = [adderName(value), joined ? t("scopeJoined") : null].filter(Boolean);
+  function ScopeSwitch({ joined, disabled, onChange }) {
+    const side = (value, icon, name, fact) => h(
+      "button",
+      {
+        type: "button",
+        "aria-pressed": joined === value,
+        title: `${t(name)}: ${t(fact)}`,
+        disabled,
+        onClick: () => joined === value || onChange(value)
+      },
+      svgNode(icon),
+      h("span", null, h("b", null, t(name)), h("small", null, t(fact)))
+    );
+    return h(
+      "div",
+      { className: "tp-scope", role: "group", "aria-label": t("scopeTitle") },
+      side(false, ICONS.playlist, "listsMine", "madeByMe"),
+      side(true, ICONS.people, "listsJoined", "madeByOthers")
+    );
+  }
+  var faceOf = (id) => {
+    const uri = id === "me" ? indexStore.userUri : id;
+    return uri.includes(":") && (id !== "me" || people.get(uri).image) ? h(Face, people.get(uri)) : h("span", { className: "tp-face" }, svgNode(ICONS.people));
+  };
+  function AdderMenu({ value, choices, counts, maker, joined, disabled, onChange, onScope }) {
+    const names = [adderName(value), joined ? t("listsJoined") : null].filter(Boolean);
     return h(
       Menu,
       {
         className: "tp-by",
         icon: ICONS.people,
+        mark: value.includes(":") || value === "me" ? faceOf(value) : null,
         label: names.join(" • "),
         bare: value === "all" && !joined,
         // nothing is filtered
         on: value !== choices[0] || Boolean(joined),
         disabled
       },
-      (close2) => h(AdderChoices, { value, choices, joined, onChange, onScope, close: close2 })
+      (close2) => h(AdderChoices, { value, choices, counts, maker, joined, onChange, onScope, close: close2 })
     );
   }
-  function AdderChoices({ value, choices, joined, onChange, onScope, close: close2 }) {
+  function AdderChoices({ value, choices, counts, maker, joined, onChange, onScope, close: close2 }) {
     const [asking, setAsking] = useState(false);
     const scope = (next) => {
       onScope(next);
@@ -10913,15 +11166,14 @@ ${letters.slice(0, count2).join("")}…`
         )
       );
     }
-    const chip = (label, active, onClick) => h("button", { type: "button", "aria-pressed": active, onClick }, label);
     return [
       joined === void 0 ? null : h("div", { key: "title", className: "tp-menu-title" }, t("scopeTitle")),
-      joined === void 0 ? null : h(
-        "div",
-        { key: "scope", className: "tp-chips tp-scope" },
-        chip(t("scopeMine"), !joined, () => scope(false)),
-        chip(t("scopeJoined"), joined, () => joined ? close2() : setAsking(true))
-      ),
+      joined === void 0 ? null : h(ScopeSwitch, {
+        key: "scope",
+        joined,
+        onChange: (next) => next ? setAsking(true) : scope(false)
+      }),
+      h("div", { key: "who", className: "tp-menu-title" }, t("sortPerson")),
       ...choices.map(
         (id) => h(
           "button",
@@ -10935,11 +11187,19 @@ ${letters.slice(0, count2).join("")}…`
               close2();
             }
           },
-          id.includes(":") ? h(Face, people.get(id)) : h("span", { className: "tp-face" }, svgNode(ICONS.people)),
+          faceOf(id),
           h("span", null, id.includes(":") ? people.get(id).name : adderName(id)),
-          id === value ? svgNode(ICONS.check) : null
+          id === value ? svgNode(ICONS.check) : null,
+          counts ? h("small", null, counts.get(id) || 0) : null
         )
-      )
+      ),
+      maker ? h(
+        "div",
+        { key: "maker", className: "tp-menu-row tp-menu-safe", title: t("creatorNote") },
+        faceOf(maker),
+        h("span", null, t("createdBy", { name: people.get(maker).name })),
+        svgNode(ICONS.shield)
+      ) : null
     ];
   }
 
@@ -12797,6 +13057,106 @@ ${letters.slice(0, count2).join("")}…`
       action: { icon: ICONS.undo, label: t("keptBack"), run: onBack }
     });
   }
+  function Covers({ tracks }) {
+    const covers = [...new Set(tracks.map((track) => track.imageUrl).filter(Boolean))];
+    return h(
+      "span",
+      { className: "tp-person-songs", "aria-hidden": true },
+      ...covers.slice(0, 5).map((src) => h("img", { key: src, src, alt: "", draggable: false }))
+    );
+  }
+  function PersonRow({ uri, tracks, disabled, onOpen }) {
+    const isMe = uri === indexStore.userUri;
+    const { image } = people.get(uri);
+    const name = isMe ? t("you") : people.get(uri).name;
+    return h(
+      "button",
+      { type: "button", className: "tps-strip tp-person", disabled, onClick: onOpen },
+      h(Face, { name, image }),
+      h(
+        "span",
+        { className: "tp-item" },
+        h("span", { className: "tp-item-name", title: name }, name),
+        h("span", { className: "tp-item-fact" }, t("tracksFound", { count: tracks.length }))
+      ),
+      h(Covers, { tracks }),
+      svgNode(ICONS.chevron)
+    );
+  }
+  function PlaylistHead({ group, owner, disabled, onOpen, children }) {
+    const maker = owner && people.get(owner);
+    const cover = openProps(group.uri);
+    return h(
+      onOpen ? "button" : "div",
+      {
+        className: "tp-crew-head",
+        ...onOpen ? {
+          type: "button",
+          disabled,
+          "aria-keyshortcuts": "O",
+          onClick: onOpen,
+          onKeyDown: (e) => {
+            if (shortcutOf(e.nativeEvent) !== "o") return;
+            e.preventDefault();
+            e.stopPropagation();
+            openInSpotify(group.uri);
+          }
+        } : null
+      },
+      h(
+        // Inside a button it cannot be one itself.
+        onOpen ? "span" : "button",
+        {
+          className: "tp-crew-art tp-open",
+          ...cover,
+          ...onOpen ? null : { type: "button", "aria-label": cover.title }
+        },
+        group.imageUrl ? h("img", { src: group.imageUrl, alt: "", draggable: false }) : svgNode(ICONS.playlist),
+        h(OpenHint)
+      ),
+      h(
+        "span",
+        { className: "tp-item" },
+        h("span", { className: "tp-item-name", title: group.name }, group.name),
+        maker ? h(
+          "span",
+          { className: "tp-item-fact tp-crew-maker", title: t("creatorNote") },
+          h(Face, maker),
+          h("span", null, t("createdBy", { name: maker.name })),
+          svgNode(ICONS.shield)
+        ) : h(
+          "span",
+          { className: "tp-item-fact" },
+          t("tracksFound", { count: group.tracks.length })
+        )
+      ),
+      children
+    );
+  }
+  function PlaylistPeople({ group, owner, disabled, onOpen }) {
+    const each = byCount(group.tracks);
+    const isEmpty = each.length === 0;
+    if (group.mine?.length > 0) each.unshift([indexStore.userUri, group.mine]);
+    return h(
+      "section",
+      { className: "tp-crew", "data-crew": group.uri },
+      h(
+        PlaylistHead,
+        { group, owner, disabled, onOpen: isEmpty ? null : () => onOpen(group.uri, "others") },
+        isEmpty ? h(Covers, { tracks: group.kept }) : svgNode(ICONS.chevron)
+      ),
+      ...each.map(
+        ([uri, tracks]) => h(PersonRow, {
+          key: uri,
+          uri,
+          tracks,
+          disabled,
+          onOpen: () => onOpen(group.uri, uri === indexStore.userUri ? "me" : uri)
+        })
+      )
+    );
+  }
+  var byCount = (tracks) => [...groupBy(tracks, (track) => track.addedBy)].sort(([, a], [, b]) => b.length - a.length);
   function groupBy(all, keyOf) {
     const groups = /* @__PURE__ */ new Map();
     for (const one of all) {
@@ -12818,6 +13178,8 @@ ${letters.slice(0, count2).join("")}…`
     const [picking, setPicking] = useState(null);
     const [by, setBy] = useState(kind === "others" ? "others" : "all");
     const [joined, setJoined] = useState(false);
+    const [within, setWithin] = useState(null);
+    const [atPeople, setAtPeople] = useState(kind === "others");
     const [showKept, setShowKept] = useState(false);
     const [justKept, setJustKept] = useState(null);
     const [target, setTarget] = useState(null);
@@ -12826,6 +13188,8 @@ ${letters.slice(0, count2).join("")}…`
     const [query, setQuery] = useState("");
     const mountedRef = useRef(true);
     const mainRef = useRef(null);
+    const crewsDrawn = useRef({}).current;
+    const leftAt = useRef(null);
     const toss = useToss();
     useLastPlayed(isList);
     const page = [filter, pair.first, pair.second, joined].join();
@@ -12860,6 +13224,12 @@ ${letters.slice(0, count2).join("")}…`
         if (mountedRef.current) setLoaded((prev) => prev && {});
       });
     }, [pair.second]);
+    useEffect(() => {
+      if (!joined) return;
+      learnOwners(playlistsOf(true)).then(() => {
+        if (mountedRef.current) setLoaded((prev) => prev && {});
+      });
+    }, [joined]);
     const found = React.useMemo(() => {
       if (!loaded) return [];
       if (before) return before;
@@ -12886,12 +13256,39 @@ ${letters.slice(0, count2).join("")}…`
       () => loaded && kind === "forgotten" ? findKept() : [],
       [loaded, kind]
     );
-    const adders = React.useMemo(() => {
+    const added = React.useMemo(() => {
       const from = kind === "others" ? loaded ? findOthers(joined) : [] : found;
-      const all = from.flatMap((group) => group.tracks).filter(isByOther);
-      return [...new Set(all.map((track) => track.addedBy))];
-    }, [found]);
-    usePeople(adders);
+      return byCount(
+        from.filter((group) => !within || group.uri === within).flatMap((group) => group.tracks).filter(isByOther)
+      );
+    }, [found, within]);
+    const adders = added.map(([uri]) => uri);
+    const mine = React.useMemo(
+      () => loaded && kind === "others" && (joined || !atPeople) ? findMine(joined) : [],
+      [found, joined, atPeople]
+    );
+    const crews = React.useMemo(() => {
+      if (!atPeople || !loaded) return [];
+      if (!joined) return found;
+      const listed = new Set(found.map((group) => group.uri));
+      const byUri = new Map(mine.map(({ uri, tracks }) => [uri, tracks]));
+      const quiet = playlistsOf(true).filter((pl) => !listed.has(pl.uri)).map((pl) => ({
+        uri: pl.uri,
+        name: pl.name,
+        imageUrl: pl.imageUrl,
+        tracks: [],
+        kept: entriesOf(pl, ({ addedBy }) => addedBy && addedBy === pl.owner)
+      }));
+      if (quiet.length > 0) quiet[0].isFirst = true;
+      return [...found, ...quiet].map((group) => ({ ...group, mine: byUri.get(group.uri) }));
+    }, [found, joined, atPeople, mine]);
+    const myCount = crews.reduce((sum, { mine: mine2 }) => sum + (mine2?.length || 0), 0);
+    const makers = joined ? [
+      ...new Set(
+        crews.map(({ uri }) => playlistIndex.playlists.get(uri)?.owner).filter(Boolean)
+      )
+    ] : [];
+    usePeople([...adders, ...makers, indexStore.userUri]);
     const who = by.includes(":") && !adders.includes(by) ? "others" : by;
     const matches = (track) => who === "all" || who === "others" && isByOther(track) || who === "me" && isByMe(track) || track.addedBy === who;
     function arrange(tracks) {
@@ -12917,7 +13314,7 @@ ${letters.slice(0, count2).join("")}…`
       const songs = new Set(
         found.flatMap((group) => group.tracks.filter(matches).map((tr) => tr.song))
       );
-      const list = found.map((group) => ({
+      const list = found.filter((group) => !within || group.uri === within).map((group) => ({
         ...group,
         tracks: group.tracks.filter(
           (track) => track.song ? songs.has(track.song) : matches(track)
@@ -12926,7 +13323,7 @@ ${letters.slice(0, count2).join("")}…`
       const all = list.flatMap((group) => group.tracks);
       if (kind === "forgotten") all.sort((a, b) => a.addedAt - b.addedAt);
       return { groups: list, rows: isList ? arrange(all) : all };
-    }, [found, who, sort, query]);
+    }, [found, within, who, sort, query]);
     const parts = React.useMemo(() => {
       if (kind === "forgotten" || kind === "compare" || isList && !bySong) return rows;
       const tracksOf = groupBy(rows, (track) => track.playlist);
@@ -12936,7 +13333,7 @@ ${letters.slice(0, count2).join("")}…`
           key: `${group.uri}|${song}`,
           versions
         })) : tracks;
-        return isList || tracks.length === 0 ? songs : [{ group }, ...songs];
+        return isList || within || tracks.length === 0 ? songs : [{ group }, ...songs];
       });
     }, [rows, groups, bySong]);
     const pickable = React.useMemo(() => {
@@ -13050,6 +13447,15 @@ ${letters.slice(0, count2).join("")}…`
       toss.clear();
       setBusy(null);
     }
+    const crewAt = (uri) => uri && mainRef.current.querySelector(`[data-crew="${CSS.escape(uri)}"]`);
+    React.useLayoutEffect(() => {
+      if (!atPeople || !leftAt.current) return;
+      const { top, playlist, y } = leftAt.current;
+      const list = mainRef.current.querySelector(".tp-scroll");
+      list.scrollTop = top;
+      const crew2 = crewAt(playlist);
+      if (crew2) list.scrollTop += crew2.getBoundingClientRect().top - y;
+    }, [atPeople]);
     if (isGone) return null;
     if (picking === "move") {
       return h(PlaylistPicker, {
@@ -13170,6 +13576,13 @@ ${letters.slice(0, count2).join("")}…`
     const [, icon] = CLEANUP_KINDS.find(([id]) => id === kind) || [, ICONS.emptySearch];
     const named = adders.filter((uri) => people.load().has(uri));
     const choices = [kind === "others" ? "others" : "all", "others", "me", ...named];
+    const counts = new Map(added.map(([uri, tracks]) => [uri, tracks.length]));
+    counts.set("others", [...counts.values()].reduce((sum, n) => sum + n, 0));
+    counts.set(
+      "me",
+      mine.filter((group) => !within || group.uri === within).reduce((sum, { tracks }) => sum + tracks.length, 0)
+    );
+    const place = within && playlistIndex.playlists.get(within);
     const hasJoined = !isList && playlistsOf(true).length > 0;
     const hasMenu = kind === "others" || adders.length > 0 || hasJoined;
     const ticked = pickable.filter((track) => on.has(track.key)).length;
@@ -13226,7 +13639,42 @@ ${letters.slice(0, count2).join("")}…`
         })
       ];
     }
+    const open = (playlist, id) => {
+      const list = mainRef.current.querySelector(".tp-scroll");
+      leftAt.current = {
+        ...placeOf(crewsDrawn),
+        top: list.scrollTop,
+        playlist,
+        y: crewAt(playlist)?.getBoundingClientRect().top
+      };
+      setWithin(playlist);
+      setBy(id);
+      setAtPeople(false);
+    };
+    const crew = (group) => [
+      group.isFirst ? h("div", { key: "quiet", className: "tp-crew-quiet" }, t("crewQuiet")) : null,
+      h(PlaylistPeople, {
+        key: group.uri,
+        group,
+        owner: joined ? playlistIndex.playlists.get(group.uri)?.owner : null,
+        disabled: Boolean(busy),
+        onOpen: open
+      })
+    ];
     function bar() {
+      if (atPeople) {
+        return [
+          hasJoined || joined ? h(ScopeSwitch, {
+            key: "scope",
+            joined,
+            disabled: Boolean(busy),
+            onChange: (value) => {
+              leftAt.current = null;
+              setJoined(value);
+            }
+          }) : h("span", { key: "hint", className: "tp-bar-hint", title: hint }, hint)
+        ];
+      }
       if (kind === "compare") {
         return [
           side("first"),
@@ -13248,6 +13696,16 @@ ${letters.slice(0, count2).join("")}…`
       }
       return [
         ...isList ? listMenus() : [],
+        kind === "others" ? h(BackButton, {
+          key: "people",
+          onClick: () => {
+            if (busy) return;
+            setOn(/* @__PURE__ */ new Set());
+            setBy("others");
+            setWithin(null);
+            setAtPeople(true);
+          }
+        }) : null,
         byAge && !showKept ? h(PeriodMenu, {
           key: "period",
           prefs,
@@ -13261,10 +13719,15 @@ ${letters.slice(0, count2).join("")}…`
         hasMenu && !showKept ? h(AdderMenu, {
           key: "by",
           value: who,
-          choices: [...new Set(choices)],
+          choices: [...new Set(choices)].filter(
+            (id) => kind !== "others" || id === who || counts.get(id) > 0
+          ),
+          counts: kind === "others" ? counts : void 0,
+          maker: joined ? place?.owner : null,
           disabled: Boolean(busy),
           onChange: anew(setBy),
-          joined: hasJoined || joined ? joined : void 0,
+          // By others, the page before this one asks whose playlists.
+          joined: kind !== "others" && (hasJoined || joined) ? joined : void 0,
           onScope: anew(setJoined)
         }) : null,
         !hasMenu && kind !== "forgotten" && !isList ? h("span", { key: "hint", className: "tp-bar-hint", title: hint }, hint) : null,
@@ -13289,6 +13752,12 @@ ${letters.slice(0, count2).join("")}…`
         ) : null
       ];
     }
+    const noteBox = (className, icon2, text) => h(
+      "div",
+      { className: `tp-creator-note ${className}` },
+      svgNode(icon2),
+      h("span", null, t(text))
+    );
     const master = (disabled) => h(MasterTick, {
       total: pickable.length,
       // A search only hides rows, what is ticked behind it still counts.
@@ -13383,6 +13852,7 @@ ${letters.slice(0, count2).join("")}…`
     const opened2 = isList ? playlistIndex.playlists.get(only) : null;
     const count = showKept ? keptList.length : rows.length;
     const playedFact = opened2 && listFacts.played(only);
+    const idle = atPeople && (count > 0 || crews.length > 0) && !outcome && !busy;
     const options = () => h(
       "div",
       { className: "tp-options" },
@@ -13459,14 +13929,14 @@ ${letters.slice(0, count2).join("")}…`
         "div",
         { className: `tp-tidy-bar${kind === "compare" ? " tp-pair" : ""}` },
         ...bar(),
-        showKept || kind === "compare" || held ? null : master(Boolean(busy))
+        showKept || atPeople || kind === "compare" || held ? null : master(Boolean(busy))
       ),
       h(
         "div",
-        { className: "tp-scroll", key: showKept ? "kept" : "list" },
-        !loaded ? h(EmptyState, { icon: ICONS.spinner, text: t("scanning") }) : count === 0 ? h(
+        { className: "tp-scroll", key: showKept ? "kept" : atPeople ? "people" : "list" },
+        !loaded ? h(EmptyState, { icon: ICONS.spinner, text: t("scanning") }) : count === 0 && crews.length === 0 ? h(
           EmptyState,
-          showKept ? { icon: ICONS.shield, text: t("keptEmpty") } : { icon, text: ready ? nothing : hint }
+          joined && !showKept ? { icon: ICONS.shield, text: t("creatorNote") } : showKept ? { icon: ICONS.shield, text: t("keptEmpty") } : { icon, text: ready ? nothing : hint }
         ) : showKept ? h(LongList, {
           items: keptList,
           render: (track) => h(KeptRow, {
@@ -13475,6 +13945,49 @@ ${letters.slice(0, count2).join("")}…`
             onBack: () => keep(track, false)
           })
         }) : [
+          place ? h(
+            "div",
+            { key: "place", className: "tp-place" },
+            h(PlaylistHead, {
+              group: { ...place, tracks: rows },
+              owner: joined ? place.owner : null
+            })
+          ) : null,
+          atPeople || joined && !place ? h(
+            "div",
+            { key: "notes", className: "tp-notes" },
+            atPeople ? noteBox("tp-loss-note", ICONS.warning, "othersLoss") : null,
+            joined ? noteBox("", ICONS.shield, "creatorSafe") : null
+          ) : null,
+          atPeople ? h(
+            "div",
+            { key: "who", className: "tp-crew-title" },
+            h(
+              "span",
+              null,
+              joined ? null : h("b", null, t("crewMine")),
+              joined ? h(
+                "small",
+                null,
+                ...[
+                  t("creatorsFound", { count: makers.length }),
+                  t("playlistsFound", { count: crews.length }),
+                  t("mineFound", { count: myCount })
+                ].map((text) => h("span", { key: text }, text))
+              ) : null
+            ),
+            count > 0 && h(
+              "button",
+              {
+                type: "button",
+                className: "tp-option",
+                disabled: Boolean(busy),
+                onClick: () => open(null, "others")
+              },
+              h("b", null, t("showAll")),
+              count
+            )
+          ) : null,
           crowd ? h(CrowdSwitch, {
             key: "crowd",
             crowd,
@@ -13486,7 +13999,15 @@ ${letters.slice(0, count2).join("")}…`
             h("span", null, t("tracksFound", { count })),
             held ? null : master(Boolean(busy))
           ) : null,
-          h(LongList, {
+          atPeople ? h(LongList, {
+            key: "people",
+            items: crews,
+            size: 6,
+            rowHigh: 180,
+            render: crew,
+            memory: crewsDrawn,
+            start: leftAt.current
+          }) : h(LongList, {
             key: "list",
             items: parts,
             size: bySong ? 8 : 20,
@@ -13496,8 +14017,8 @@ ${letters.slice(0, count2).join("")}…`
         ]
       ),
       toss.tray,
-      slice ? options() : null,
-      slice ? h(
+      slice && !idle ? options() : null,
+      idle ? null : slice ? h(
         "div",
         { className: "tps-dock" },
         h(SlideControl, {
@@ -13904,7 +14425,7 @@ ${letters.slice(0, count2).join("")}…`
       panel
     );
   }
-  function Covers({ lists, tail = [], room, peek, onMore }) {
+  function Covers2({ lists, tail = [], room, peek, onMore }) {
     const { size, step, least, more } = COVER;
     const ends = tail.map(({ icon, lists: lists2 }) => {
       const shown = lists2.slice(0, TAIL.most);
@@ -14266,7 +14787,7 @@ ${letters.slice(0, count2).join("")}…`
           h(
             "div",
             { className: "tp-history-line" },
-            h(Covers, {
+            h(Covers2, {
               lists: listsOf2("removed"),
               tail,
               room,
@@ -14803,7 +15324,7 @@ ${letters.slice(0, count2).join("")}…`
         { className: "tp-most-text" },
         h("span", { className: "tp-item-name", title: song.name }, song.name),
         h("span", { className: "tp-item-fact", title: song.artists }, song.artists),
-        h(Covers, { lists: listsOf(song), room, peek })
+        h(Covers2, { lists: listsOf(song), room, peek })
       ),
       h(
         "span",
@@ -19106,7 +19627,7 @@ button.tp-setting:hover { background: var(--tp-row-hover); }
   var slice_default = '/* =================================================================\n   Slice: every playlist is a strip, the track is the lit piece, and\n   the handle fades them out as it moves across.\n   ================================================================= */\n.tp-skin-slice {\n    --tp-ink: var(--tpa-ink, #f8e9d8);\n    --tp-dim: var(--tpa-dim, color-mix(in srgb, var(--tp-ink) 90%, var(--tp-bg)));\n    --tp-bg: var(--tpa-bg);\n    --tp-deep: var(--tpa-deep);\n    --tp-rail: transparent;\n    --tp-foot: transparent;\n    --tp-mid: color-mix(in srgb, var(--tp-bg) 45%, var(--tp-deep));\n    --tp-row: var(--tp-mid);\n    --tp-card: color-mix(in srgb, var(--tp-bg) 93%, #ffffff);\n    --tp-card-hover: color-mix(in srgb, var(--tp-bg) 88%, #ffffff);\n    --tp-pop: color-mix(in srgb, var(--tp-bg) 86%, #ffffff);\n    --tp-row-hover: color-mix(in srgb, var(--tp-bg) 18%, var(--tp-deep));\n    --tp-row-line: transparent;\n    --tp-line: color-mix(in srgb, var(--tp-ink) 20%, transparent);\n    --tp-hover: color-mix(in srgb, var(--tp-deep) 60%, transparent);\n    --tp-field: var(--tp-mid);\n    --tp-edge: color-mix(in srgb, var(--tp-bg) 88%, var(--tp-ink));\n    --tp-radius: 22px;\n    --tp-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);\n    --tp-groove: var(--tpa-groove, inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 236, 220, 0.13));\n    --tp-well: var(--tpa-well, inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 236, 220, 0.16));\n    --tp-cut: var(--tpa-lit, var(--tp-ink));\n    --tp-cut-hover: var(--tpa-lit-hover, color-mix(in srgb, var(--tp-cut) 82%, #ffffff));\n    --tp-on-cut: var(--tpa-on-lit, var(--tp-mid));\n    --tp-lit: var(--tp-cut);\n    --tp-trail: var(--tpa-trail, color-mix(in srgb, var(--tp-cut) 87%, #000000));\n    --tp-switch: var(--tp-cut);\n    --tp-keep: var(--tp-cut);\n    --tp-on-keep: var(--tp-on-cut);\n    --tp-btn-radius: 10px;\n}\n.tps { flex-direction: column; overflow: hidden; container-type: size; }\n.tps ::selection { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tps-bar {\n    display: flex;\n    align-items: center;\n    gap: 2px;\n    padding: 12px 12px 0 18px;\n    flex-shrink: 0;\n    cursor: grab;\n    user-select: none;\n}\n.tps-bar:active { cursor: grabbing; }\n.tps-mark { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; }\n.tps-bar .tp-icon-btn { width: 32px; height: 30px; color: var(--tp-ink); }\n.tps-bar .tp-icon-btn[aria-current] { background: var(--tp-deep); box-shadow: var(--tp-groove); }\n.tps-bar .tp-icon-btn:last-child { margin-inline-start: 6px; }\n\n.tps-head {\n    display: flex;\n    align-items: flex-start;\n    gap: 14px;\n    padding: 12px 18px 14px;\n    flex-shrink: 0;\n    cursor: grab;\n    user-select: none;\n}\n/* Artwork sits in a socket, which stays behind when it leaves. */\n.tps-frame {\n    --pad: 3px;\n    --round: 7px;\n    position: relative;\n    box-sizing: border-box;\n    flex-shrink: 0;\n    padding: var(--pad);\n    border-radius: calc(var(--round) + var(--pad));\n    background: var(--tp-deep);\n    box-shadow: var(--tp-groove);\n}\n.tps-frame::after {\n    content: "";\n    position: absolute;\n    inset: var(--pad);\n    border-radius: var(--round);\n    box-shadow: inset 0 0 0 1px rgba(255, 236, 218, 0.14), inset 0 1px 0 rgba(255, 236, 218, 0.22);\n    transition: opacity 0.15s ease;\n}\n.tps-pic {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    width: 100%;\n    height: 100%;\n    border-radius: var(--round);\n    object-fit: cover;\n    background: var(--tp-cut);\n    color: var(--tp-on-cut);\n}\n.tps-away > .tps-pic, .tps-away::after { opacity: 0; }\n.tps-cover { --pad: 4px; --round: 11px; width: 66px; height: 66px; }\n.tps-cover-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--tp-dim); }\n.tps-names { flex: 1; min-width: 0; min-height: 62px; display: flex; flex-direction: column; justify-content: center; }\n.tps-title {\n    display: -webkit-box;\n    -webkit-box-orient: vertical;\n    -webkit-line-clamp: 2;\n    overflow: hidden;\n    font-size: 22px;\n    font-weight: 700;\n    line-height: 1.08;\n    letter-spacing: -0.03em;\n    overflow-wrap: anywhere;\n    padding-bottom: 2px;\n}\n.tps-title-long { font-size: 18px; letter-spacing: -0.02em; }\n.tps-artist { margin-top: 3px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tps-count {\n    flex-shrink: 0;\n    font-size: 50px;\n    font-weight: 700;\n    line-height: 62px;\n    letter-spacing: -0.06em;\n    font-variant-numeric: tabular-nums;\n}\n.tps-count span { display: inline-block; animation: tps-tick 0.24s cubic-bezier(0.2, 1.2, 0.4, 1); }\n@keyframes tps-tick { from { transform: translateY(-9px); } }\n\n.tps-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }\n.tps-list {\n    flex: 1;\n    min-height: 0;\n    overflow-y: auto;\n    scrollbar-gutter: stable;\n    padding: 0 0 18px 12px;\n}\n.tps-list::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--tp-ink) 35%, transparent); }\n.tps-strip {\n    display: grid;\n    grid-template-columns: 40px minmax(0, 1fr);\n    gap: 5px 10px;\n    padding: 7px 9px 7px 7px;\n    border-radius: 13px;\n    background: var(--tp-card);\n    cursor: pointer;\n    user-select: none;\n}\n.tps-strip + .tps-strip { margin-top: 4px; }\n/* A song can be in hundreds of playlists. Only the strips in sight are drawn. */\n.tps-list > .tps-strip { content-visibility: auto; contain-intrinsic-height: auto 40px; }\n.tps-strip:hover:not([aria-disabled="true"]) { background: var(--tp-card-hover); }\n.tps-strip[aria-disabled="true"] { cursor: default; }\n.tps-art { grid-row: span 2; align-self: center; width: 40px; height: 40px; }\n.tps-line { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13.5px; font-weight: 700; line-height: 17px; }\n.tps-line > :first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tps-spot { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }\n.tps-tick {\n    width: 15px;\n    height: 15px;\n    flex-shrink: 0;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 4px;\n    border: 1.5px solid var(--tp-ink);\n    color: var(--tp-on-cut);\n}\n.tps-tick-on { background: var(--tp-cut); border-color: var(--tp-cut); }\n.tps-blocks { display: flex; height: 15px; }\n.tps-block {\n    flex: var(--w, 1) 1 0;\n    min-width: 0;\n    margin-inline-end: 3px;\n    border-radius: 4px;\n    background: var(--tp-deep);\n    box-shadow: var(--tp-groove);\n    transition: flex-grow 0.34s cubic-bezier(0.6, 0, 0.2, 1), margin 0.34s ease;\n}\n.tps-lit { position: relative; }\n.tps-lit::after {\n    content: "";\n    position: absolute;\n    inset: 0;\n    border-radius: 4px;\n    background: var(--tp-cut);\n    transition: opacity 0.2s ease, background 0.15s ease;\n    animation: tps-land 0.3s ease backwards;\n    animation-delay: calc(var(--n) * 35ms + 40ms);\n}\n@keyframes tps-land { from { opacity: 0; } }\n.tps-kept .tps-lit::after { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tps-kept .tps-pic { opacity: 0.5; }\n/* The handle wipes the color out of every selected playlist. */\n@property --tps-cut { syntax: "<length>"; inherits: true; initial-value: -60px; }\n.tps-list.tps-settle { transition: --tps-cut 0.32s cubic-bezier(0.2, 1, 0.3, 1); }\n.tps-wipe .tps-strip:not(.tps-kept), .tps-unwipe .tps-gone {\n    mask-image: linear-gradient(to right, rgba(0, 0, 0, var(--tps-dim, 0.28)) calc(var(--tps-cut) - 55px), #000 calc(var(--tps-cut) + 55px));\n}\n.tps-strip { transition: opacity 0.25s ease, background 0.15s ease; }\n/* Takes over from the wipe at the same strength, so no transition. */\n.tps-faded, .tps-working { opacity: 0.28; transition: none; }\n.tps-working { animation: tps-pulse 0.6s ease-in-out infinite alternate; }\n@keyframes tps-pulse { from { opacity: 0.28; } to { opacity: 0.5; } }\n.tps-gone { opacity: 0.42; }\n/* Undo brings the color back as its handle moves. */\n.tps-unwipe { --tps-dim: 0.42; }\n.tps-unwipe .tps-gone { opacity: 1; transition: none; }\n.tps-returning .tps-gone { opacity: 1; }\n.tps-gone .tps-tick, .tps-gone .tps-spot { visibility: hidden; }\n.tps-gone .tps-lit { flex-grow: 0; margin-inline-end: 0; box-shadow: none; }\n.tps-gone .tps-lit::after { opacity: 0; animation: none; }\n';
 
   // src/styles/cleanup.css
-  var cleanup_default = '/* What there is to clean up, by kind. Fixed cells: the row never moves. */\n.tp-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 6px 14px 8px; flex-shrink: 0; }\n.tps .tp-kinds { padding-top: 0; }\n.tp-kind {\n    height: 27px;\n    min-width: 0;\n    padding: 0 8px;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    gap: 5px;\n    border: 0;\n    border-radius: 14px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12px;\n    font-weight: 600;\n    white-space: nowrap;\n    cursor: pointer;\n}\n.tp-kind:hover { background: var(--tp-row-hover); }\n.tp-kind-none:not([aria-pressed="true"]) { color: var(--tp-dim); }\n.tp-kind[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-kind svg { width: 13px; height: 13px; flex-shrink: 0; }\n.tp-kind > span:nth-of-type(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-kind b { font-variant-numeric: tabular-nums; }\n.tp-panel:not(.tps) .tp-kind { padding: 0 5px; font-size: 11.5px; gap: 4px; }\n/* Each as wide as its name, so long ones fit. */\n.tp-panel:not(.tps) .tp-kinds { display: flex; flex-wrap: wrap; }\n.tp-panel:not(.tps) .tp-kind { flex: 1 1 auto; }\n.tp-panel { container-name: tp-panel; container-type: size; }\n/* A low panel: one line, the names are in the tooltips. */\n@container tp-panel (max-height: 360px) {\n    .tp-kinds { grid-template-columns: repeat(var(--kinds), minmax(0, 1fr)); }\n    .tp-kind > span:nth-of-type(2) { display: none; }\n}\n\n/* Someone else added it: who, and when */\n.tp-adder { grid-column: 2; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }\n.tp-adder b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }\n.tp-adder-date { flex-shrink: 0; color: var(--tp-dim); }\n.tp-face { width: 18px; height: 18px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, var(--tp-ink) 20%, transparent); color: var(--tp-ink); font-size: 10px; font-weight: 700; }\n.tp-face svg { width: 11px; height: 11px; }\n.tps-strip:has(> .tp-adder) > .tps-art { grid-row: span 3; }\n.tp-row-label > .tp-adder { margin-top: 2px; }\n.tps-shared { display: inline-flex; flex-shrink: 0; }\n.tps-shared svg { width: 14px; height: 14px; }\n/* Above the slider: where it goes, and who else loses it */\n.tp-options { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 33px; padding: 6px 14px 0; flex-shrink: 0; }\n.tp-options + .tps-dock { padding-top: 6px; }\n/* Above the line of the footer, with as much room below as above, in line with the rows. */\n.tp-main:not(.tp-copies) > .tp-options:has(+ .tp-footer) { height: auto; padding: 9px 10px 9px 8px; }\n.tp-option {\n    min-width: 0;\n    height: 26px;\n    padding: 0 9px;\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    border: 0;\n    border-radius: 8px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12px;\n    font-weight: 600;\n    cursor: pointer;\n}\n.tp-option:hover:not(:disabled) { background: var(--tp-row-hover); }\n.tp-option:disabled { opacity: 0.5; cursor: default; }\n.tp-option svg { width: 14px; height: 14px; flex-shrink: 0; }\n.tp-option > b, .tp-shared-note > b { font-weight: inherit; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-option-on { background: var(--tp-ink); color: var(--tp-solid, #1b1b1d); }\n.tp-option-on:hover:not(:disabled) { background: var(--tp-ink); opacity: 0.9; }\n.tp-shared-note { flex-shrink: 0; max-width: calc(100% - 104px); margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }\n.tp-shared-note svg { width: 15px; height: 15px; flex-shrink: 0; }\n\n/* The list of one kind */\n.tp-tidy .tps-strip { display: flex; align-items: center; gap: 10px; min-height: 54px; flex-shrink: 0; }\n.tp-tidy .tps-strip + .tps-strip { margin-top: 0; }\n.tp-tidy .tps-kept .tps-pic { opacity: 1; }\n.tp-item { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }\n.tp-item > * { min-width: 0; }\n.tp-item-name, .tp-item-fact { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-item-name { font-size: 13.5px; font-weight: 700; line-height: 18px; }\n.tp-item-fact { font-size: 12px; line-height: 16px; color: var(--tp-dim); }\n.tp-item-action { flex-shrink: 0; background: color-mix(in srgb, var(--tp-ink) 11%, transparent); }\n.tp-item-action:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 20%, transparent); }\n.tp-kept-list { display: flex; flex-direction: column; flex: 1; }\n.tp-kept-list :is(.tp-long, .tp-block) { gap: 6px; }\n.tp-kept-list .tps-strip { background: var(--tp-card, var(--tp-row)); }\n\n.tp-tidy-list { display: flex; align-items: center; gap: 7px; padding: 10px 4px 3px; font-size: 13px; font-weight: 700; }\n.tp-tidy-list > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-tidy-list:first-child { padding-top: 2px; }\n.tp-block:not(:first-child) > .tp-tidy-list:first-child { padding-top: 10px; }\n.tp-tidy-list small { font-size: 12px; color: var(--tp-dim); }\n.tp-song { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--tp-ink) 38%, transparent); }\n.tp-song-mark { display: flex; align-items: center; gap: 6px; padding: 3px 6px 2px; font-size: 12px; font-weight: 700; }\n.tp-song-mark svg { width: 14px; height: 14px; }\n/* Between the kinds and the list, as high for every kind */\n.tp-tidy-bar { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px 8px; flex-shrink: 0; }\n.tp-bar-hint { flex: 1; min-width: 0; font-size: 12px; line-height: 1.3; color: var(--tp-dim); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }\n.tp-tidy-bar .tp-option { height: 32px; }\n.tp-menu { min-width: 0; }\n.tp-menu-bare { flex-shrink: 0; }\n.tp-menu > .tp-option { max-width: 100%; }\n.tp-menu > .tp-option > span:last-child svg { width: 11px; height: 11px; opacity: 0.7; }\n.tp-kept-toggle { flex-shrink: 0; }\n.tp-master { margin-inline-start: auto; padding: 9px; border: 0; background: none; color: inherit; display: inline-flex; flex-shrink: 0; cursor: pointer; }\n.tp-master:disabled { opacity: 0.4; cursor: default; }\n.tp-menu-panel {\n    position: absolute;\n    top: 38px;\n    inset-inline: 14px;\n    max-height: min(280px, calc(100cqh - 190px));\n    overflow-y: auto;\n    padding: 10px;\n    border-radius: 13px;\n    background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325;\n    box-shadow: 0 0 0 1px color-mix(in srgb, var(--tp-ink) 14%, transparent), 0 14px 34px rgba(0, 0, 0, 0.5);\n}\n.tp-menu-title { margin: 2px 2px 7px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }\n.tp-chips { display: flex; flex-wrap: wrap; gap: 5px; }\n.tp-chips + .tp-menu-title { margin-top: 13px; }\n.tp-chips button, .tp-stepper {\n    height: 30px;\n    padding: 0 11px;\n    display: inline-flex;\n    align-items: center;\n    border: 0;\n    border-radius: 9px;\n    background: color-mix(in srgb, var(--tp-ink) 10%, transparent);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 600;\n    font-variant-numeric: tabular-nums;\n    cursor: pointer;\n}\n.tp-chips button:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 19%, transparent); }\n.tp-chips button[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-stepper { padding: 0; cursor: default; }\n.tp-chips .tp-stepper button { width: 30px; padding: 0; justify-content: center; background: none; }\n.tp-stepper button:disabled { opacity: 0.35; cursor: default; }\n.tp-stepper svg { width: 12px; height: 12px; }\n.tp-stepper input { width: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; }\n.tp-scope { margin-bottom: 8px; }\n.tp-joined-ask { padding: 2px; font-size: 13px; line-height: 1.4; }\n.tp-joined-ask p { display: flex; gap: 9px; margin: 0 0 12px; font-weight: 600; }\n.tp-joined-ask p > span:first-child { flex-shrink: 0; margin-top: 2px; }\n.tp-joined-ask > div { display: flex; justify-content: flex-end; gap: 8px; }\n.tp-menu-row { width: 100%; min-height: 34px; padding: 0 8px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 9px; background: none; color: var(--tp-ink); font: inherit; font-size: 13px; font-weight: 600; text-align: start; cursor: pointer; }\n.tp-menu-row:hover { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); }\n.tp-menu-row > span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-menu-row .tp-face { width: 22px; height: 22px; }\n\n/* Two playlists: the shield keeps its tracks, the bin loses them */\n.tp-pair .tp-tool { height: 40px; min-width: 30px; padding: 0 7px; flex-shrink: 0; }\n.tp-pair .tp-tool svg { rotate: 90deg; }\n.tp-side { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 8px 0 5px; display: flex; align-items: center; gap: 7px; border: 0; border-radius: 11px; background: var(--tp-row); color: var(--tp-ink); font: inherit; text-align: start; cursor: pointer; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tp-ink) 22%, transparent); }\n.tp-side:hover { background: var(--tp-row-hover); }\n.tp-side > img, .tp-side-art { width: 30px; height: 30px; flex-shrink: 0; border-radius: 7px; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; }\n.tp-side-text { flex: 1; min-width: 0; }\n.tp-side-text > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-side-text b { font-size: 12.5px; font-weight: 700; line-height: 16px; }\n.tp-side-text small { font-size: 11px; line-height: 14px; color: var(--tp-dim); }\n.tp-side-none { padding-inline-start: 5px; }\n.tp-panel:not(.tps) .tp-side-none b { font-size: 11px; letter-spacing: -0.03em; }\n.tp-side-mark { display: inline-flex; flex-shrink: 0; }\n.tp-side-mark svg { width: 17px; height: 17px; }\n.tp-side-goes { box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tp-side-goes .tp-side-mark { width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 7px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-side-goes .tp-side-mark svg { width: 14px; height: 14px; }\n.tp-tidy-all { padding-inline-end: 1px; }\n\n/* Two titles, one of them chosen */\n.tp-title-tabs { display: flex; gap: 6px; min-width: 0; font-size: inherit; }\nbutton.tp-title-tab { padding-inline: 0; border: 0; background: none; color: var(--tp-ink); font-family: inherit; text-align: start; cursor: pointer; }\n.tp-title-tab[aria-pressed="false"] { opacity: 0.38; }\n@container tp-panel (max-width: 350px) {\n    .tp-item-action b { display: none; }\n    .tp-ticks-undo span { display: none; }\n    .tp-main .tp-footer-slim { gap: 0; padding-inline: 8px; }\n    .tp-main .tp-files { gap: 0; }\n    .tp-main .tp-footer-slim .tp-btn { margin: 0; padding-inline: 6px; }\n}\n@container tp-panel (max-width: 330px) {\n    .tp-files svg { display: none; }\n    .tp-main .tp-files .tp-btn { gap: 0; }\n}\n.tp-title-slash { flex-shrink: 0; overflow: visible; font-weight: 400; opacity: 0.38; }\n.tp-title-tab[aria-pressed="false"]:hover { opacity: 0.7; }\n\n/* A message in the row above the slider */\n.tp-options .tp-copies-done { flex: 1; min-width: 0; padding: 0; }\n.tp-options .tp-copies-done b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-copies .tp-scroll { scrollbar-gutter: stable; }\n.tps .tp-copies > .tp-scroll { padding-inline-end: 0; }\n/* The song and the cleanup have equally high headers. */\n.tps .tps-head, .tps .tp-copies > .tp-header { height: 96px; box-sizing: border-box; }\n@container tp-panel (max-height: 380px) {\n    .tps .tps-head, .tps .tp-copies > .tp-header { height: 64px; }\n    .tp-tidy-bar { height: 38px; padding-bottom: 4px; }\n    .tp-side, .tp-pair .tp-tool { height: 34px; }\n    .tp-side > img, .tp-side-art { width: 26px; height: 26px; }\n}\n@container tp-panel (max-height: 380px) {\n    /* Little room: the message lies over the end of the list. */\n    .tp-copies > .tp-options { position: relative; z-index: 2; height: 0; min-height: 0; padding: 0; }\n    .tp-copies > .tp-options > * { position: absolute; inset: auto 14px 2px; max-width: none; justify-content: flex-end; padding: 4px 9px; border-radius: 9px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; }\n}\n/* With a footer the message stands next to the button, so nothing moves. */\n.tp-footer > .tp-options { flex: 1; min-width: 0; height: auto; padding: 0; gap: 6px; }\n.tp-footer > .tp-options .tp-copies-done { justify-content: flex-start; gap: 8px; font-size: 12px; }\n.tp-footer > .tp-options :is(.tp-copies-done, .tp-shared-note) b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }\n.tp-footer > .tp-options .tp-shared-note { flex-shrink: 1; min-width: 0; max-width: none; margin-inline-start: 0; font-size: 11.5px; }\n.tp-footer > .tp-options .tp-option-on { flex: 1 1 90px; min-width: 84px; max-width: max-content; }\n.tp-footer > .tp-options .tp-option-on ~ .tp-shared-note, .tp-footer > .tp-options .tp-acts:has(.tp-option-on) ~ .tp-shared-note { flex: 1 1 90px; }\n.tp-footer > .tp-options .tp-acts { flex: 0 1 auto; gap: 6px; }\n.tp-footer > .tp-options:empty, .tp-footer:has(.tp-sure) > .tp-options { display: none; }\n.tp-footer > .tp-options ~ * { flex-shrink: 0; margin-inline-start: auto; }\n@container tp-panel (max-width: 560px) {\n    .tp-footer > .tp-options .tp-option:not(.tp-option-on) b { display: none; }\n}\n.tp-more { align-self: center; }\n.tp-acts { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }\n.tp-acts-undo { flex-shrink: 0; }\n.tp-filter { flex-shrink: 1; }\n.tp-search-wrap + .tp-tidy-bar { margin-top: 5px; }\n/* Adding is the thing to do there, not closing. */\n.tps .tps-slide .tps-close-quiet, .tps .tps-slide .tps-close-quiet:hover { background: transparent; box-shadow: none; color: var(--tp-ink); }\n.tp-menu-row small { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tp-dim); }\n.tp-menu-row:disabled { opacity: 0.4; cursor: default; }\n.tp-tidy .tp-header .tp-cover { flex-shrink: 0; cursor: pointer; }\n.tp-empty-add { margin-top: 18px; min-height: 48px; padding: 0 26px; gap: 9px; font-size: 15px; font-weight: 700; border-radius: 14px; }\n.tp-empty-add svg { width: 18px; height: 18px; }\n@container tp-panel (max-height: 380px) {\n    .tp-copies > .tp-options > .tp-acts-idle, .tp-copies > .tp-options:has(> .tp-acts-idle:only-child) { display: none; }\n    .tp-empty:has(.tp-empty-add) .tp-empty-icon { display: none; }\n    .tp-empty-add { margin-top: 8px; min-height: 38px; padding: 0 18px; font-size: 13.5px; }\n}\n';
+  var cleanup_default = '/* What there is to clean up, by kind. Fixed cells: the row never moves. */\n.tp-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 6px 14px 8px; flex-shrink: 0; }\n.tps .tp-kinds { padding-top: 0; }\n.tp-kind {\n    height: 27px;\n    min-width: 0;\n    padding: 0 8px;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    gap: 5px;\n    border: 0;\n    border-radius: 14px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12px;\n    font-weight: 600;\n    white-space: nowrap;\n    cursor: pointer;\n}\n.tp-kind:hover { background: var(--tp-row-hover); }\n.tp-kind-none:not([aria-pressed="true"]) { color: var(--tp-dim); }\n.tp-kind[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-kind svg { width: 13px; height: 13px; flex-shrink: 0; }\n.tp-kind > span:nth-of-type(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-kind b { font-variant-numeric: tabular-nums; }\n.tp-panel:not(.tps) .tp-kind { padding: 0 5px; font-size: 11.5px; gap: 4px; }\n/* Each as wide as its name, so long ones fit. */\n.tp-panel:not(.tps) .tp-kinds { display: flex; flex-wrap: wrap; }\n.tp-panel:not(.tps) .tp-kind { flex: 1 1 auto; }\n.tp-panel { container-name: tp-panel; container-type: size; }\n/* A low panel: one line, the names are in the tooltips. */\n@container tp-panel (max-height: 360px) {\n    .tp-kinds { grid-template-columns: repeat(var(--kinds), minmax(0, 1fr)); }\n    .tp-kind > span:nth-of-type(2) { display: none; }\n}\n\n/* Someone else added it: who, and when */\n.tp-adder { grid-column: 2; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }\n.tp-adder b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }\n.tp-adder-date { flex-shrink: 0; color: var(--tp-dim); }\n.tp-face { width: 18px; height: 18px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, var(--tp-ink) 20%, transparent); color: var(--tp-ink); font-size: 10px; font-weight: 700; }\n.tp-face svg { width: 11px; height: 11px; }\n.tps-strip:has(> .tp-adder) > .tps-art { grid-row: span 3; }\n.tp-row-label > .tp-adder { margin-top: 2px; }\n.tps-shared { display: inline-flex; flex-shrink: 0; }\n.tps-shared svg { width: 14px; height: 14px; }\n/* Above the slider: where it goes, and who else loses it */\n.tp-options { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 33px; padding: 6px 14px 0; flex-shrink: 0; }\n.tp-options + .tps-dock { padding-top: 6px; }\n/* Above the line of the footer, with as much room below as above, in line with the rows. */\n.tp-main:not(.tp-copies) > .tp-options:has(+ .tp-footer) { height: auto; padding: 9px 10px 9px 8px; }\n.tp-option {\n    min-width: 0;\n    height: 26px;\n    padding: 0 9px;\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    border: 0;\n    border-radius: 8px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12px;\n    font-weight: 600;\n    cursor: pointer;\n}\n.tp-option:hover:not(:disabled) { background: var(--tp-row-hover); }\n.tp-option:disabled { opacity: 0.5; cursor: default; }\n.tp-option svg { width: 14px; height: 14px; flex-shrink: 0; }\n.tp-option > b, .tp-shared-note > b { font-weight: inherit; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-option-on { background: var(--tp-ink); color: var(--tp-solid, #1b1b1d); }\n.tp-option-on:hover:not(:disabled) { background: var(--tp-ink); opacity: 0.9; }\n.tp-shared-note { flex-shrink: 0; max-width: calc(100% - 104px); margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }\n.tp-shared-note svg { width: 15px; height: 15px; flex-shrink: 0; }\n\n/* The list of one kind */\n.tp-tidy .tps-strip { display: flex; align-items: center; gap: 10px; min-height: 54px; flex-shrink: 0; }\n.tp-tidy .tps-strip + .tps-strip { margin-top: 0; }\n.tp-tidy .tps-kept .tps-pic { opacity: 1; }\n.tp-item { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }\n.tp-item > * { min-width: 0; }\n.tp-item-name, .tp-item-fact { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-item-name { font-size: 13.5px; font-weight: 700; line-height: 18px; }\n.tp-item-fact { font-size: 12px; line-height: 16px; color: var(--tp-dim); }\n.tp-item-action { flex-shrink: 0; background: color-mix(in srgb, var(--tp-ink) 11%, transparent); }\n.tp-item-action:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 20%, transparent); }\n.tp-kept-list { display: flex; flex-direction: column; flex: 1; }\n.tp-kept-list :is(.tp-long, .tp-block) { gap: 6px; }\n.tp-kept-list .tps-strip { background: var(--tp-card, var(--tp-row)); }\n\n.tp-tidy-list { display: flex; align-items: center; gap: 7px; padding: 10px 4px 3px; font-size: 13px; font-weight: 700; }\n.tp-tidy-list > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-tidy-list:first-child { padding-top: 2px; }\n.tp-block:not(:first-child) > .tp-tidy-list:first-child { padding-top: 10px; }\n.tp-tidy-list small { font-size: 12px; color: var(--tp-dim); }\n.tp-song { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--tp-ink) 38%, transparent); }\n.tp-song-mark { display: flex; align-items: center; gap: 6px; padding: 3px 6px 2px; font-size: 12px; font-weight: 700; }\n.tp-song-mark svg { width: 14px; height: 14px; }\n/* Between the kinds and the list, as high for every kind */\n.tp-tidy-bar { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px 8px; flex-shrink: 0; }\n.tp-bar-hint { flex: 1; min-width: 0; font-size: 12px; line-height: 1.3; color: var(--tp-dim); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }\n.tp-tidy-bar .tp-option { height: 32px; }\n.tp-menu { min-width: 0; }\n.tp-menu-bare { flex-shrink: 0; }\n.tp-menu > .tp-option { max-width: 100%; }\n.tp-menu > .tp-option .tp-face { margin-inline-start: -2px; background-color: color-mix(in srgb, currentColor 20%, transparent); color: inherit; }\n.tp-menu > .tp-option > span:last-child svg { width: 11px; height: 11px; opacity: 0.7; }\n.tp-kept-toggle { flex-shrink: 0; }\n.tp-master { margin-inline-start: auto; padding: 9px; border: 0; background: none; color: inherit; display: inline-flex; flex-shrink: 0; cursor: pointer; }\n.tp-master:disabled { opacity: 0.4; cursor: default; }\n.tp-menu-panel {\n    position: absolute;\n    top: 38px;\n    inset-inline: 14px;\n    max-height: min(280px, calc(100cqh - 190px));\n    overflow-y: auto;\n    padding: 10px;\n    border-radius: 13px;\n    background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325;\n    box-shadow: 0 0 0 1px color-mix(in srgb, var(--tp-ink) 14%, transparent), 0 14px 34px rgba(0, 0, 0, 0.5);\n}\n.tp-menu-title { margin: 2px 2px 7px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }\n.tp-chips { display: flex; flex-wrap: wrap; gap: 5px; }\n.tp-chips + .tp-menu-title { margin-top: 13px; }\n.tp-chips button, .tp-stepper {\n    height: 30px;\n    padding: 0 11px;\n    display: inline-flex;\n    align-items: center;\n    border: 0;\n    border-radius: 9px;\n    background: color-mix(in srgb, var(--tp-ink) 10%, transparent);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 600;\n    font-variant-numeric: tabular-nums;\n    cursor: pointer;\n}\n.tp-chips button:hover:not(:disabled, [aria-pressed="true"]) { background: color-mix(in srgb, var(--tp-ink) 19%, transparent); }\n.tp-chips button[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-stepper { padding: 0; cursor: default; }\n.tp-chips .tp-stepper button { width: 30px; padding: 0; justify-content: center; background: none; }\n.tp-stepper button:disabled { opacity: 0.35; cursor: default; }\n.tp-stepper svg { width: 12px; height: 12px; }\n.tp-stepper input { width: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; }\n/* Whose playlists: two sides, each with what it means */\n.tp-scope { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 3px; display: flex; gap: 3px; border-radius: 12px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }\n.tp-scope button { flex: 1 1 auto; min-width: 0; padding: 0 9px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 9px; background: none; color: var(--tp-dim); font: inherit; text-align: start; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }\n.tp-scope button:hover:not(:disabled) { color: var(--tp-ink); }\n.tp-scope button:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-scope button[aria-pressed="true"] { background: color-mix(in srgb, var(--tp-ink) 15%, transparent); color: var(--tp-ink); cursor: default; }\n.tp-scope button > span:first-child { flex-shrink: 0; }\n.tp-scope svg { display: block; width: 16px; height: 16px; }\n.tp-scope button > span:last-child { min-width: 0; }\n.tp-scope :is(b, small) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-scope b { font-size: 12.5px; font-weight: 700; line-height: 16px; }\n.tp-scope small { font-size: 11px; line-height: 14px; color: var(--tp-dim); }\n.tp-menu-panel .tp-scope { margin-bottom: 12px; }\n@media (prefers-reduced-motion: reduce) { .tp-scope button { transition: none; } }\n.tp-joined-ask { padding: 2px; font-size: 13px; line-height: 1.4; }\n.tp-joined-ask p { display: flex; gap: 9px; margin: 0 0 12px; font-weight: 600; }\n.tp-joined-ask p > span:first-child { flex-shrink: 0; margin-top: 2px; }\n.tp-joined-ask > div { display: flex; justify-content: flex-end; gap: 8px; }\n.tp-menu-row { width: 100%; min-height: 34px; padding: 0 8px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 9px; background: none; color: var(--tp-ink); font: inherit; font-size: 13px; font-weight: 600; text-align: start; cursor: pointer; }\n.tp-menu-row:hover { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); }\n.tp-menu-row > span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-menu-row .tp-face { width: 22px; height: 22px; }\n.tp-menu-row > span:nth-child(3) svg { display: block; width: 13px; height: 13px; }\n/* Who made the playlist: their songs are not to be picked */\n.tp-menu-safe { box-sizing: border-box; margin-top: 5px; color: var(--tp-dim); cursor: default; }\n.tp-menu-safe:hover { background: none; }\n/* The playlist that is open */\n.tp-place { flex-shrink: 0; padding: 0 0 5px; }\n.tp-place .tp-crew-head { padding-inline-start: 2px; }\n\n/* A word above the list: whose songs are not in it, or who loses them */\n.tp-creator-note { flex-shrink: 0; display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 11px; background: color-mix(in srgb, var(--tp-ink) 6%, transparent); font-size: 12.5px; line-height: 1.35; }\n.tp-creator-note > span:first-child { flex-shrink: 0; }\n.tp-creator-note svg { width: 14px; height: 14px; display: block; }\n.tp-loss-note { background: color-mix(in srgb, #ff5c50 17%, transparent); font-size: 13px; font-weight: 700; }\n.tp-loss-note > span:first-child { color: #ff7a70; }\n.tp-loss-note svg { width: 18px; height: 18px; }\n/* Two words side by side */\n.tp-notes { flex-shrink: 0; display: flex; gap: 6px; }\n.tp-notes > div { flex: 1 1 0; min-width: 0; box-sizing: border-box; }\n.tp-notes > div > span:last-child { min-width: 0; overflow-wrap: anywhere; }\n.tp-notes .tp-creator-note { gap: 8px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.3; }\n.tp-notes svg { width: 16px; height: 16px; }\n.tp-crew-title { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0 5px 4px; font-size: 13.5px; font-weight: 700; line-height: 1.25; }\n.tp-crew-title > span { min-width: 0; margin-inline-end: auto; display: flex; flex-direction: column; gap: 2px; }\n.tp-crew-title small { font-size: 12px; font-weight: 500; color: var(--tp-dim); }\n.tp-crew-title small > span { display: inline-block; white-space: nowrap; }\n.tp-crew-title small > span:not(:last-child)::after { content: "•"; margin-inline: 4px; }\n.tp-crew-quiet { padding: 8px 4px 7px; font-size: 13px; font-weight: 700; color: var(--tp-dim); }\n.tp-crew-title .tp-option { flex-shrink: 0; height: 28px; }\n/* By others opens with the playlists: who made each, and the people who added songs,\n   with their face and those songs */\n.tp-crew { display: flex; flex-direction: column; gap: 3px; padding: 4px; margin-bottom: 4px; border-radius: 16px; background: color-mix(in srgb, var(--tp-ink) 5%, transparent); }\n.tp-crew-head { display: flex; align-items: center; gap: 10px; padding: 5px 8px 6px 5px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }\ndiv.tp-crew-head { cursor: default; }\nbutton.tp-crew-head:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 8%, transparent); }\n.tp-crew-head:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-crew-art { --round: 9px; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; overflow: hidden; border: 0; border-radius: var(--round); color: inherit; background: color-mix(in srgb, var(--tp-ink) 14%, transparent); }\n.tp-crew-art img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }\n.tp-crew-art:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 2px; }\n.tp-crew-head .tp-item-name { font-size: 14.5px; }\n.tp-crew-maker { display: flex; align-items: center; gap: 6px; }\n.tp-crew-maker > .tp-face + span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-crew-maker .tp-face { width: 16px; height: 16px; font-size: 9px; }\n.tp-crew-maker svg { display: block; width: 12px; height: 12px; }\n.tp-tidy .tp-person { width: 100%; margin: 0; padding-inline-end: 12px; border: 0; color: inherit; font: inherit; text-align: start; }\n.tp-person:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-person > .tp-face { width: 40px; height: 40px; font-size: 16px; }\n.tp-person > .tp-face svg { width: 18px; height: 18px; }\n.tp-person-songs { flex-shrink: 0; display: flex; }\n.tp-person-songs img { width: 34px; height: 34px; box-sizing: border-box; border-radius: 8px; object-fit: cover; box-shadow: 0 0 0 2px var(--tp-bg-solid, #1f1f1f); transition: margin 0.25s cubic-bezier(0.2, 1, 0.3, 1); }\n.tp-person-songs img + img { margin-inline-start: -14px; }\n.tp-person:hover .tp-person-songs img + img { margin-inline-start: -7px; }\n.tp-person > span:last-child svg, button.tp-crew-head > span:last-child svg { display: block; rotate: -90deg; opacity: 0.7; }\n[dir="rtl"] :is(.tp-person, .tp-crew-head) > span:last-child svg { rotate: 90deg; }\n@container (max-width: 345px) {\n    .tp-person-songs img:nth-child(n + 4) { display: none; }\n    .tp-scope button { padding-inline: 7px; gap: 0; }\n    .tp-scope svg { display: none; }\n    .tp-scope b { font-size: 11.5px; }\n    .tp-notes .tp-creator-note { padding: 6px 8px; font-size: 11.5px; line-height: 1.25; }\n}\n/* Low panels: the buttons above the list say it already. */\n@container (max-height: 440px) {\n    .tp-tidy-bar > .tp-scope { height: 32px; }\n    .tp-tidy-bar > .tp-scope :is(small, svg) { display: none; }\n    .tp-tidy-bar > .tp-scope button { justify-content: center; gap: 0; }\n    .tp-crew-title { padding-block: 0; }\n    .tp-crew-title b:not(.tp-option b) { display: none; }\n}\n\n/* Two playlists: the shield keeps its tracks, the bin loses them */\n.tp-pair .tp-tool { height: 40px; min-width: 30px; padding: 0 7px; flex-shrink: 0; }\n.tp-pair .tp-tool svg { rotate: 90deg; }\n.tp-side { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 8px 0 5px; display: flex; align-items: center; gap: 7px; border: 0; border-radius: 11px; background: var(--tp-row); color: var(--tp-ink); font: inherit; text-align: start; cursor: pointer; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tp-ink) 22%, transparent); }\n.tp-side:hover { background: var(--tp-row-hover); }\n.tp-side > img, .tp-side-art { width: 30px; height: 30px; flex-shrink: 0; border-radius: 7px; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; }\n.tp-side-text { flex: 1; min-width: 0; }\n.tp-side-text > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-side-text b { font-size: 12.5px; font-weight: 700; line-height: 16px; }\n.tp-side-text small { font-size: 11px; line-height: 14px; color: var(--tp-dim); }\n.tp-side-none { padding-inline-start: 5px; }\n.tp-panel:not(.tps) .tp-side-none b { font-size: 11px; letter-spacing: -0.03em; }\n.tp-side-mark { display: inline-flex; flex-shrink: 0; }\n.tp-side-mark svg { width: 17px; height: 17px; }\n.tp-side-goes { box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tp-side-goes .tp-side-mark { width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 7px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-side-goes .tp-side-mark svg { width: 14px; height: 14px; }\n.tp-tidy-all { padding-inline-end: 1px; }\n\n/* Two titles, one of them chosen */\n.tp-title-tabs { display: flex; gap: 6px; min-width: 0; font-size: inherit; }\nbutton.tp-title-tab { padding-inline: 0; border: 0; background: none; color: var(--tp-ink); font-family: inherit; text-align: start; cursor: pointer; }\n.tp-title-tab[aria-pressed="false"] { opacity: 0.38; }\n@container tp-panel (max-width: 350px) {\n    .tp-item-action b { display: none; }\n    .tp-ticks-undo span { display: none; }\n    .tp-main .tp-footer-slim { gap: 0; padding-inline: 8px; }\n    .tp-main .tp-files { gap: 0; }\n    .tp-main .tp-footer-slim .tp-btn { margin: 0; padding-inline: 6px; }\n}\n@container tp-panel (max-width: 330px) {\n    .tp-files svg { display: none; }\n    .tp-main .tp-files .tp-btn { gap: 0; }\n}\n.tp-title-slash { flex-shrink: 0; overflow: visible; font-weight: 400; opacity: 0.38; }\n.tp-title-tab[aria-pressed="false"]:hover { opacity: 0.7; }\n\n/* A message in the row above the slider */\n.tp-options .tp-copies-done { flex: 1; min-width: 0; padding: 0; }\n.tp-options .tp-copies-done b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-copies .tp-scroll { scrollbar-gutter: stable; }\n.tps .tp-copies > .tp-scroll { padding-inline-end: 0; }\n/* The song and the cleanup have equally high headers. */\n.tps .tps-head, .tps .tp-copies > .tp-header { height: 96px; box-sizing: border-box; }\n@container tp-panel (max-height: 380px) {\n    .tps .tps-head, .tps .tp-copies > .tp-header { height: 64px; }\n    .tp-tidy-bar { height: 38px; padding-bottom: 4px; }\n    .tp-side, .tp-pair .tp-tool { height: 34px; }\n    .tp-side > img, .tp-side-art { width: 26px; height: 26px; }\n}\n@container tp-panel (max-height: 380px) {\n    /* Little room: the message lies over the end of the list. */\n    .tp-copies > .tp-options { position: relative; z-index: 2; height: 0; min-height: 0; padding: 0; }\n    .tp-copies > .tp-options > * { position: absolute; inset: auto 14px 2px; max-width: none; justify-content: flex-end; padding: 4px 9px; border-radius: 9px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; }\n}\n/* With a footer the message stands next to the button, so nothing moves. */\n.tp-footer > .tp-options { flex: 1; min-width: 0; height: auto; padding: 0; gap: 6px; }\n.tp-footer > .tp-options .tp-copies-done { justify-content: flex-start; gap: 8px; font-size: 12px; }\n.tp-footer > .tp-options :is(.tp-copies-done, .tp-shared-note) b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }\n.tp-footer > .tp-options .tp-shared-note { flex-shrink: 1; min-width: 0; max-width: none; margin-inline-start: 0; font-size: 11.5px; }\n.tp-footer > .tp-options .tp-option-on { flex: 1 1 90px; min-width: 84px; max-width: max-content; }\n.tp-footer > .tp-options .tp-option-on ~ .tp-shared-note, .tp-footer > .tp-options .tp-acts:has(.tp-option-on) ~ .tp-shared-note { flex: 1 1 90px; }\n.tp-footer > .tp-options .tp-acts { flex: 0 1 auto; gap: 6px; }\n.tp-footer > .tp-options:empty, .tp-footer:has(.tp-sure) > .tp-options { display: none; }\n.tp-footer > .tp-options ~ * { flex-shrink: 0; margin-inline-start: auto; }\n@container tp-panel (max-width: 560px) {\n    .tp-footer > .tp-options .tp-option:not(.tp-option-on) b { display: none; }\n}\n.tp-more { align-self: center; }\n.tp-acts { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }\n.tp-acts-undo { flex-shrink: 0; }\n.tp-filter { flex-shrink: 1; }\n.tp-search-wrap + .tp-tidy-bar { margin-top: 5px; }\n/* Adding is the thing to do there, not closing. */\n.tps .tps-slide .tps-close-quiet, .tps .tps-slide .tps-close-quiet:hover { background: transparent; box-shadow: none; color: var(--tp-ink); }\n.tp-menu-row small { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tp-dim); }\n.tp-menu-row:disabled { opacity: 0.4; cursor: default; }\n.tp-tidy .tp-header .tp-cover { flex-shrink: 0; cursor: pointer; }\n.tp-empty-add { margin-top: 18px; min-height: 48px; padding: 0 26px; gap: 9px; font-size: 15px; font-weight: 700; border-radius: 14px; }\n.tp-empty-add svg { width: 18px; height: 18px; }\n@container tp-panel (max-height: 380px) {\n    .tp-copies > .tp-options > .tp-acts-idle, .tp-copies > .tp-options:has(> .tp-acts-idle:only-child) { display: none; }\n    .tp-empty:has(.tp-empty-add) .tp-empty-icon { display: none; }\n    .tp-empty-add { margin-top: 8px; min-height: 38px; padding: 0 18px; font-size: 13.5px; }\n}\n';
 
   // src/styles/ticks.css
   var ticks_default = '/* Tick boxes. A tick means the track is in there, so it has the color of coming back. */\n.tp-tick-heading { padding: 8px 4px 2px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }\n.tp-tick-heading:first-child { padding-top: 2px; }\n.tp-tick-fold { display: flex; align-items: center; gap: 5px; align-self: flex-start; border: 0; background: none; font-family: inherit; text-align: start; cursor: pointer; }\n.tp-tick-fold:hover { color: var(--tp-ink); }\n.tp-tick-fold svg { width: 11px; height: 11px; transform: rotate(180deg); transition: transform 0.15s ease; }\n.tp-tick-fold[aria-expanded="true"] svg { transform: rotate(-90deg); }\n.tp-ticks-keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }\n.tp-ticks-keys > span { display: inline-flex; align-items: center; gap: 6px; }\n.tp-lists-tools .tp-option { height: 34px; }\n/* Dragging: the row follows the pointer, inside its list */\n.tp-sortable { position: relative; }\n.tp-dragged { position: relative; z-index: 3; cursor: grabbing !important; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5) !important; }\n.tp-tick.tp-dragged, .tp-pl.tp-dragged { background: color-mix(in srgb, var(--tp-ink) 18%, var(--tp-bg)); }\n/* The tick boxes as a grid of covers */\n.tp-ticks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 6px; }\n.tp-ticks-grid > :not(.tp-tick), .tp-ticks-grid > .tp-tick:has(.tp-ask) { grid-column: 1 / -1; }\n.tp-ticks-grid > .tp-tick-fold { justify-self: start; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) { position: relative; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; margin: 0; padding: 6px 6px 7px; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tp-row-art { width: 100%; height: auto; aspect-ratio: 1; border-radius: 7px; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tp-row-art > span { width: 34%; height: 34%; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tp-row-art svg { width: 100%; height: 100%; }\n.tp-ticks-grid .tp-row-label { flex: none; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-ticks-grid .tp-check { position: absolute; top: 11px; inset-inline-end: 11px; width: 20px; height: 20px; }\n.tp-ticks-grid .tp-check:not(.tp-check-in) { background: rgba(0, 0, 0, 0.6); border-color: rgba(255, 255, 255, 0.75); color: #ffffff; }\n.tp-ticks-grid .tp-tick-will { position: absolute; top: 11px; inset-inline-start: 11px; width: 20px; height: 20px; justify-content: center; gap: 0; border-radius: 5px; background: rgba(0, 0, 0, 0.72); color: #ffffff; font-size: 0; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tps-shared { position: absolute; top: 35px; inset-inline-end: 11px; padding: 3px; border-radius: 5px; background: rgba(0, 0, 0, 0.72); color: #ffffff; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tps-shared ~ .tps-shared { top: 59px; }\n.tp-tick .tps-shared { color: var(--tp-dim); }\n.tp-tick-active { outline: 2px solid color-mix(in srgb, var(--tp-ink) 55%, transparent); outline-offset: -2px; }\n.tp-check-in { background: var(--tp-keep); border-color: var(--tp-keep); color: var(--tp-on-keep); }\n.tp-tick[data-change="add"] { box-shadow: inset 3px 0 0 var(--tp-keep); }\n.tp-tick[data-change="remove"] { box-shadow: inset 3px 0 0 var(--tp-cut); }\n.tp-tick[data-change="remove"] .tp-row-label { text-decoration: line-through; opacity: 0.7; }\n.tp-tick[data-change="remove"] .tp-check { border-color: var(--tp-cut); }\n.tp-tick-will { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; }\n.tp-tick-will svg { width: 11px; height: 11px; }\n.tp-ticks-how { font-weight: 500; color: var(--tp-dim); }\n.tp-ticks .tp-header .tp-cover { flex-shrink: 0; }\n.tp-ticks-note { min-width: 0; font-size: 12px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }\n.tp-ticks .tp-shared-note { flex-shrink: 1; min-width: 0; max-width: none; margin-inline-start: 0; }\n.tp-ticks .tp-footer-end { flex-shrink: 0; }\n.tp-ticks-open { flex-shrink: 0; }\n.tp-move { margin-inline-end: auto; }\n@container tp-panel (max-width: 400px) {\n    .tp-options:has(.tp-shared-note) .tp-option:not(.tp-option-on) b { display: none; }\n    .tp-options:has(.tp-shared-note) .tp-option:not(.tp-option-on) { flex-shrink: 0; }\n}\nbutton.tp-pick, button.tp-new-row { width: 100%; border: 0; font: inherit; text-align: start; color: var(--tp-ink); }\n';

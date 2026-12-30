@@ -23,7 +23,7 @@ const place = (list, position, added) => {
 };
 
 // Runs the extension without its UI and returns the internals under test.
-function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = null, fetch, joined = [], members, liked = new Set([TRACK]), library = [], platform = "Win32" } = {}) {
+function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = null, fetch, joined = [], owner, members, liked = new Set([TRACK]), library = [], platform = "Win32" } = {}) {
     const calls = { add: [], remove: [], reads: [], liked: [], unliked: [], pages: [] };
     const fail = { add: new Set(), remove: new Set(), read: new Set(), late: new Set() };
     const name = (uri) => uri.split(":")[2];
@@ -82,6 +82,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
                         name: id,
                         canAdd: true,
                         isOwnedBySelf: !joined.includes(id),
+                        owner: joined.includes(id) && owner ? { uri: owner } : undefined,
                         totalLength: playlists[id].length,
                     })),
                 }),
@@ -1200,13 +1201,57 @@ test("tracks of others are only offered in playlists of your own", async () => {
     const by = { addedBy: { uri: "spotify:user:ada" } };
     const app = load(
         { mine: [full("1", "One", by)], theirs: [full("2", "Two", by)] },
-        { joined: ["theirs"] }
+        { joined: ["theirs"], owner: "spotify:user:cleo" }
     );
     await app.playlistIndex.sync();
     assert.equal(found(app.findOthers()), "1");
     assert.equal(app.cleanupCounts.read().others, 1);
     // The others have to be asked for.
     assert.equal(found(app.findOthers(true)), "2");
+});
+
+test("in the playlist of someone else, the songs of its creator are left alone", async () => {
+    const old = "2015-01-01T00:00:00Z";
+    const by = (id, extra) => ({
+        addedBy: { uri: `spotify:user:${id}` },
+        addedAt: old,
+        isPlayable: false,
+        ...extra,
+    });
+    const theirs = () => [
+        full("1", "One", by("cleo")),
+        full("2", "Two", by("ada")),
+        full("3", "Three", by("me")),
+        full("4", "Four", { addedAt: old, isPlayable: false }), // nobody knows whose
+    ];
+    const lists = { mine: [full("5", "Five", by("cleo"))], theirs: theirs() };
+    const app = load(lists, { joined: ["theirs"], owner: "spotify:user:cleo" });
+    await app.playlistIndex.sync();
+    assert.equal(found(app.findOthers(true)), "2");
+    assert.equal(found(app.findUnplayable(true)), "2 3");
+    assert.equal(found(app.findForgotten(true)), "2 3");
+    // In your own playlist everyone else's songs are offered.
+    assert.equal(found(app.findOthers()), "5");
+
+    // Without knowing who made it, nothing is.
+    const unsure = load({ theirs: theirs() }, { joined: ["theirs"] });
+    await unsure.playlistIndex.sync();
+    assert.equal(found(unsure.findOthers(true)), "");
+    assert.equal(found(unsure.findUnplayable(true)), "");
+});
+
+test("the same song from someone else is not taken for the one that was ticked", async () => {
+    const by = (id) => ({ addedBy: { uri: `spotify:user:${id}` } });
+    const lists = { theirs: [full("2", "Two", by("ada"))] };
+    const app = load(lists, { joined: ["theirs"], owner: "spotify:user:cleo" });
+    await app.playlistIndex.sync();
+    const groups = app.findOthers(true);
+    // Ada's copy went in the meantime, and the creator added the same song.
+    lists.theirs = [{ ...full("2", "Two", by("cleo")), uid: "new" }];
+    const { removed, failures } = await app.purgePicked(groups, { kind: "others" });
+    assert.equal(removed, 0);
+    assert.deepEqual(plain(failures), ["theirs"]);
+    assert.equal(lists.theirs.length, 1);
 });
 
 test("names come from the profile, else from the members of the playlist", async () => {

@@ -106,6 +106,7 @@
 .tp-menu { min-width: 0; }
 .tp-menu-bare { flex-shrink: 0; }
 .tp-menu > .tp-option { max-width: 100%; }
+.tp-menu > .tp-option .tp-face { margin-inline-start: -2px; background-color: color-mix(in srgb, currentColor 20%, transparent); color: inherit; }
 .tp-menu > .tp-option > span:last-child svg { width: 11px; height: 11px; opacity: 0.7; }
 .tp-kept-toggle { flex-shrink: 0; }
 .tp-master { margin-inline-start: auto; padding: 9px; border: 0; background: none; color: inherit; display: inline-flex; flex-shrink: 0; cursor: pointer; }
@@ -139,14 +140,27 @@
     font-variant-numeric: tabular-nums;
     cursor: pointer;
 }
-.tp-chips button:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 19%, transparent); }
+.tp-chips button:hover:not(:disabled, [aria-pressed="true"]) { background: color-mix(in srgb, var(--tp-ink) 19%, transparent); }
 .tp-chips button[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }
 .tp-stepper { padding: 0; cursor: default; }
 .tp-chips .tp-stepper button { width: 30px; padding: 0; justify-content: center; background: none; }
 .tp-stepper button:disabled { opacity: 0.35; cursor: default; }
 .tp-stepper svg { width: 12px; height: 12px; }
 .tp-stepper input { width: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; }
-.tp-scope { margin-bottom: 8px; }
+/* Whose playlists: two sides, each with what it means */
+.tp-scope { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 3px; display: flex; gap: 3px; border-radius: 12px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }
+.tp-scope button { flex: 1 1 auto; min-width: 0; padding: 0 9px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 9px; background: none; color: var(--tp-dim); font: inherit; text-align: start; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+.tp-scope button:hover:not(:disabled) { color: var(--tp-ink); }
+.tp-scope button:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }
+.tp-scope button[aria-pressed="true"] { background: color-mix(in srgb, var(--tp-ink) 15%, transparent); color: var(--tp-ink); cursor: default; }
+.tp-scope button > span:first-child { flex-shrink: 0; }
+.tp-scope svg { display: block; width: 16px; height: 16px; }
+.tp-scope button > span:last-child { min-width: 0; }
+.tp-scope :is(b, small) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-scope b { font-size: 12.5px; font-weight: 700; line-height: 16px; }
+.tp-scope small { font-size: 11px; line-height: 14px; color: var(--tp-dim); }
+.tp-menu-panel .tp-scope { margin-bottom: 12px; }
+@media (prefers-reduced-motion: reduce) { .tp-scope button { transition: none; } }
 .tp-joined-ask { padding: 2px; font-size: 13px; line-height: 1.4; }
 .tp-joined-ask p { display: flex; gap: 9px; margin: 0 0 12px; font-weight: 600; }
 .tp-joined-ask p > span:first-child { flex-shrink: 0; margin-top: 2px; }
@@ -155,6 +169,74 @@
 .tp-menu-row:hover { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); }
 .tp-menu-row > span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tp-menu-row .tp-face { width: 22px; height: 22px; }
+.tp-menu-row > span:nth-child(3) svg { display: block; width: 13px; height: 13px; }
+/* Who made the playlist: their songs are not to be picked */
+.tp-menu-safe { box-sizing: border-box; margin-top: 5px; color: var(--tp-dim); cursor: default; }
+.tp-menu-safe:hover { background: none; }
+/* The playlist that is open */
+.tp-place { flex-shrink: 0; padding: 0 0 5px; }
+.tp-place .tp-crew-head { padding-inline-start: 2px; }
+
+/* A word above the list: whose songs are not in it, or who loses them */
+.tp-creator-note { flex-shrink: 0; display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 11px; background: color-mix(in srgb, var(--tp-ink) 6%, transparent); font-size: 12.5px; line-height: 1.35; }
+.tp-creator-note > span:first-child { flex-shrink: 0; }
+.tp-creator-note svg { width: 14px; height: 14px; display: block; }
+.tp-loss-note { background: color-mix(in srgb, #ff5c50 17%, transparent); font-size: 13px; font-weight: 700; }
+.tp-loss-note > span:first-child { color: #ff7a70; }
+.tp-loss-note svg { width: 18px; height: 18px; }
+/* Two words side by side */
+.tp-notes { flex-shrink: 0; display: flex; gap: 6px; }
+.tp-notes > div { flex: 1 1 0; min-width: 0; box-sizing: border-box; }
+.tp-notes > div > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.tp-notes .tp-creator-note { gap: 8px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+.tp-notes svg { width: 16px; height: 16px; }
+.tp-crew-title { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0 5px 4px; font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+.tp-crew-title > span { min-width: 0; margin-inline-end: auto; display: flex; flex-direction: column; gap: 2px; }
+.tp-crew-title small { font-size: 12px; font-weight: 500; color: var(--tp-dim); }
+.tp-crew-title small > span { display: inline-block; white-space: nowrap; }
+.tp-crew-title small > span:not(:last-child)::after { content: "•"; margin-inline: 4px; }
+.tp-crew-quiet { padding: 8px 4px 7px; font-size: 13px; font-weight: 700; color: var(--tp-dim); }
+.tp-crew-title .tp-option { flex-shrink: 0; height: 28px; }
+/* By others opens with the playlists: who made each, and the people who added songs,
+   with their face and those songs */
+.tp-crew { display: flex; flex-direction: column; gap: 3px; padding: 4px; margin-bottom: 4px; border-radius: 16px; background: color-mix(in srgb, var(--tp-ink) 5%, transparent); }
+.tp-crew-head { display: flex; align-items: center; gap: 10px; padding: 5px 8px 6px 5px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+div.tp-crew-head { cursor: default; }
+button.tp-crew-head:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 8%, transparent); }
+.tp-crew-head:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }
+.tp-crew-art { --round: 9px; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; overflow: hidden; border: 0; border-radius: var(--round); color: inherit; background: color-mix(in srgb, var(--tp-ink) 14%, transparent); }
+.tp-crew-art img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.tp-crew-art:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 2px; }
+.tp-crew-head .tp-item-name { font-size: 14.5px; }
+.tp-crew-maker { display: flex; align-items: center; gap: 6px; }
+.tp-crew-maker > .tp-face + span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tp-crew-maker .tp-face { width: 16px; height: 16px; font-size: 9px; }
+.tp-crew-maker svg { display: block; width: 12px; height: 12px; }
+.tp-tidy .tp-person { width: 100%; margin: 0; padding-inline-end: 12px; border: 0; color: inherit; font: inherit; text-align: start; }
+.tp-person:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }
+.tp-person > .tp-face { width: 40px; height: 40px; font-size: 16px; }
+.tp-person > .tp-face svg { width: 18px; height: 18px; }
+.tp-person-songs { flex-shrink: 0; display: flex; }
+.tp-person-songs img { width: 34px; height: 34px; box-sizing: border-box; border-radius: 8px; object-fit: cover; box-shadow: 0 0 0 2px var(--tp-bg-solid, #1f1f1f); transition: margin 0.25s cubic-bezier(0.2, 1, 0.3, 1); }
+.tp-person-songs img + img { margin-inline-start: -14px; }
+.tp-person:hover .tp-person-songs img + img { margin-inline-start: -7px; }
+.tp-person > span:last-child svg, button.tp-crew-head > span:last-child svg { display: block; rotate: -90deg; opacity: 0.7; }
+[dir="rtl"] :is(.tp-person, .tp-crew-head) > span:last-child svg { rotate: 90deg; }
+@container (max-width: 345px) {
+    .tp-person-songs img:nth-child(n + 4) { display: none; }
+    .tp-scope button { padding-inline: 7px; gap: 0; }
+    .tp-scope svg { display: none; }
+    .tp-scope b { font-size: 11.5px; }
+    .tp-notes .tp-creator-note { padding: 6px 8px; font-size: 11.5px; line-height: 1.25; }
+}
+/* Low panels: the buttons above the list say it already. */
+@container (max-height: 440px) {
+    .tp-tidy-bar > .tp-scope { height: 32px; }
+    .tp-tidy-bar > .tp-scope :is(small, svg) { display: none; }
+    .tp-tidy-bar > .tp-scope button { justify-content: center; gap: 0; }
+    .tp-crew-title { padding-block: 0; }
+    .tp-crew-title b:not(.tp-option b) { display: none; }
+}
 
 /* Two playlists: the shield keeps its tracks, the bin loses them */
 .tp-pair .tp-tool { height: 40px; min-width: 30px; padding: 0 7px; flex-shrink: 0; }

@@ -137,9 +137,22 @@ export default {
     logLooks: "Senin görünümün, senin dilin|Beş görünüm, on iki renk ve 11 dil.",
     byMe: "Benim eklediklerim",
     scopeTitle: "Kimin playlistleri",
-    scopeMine: "Benim",
-    scopeJoined: "Başkasının",
     joinedAsk: "Bu playlistler başkasına ait. Oradan sildiğin şarkılar, o playlisti kullanan herkes için silinir.",
+    othersLoss: "Sildiğin şarkı onlardan da gider.",
+    listsMine: "Benim playlistlerim",
+    listsJoined: "Ortak olduklarım",
+    madeByMe: "Sen oluşturdun",
+    madeByOthers: "Başkası oluşturdu",
+    crewMine: "Senin playlistlerine şarkı ekleyenler",
+    showAll: "Hepsini göster",
+    createdBy: "Oluşturan: {name}",
+    creatorSafe: "Oluşturanın şarkıları korunur.",
+    creatorsFound: "Oluşturan kişi: {count}",
+    playlistsFound: "Playlist: {count}",
+    crewQuiet: "Yalnızca oluşturanın veya senin şarkıların olanlar",
+    you: "Sen",
+    mineFound: "Senin eklediğin: {count}",
+    creatorNote: "Playlisti oluşturan kişinin şarkıları korunur ve gösterilmez.",
     joinedShow: "Yine de göster",
     kindVersions: "Sürümler",
     kindUnplayable: "Çalınamayan",
@@ -389,6 +402,12 @@ export default {
         "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
     logSmall161:
         "Her şarkıya bir sıra|“En çok kaydedilenler” artık 1, 2, 3, 4 diye sayıyor. Önceden aynı sayıda playlist'te olan şarkılar aynı numarayı alıyor, sonraki numara atlıyordu.",
+    logCrew:
+        "Başkaları, playlist playlist|Playlistlerine kimlerin şarkı eklediğini ve ortak olduğun bütün playlistleri gör: kim oluşturmuş, kimler eklemiş, kaç şarkı senin. Kapağa tıklayınca playlist açılır.",
+    logCreator:
+        "Oluşturanın şarkıları güvende|Başkasının oluşturduğu playlistlerde Sürümler, Çalınamayan, Unutulan ve Başkaları, oluşturanın eklediği şarkıları göstermez.",
+    logWho:
+        "Daha anlaşılır seçimler|Playlistin içindeki menüde yalnızca oraya şarkı ekleyenler var, sayılarıyla. Kendi fotoğrafın da görünüyor.",
     logSmooth:
         "Uzun listeler akıcı kalıyor|“En çok eklenen”, playlist sayfası, Temizlik ve Geçmiş artık yalnızca görünen şarkıları sayfada tutuyor. Binlerce şarkıda bile yavaşlamıyor ve listeler “Daha fazla göster” olmadan sonuna kadar kayıyor.",
     logRanking:

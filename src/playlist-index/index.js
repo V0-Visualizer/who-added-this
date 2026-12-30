@@ -124,6 +124,8 @@ export const playlistIndex = {
     },
 
     storePlaylistContents(plMeta, items) {
+        // Not every list of playlists says who made them. What is known stays.
+        const owner = plMeta.owner || this.playlists.get(plMeta.uri)?.owner || null;
         this.removePlaylistFromReverseIndex(plMeta.uri);
 
         const tracksById = new Map();
@@ -186,6 +188,7 @@ export const playlistIndex = {
             print: fingerprint(items),
             open: Boolean(plMeta.open),
             own: Boolean(plMeta.own),
+            owner,
             mixed,
             tracksById,
         };
@@ -301,6 +304,10 @@ export const playlistIndex = {
                 cached.open = pl.open;
                 if (cached.own !== pl.own) {
                     cached.own = pl.own;
+                    this.revision++;
+                }
+                if (pl.owner && cached.owner !== pl.owner) {
+                    cached.owner = pl.owner;
                     this.revision++;
                 }
                 if (pl.imageUrl) cached.imageUrl = pl.imageUrl;

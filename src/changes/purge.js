@@ -248,6 +248,11 @@ export async function purgePicked(
                     same.find((other) => other === items[track.index]) ||
                     (same.length === 1 ? same[0] : null);
                 if (!item) throw new Error("the playlist has changed");
+                // The same song, but from another person: not the one that was ticked.
+                const isOwn = playlistIndex.playlists.get(group.uri)?.own;
+                if (!isOwn && (item.addedBy?.uri || null) !== (track.addedBy || null)) {
+                    throw new Error("the entry belongs to someone else");
+                }
                 if (both && !both.has(items.indexOf(item))) {
                     throw new Error("the other playlist has changed");
                 }

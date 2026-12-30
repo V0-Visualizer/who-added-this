@@ -142,9 +142,22 @@ export default {
     logLooks: "Il tuo stile, la tua lingua|Cinque stili, dodici colori e 11 lingue.",
     byMe: "Aggiunti da me",
     scopeTitle: "Playlist di chi",
-    scopeMine: "Mie",
-    scopeJoined: "Di altri",
     joinedAsk: "Queste playlist sono di qualcun altro. Ciò che rimuovi sparisce per tutti quelli che le usano.",
+    othersLoss: "Ciò che rimuovi sparisce anche per loro.",
+    listsMine: "Le mie playlist",
+    listsJoined: "Condivise con me",
+    madeByMe: "Create da te",
+    madeByOthers: "Create da altri",
+    crewMine: "Chi ha aggiunto brani alle tue playlist",
+    showAll: "Mostra tutti",
+    createdBy: "Creata da {name}",
+    creatorSafe: "I brani di chi l'ha creata sono protetti.",
+    creatorsFound: "Creatori: {count}",
+    playlistsFound: "Playlist: {count}",
+    crewQuiet: "Solo brani di chi l'ha creata o tuoi",
+    you: "Tu",
+    mineFound: "Tuoi: {count}",
+    creatorNote: "I brani di chi ha creato la playlist sono protetti e non vengono mostrati.",
     joinedShow: "Mostrale",
     kindVersions: "Versioni",
     kindUnplayable: "Non riproducibili",
@@ -395,6 +408,12 @@ export default {
         "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
     logSmall161:
         "Un numero per ogni brano|“I più salvati” ora conta 1, 2, 3, 4. Prima i brani presenti in altrettante playlist avevano lo stesso numero, e quello dopo faceva un salto.",
+    logCrew:
+        "Di altri, playlist per playlist|Vedi chi ha aggiunto brani alle tue playlist e tutte quelle che altri condividono con te: chi l’ha creata, chi partecipa e quanti brani sono tuoi. Un clic sulla copertina la apre.",
+    logCreator:
+        "I brani di chi l’ha creata sono al sicuro|In una playlist creata da altri, Pulizia lascia fuori i brani aggiunti da chi l’ha creata. Non vale per Duplicati e Confronta.",
+    logWho:
+        "Scelte più chiare|Il menu di una playlist mostra solo chi ha aggiunto brani, e quanti. Si vede anche la tua foto.",
     logSmooth:
         "Gli elenchi lunghi restano fluidi|“Più salvati”, la pagina di una playlist, Pulizia e Cronologia tengono nella pagina solo i brani in vista. Anche con migliaia di brani non rallentano più, e gli elenchi scorrono fino in fondo senza “Mostra altri”.",
     logRanking:
