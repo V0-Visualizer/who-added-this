@@ -4,14 +4,8 @@ import { activeLocaleTag } from "../i18n/index.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { searchable } from "./search.js";
 
-// As many playlists, the same place.
-function ranked(rows) {
-    let last = null;
-    return rows.map((row, i) => {
-        last = { ...row, rank: last?.count === row.count ? last.rank : i + 1 };
-        return last;
-    });
-}
+// Every song has a place of its own. Those in as many playlists go by name.
+const ranked = (rows) => rows.map((row, i) => ({ ...row, rank: i + 1 }));
 
 // The same songs with Liked Songs as one more playlist. liked: a Set of addresses
 export function withLiked(rows, liked) {

@@ -1,13 +1,13 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.6.0
+// VERSION: 1.6.1
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 // Made from src/ with "npm run build". Changes in this file get lost.
 "use strict";
 (() => {
   // src/constants.js
-  var VERSION = "1.6.0";
+  var VERSION = "1.6.1";
   var STORAGE_KEY = "spicetify_track_purger_history_v1";
   var LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
   var SKIN_STORAGE_KEY = "spicetify_track_purger_skin_v3";
@@ -585,6 +585,7 @@
     logCrash: "An error no longer ends it|If the panel breaks, you can try again or report it on GitHub with the details filled in.",
     logCompat: "Notices changes in Spotify|If an update of Spotify takes away something the extension needs, it tells you what is missing.",
     logSmall151: "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
+    logSmall161: "One number for each song|“Most saved” now counts 1, 2, 3, 4. Before, songs in as many playlists shared a number, and the next one jumped ahead.",
     logRanking: "Most saved|A new page ranks the songs that are in the most of your playlists, as a list or a grid. It has its own icon and key, so the pages after it moved on by one: 1 to 7.",
     logNewHistory: "A new history|Every entry says what was done, to which songs and in which playlists. Click it for the details. Filter by action or time, sort it, and search for any song in it.",
     logCover: "Play from the panel|Click the cover of a song to open it in Spotify, and once more to play it. The settings let you choose what a click does.",
@@ -1015,6 +1016,7 @@
     logCrash: "Hata artık her şeyi bitirmiyor|Panel bozulursa tekrar deneyebilir veya bilgileri doldurulmuş olarak GitHub'da bildirebilirsin.",
     logCompat: "Spotify'daki değişiklikleri fark eder|Bir Spotify güncellemesi eklentinin ihtiyaç duyduğu bir şeyi kaldırırsa neyin eksik olduğunu söyler.",
     logSmall151: "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
+    logSmall161: "Her şarkıya bir sıra|“En çok kaydedilenler” artık 1, 2, 3, 4 diye sayıyor. Önceden aynı sayıda playlist'te olan şarkılar aynı numarayı alıyor, sonraki numara atlıyordu.",
     logRanking: "En çok kaydedilenler|Yeni sayfa, en çok playlist'inde olan şarkıları liste veya ızgara olarak sıralıyor. Kendi ikonu ve tuşu var; bu yüzden sonraki sayfaların tuşu bir kaydı: 1-7.",
     logNewHistory: "Yenilenen geçmiş|Her kayıt ne yapıldığını, hangi şarkılara ve hangi playlist'lerde yapıldığını söylüyor. Ayrıntılar için tıkla. İşleme veya zamana göre filtrele, sırala, içindeki her şarkıyı ara.",
     logCover: "Panelden çal|Bir şarkının kapağına tıklayınca Spotify'da açılır, bir daha tıklayınca çalar. Tıklamanın ne yapacağını ayarlardan seçebilirsin.",
@@ -1445,6 +1447,7 @@
     logCrash: "Un error ya no lo detiene todo|Si el panel falla, puedes reintentar o informar en GitHub con los detalles ya puestos.",
     logCompat: "Detecta cambios en Spotify|Si una actualización de Spotify quita algo que la extensión necesita, te dice qué falta.",
     logSmall151: "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
+    logSmall161: "Un número para cada canción|«Las más guardadas» ahora cuenta 1, 2, 3, 4. Antes, las canciones que estaban en la misma cantidad de playlists compartían número y el siguiente daba un salto.",
     logRanking: "Las más guardadas|Una página nueva ordena las canciones que están en más playlists tuyas, en lista o cuadrícula. Tiene su propio icono y tecla, así que las páginas siguientes avanzan uno: del 1 al 7.",
     logNewHistory: "Historial nuevo|Cada entrada dice qué se hizo, con qué canciones y en qué playlists. Haz clic para ver los detalles. Filtra por acción o fecha, ordénalo y busca cualquier canción.",
     logCover: "Reproduce desde el panel|Haz clic en la portada de una canción para abrirla en Spotify, y otra vez para reproducirla. En los ajustes eliges qué hace el clic.",
@@ -1875,6 +1878,7 @@
     logCrash: "Um erro não encerra mais tudo|Se o painel falhar, você pode tentar de novo ou relatar no GitHub com os detalhes preenchidos.",
     logCompat: "Percebe mudanças no Spotify|Se uma atualização do Spotify remover algo de que a extensão precisa, ela diz o que falta.",
     logSmall151: "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
+    logSmall161: "Um número para cada música|“Mais salvas” agora conta 1, 2, 3, 4. Antes, músicas na mesma quantidade de playlists dividiam o número, e o seguinte dava um salto.",
     logRanking: "Mais salvas|Uma nova página classifica as músicas que estão em mais playlists suas, em lista ou grade. Ela tem ícone e tecla próprios, então as páginas seguintes avançaram uma posição: de 1 a 7.",
     logNewHistory: "Novo histórico|Cada registro diz o que foi feito, com quais músicas e em quais playlists. Clique para ver os detalhes. Filtre por ação ou período, ordene e busque qualquer música.",
     logCover: "Toque pelo painel|Clique na capa de uma música para abri-la no Spotify, e mais uma vez para tocá-la. Nas configurações você escolhe o que o clique faz.",
@@ -2305,6 +2309,7 @@
     logCrash: "Ein Fehler beendet nicht mehr alles|Wenn das Panel abstürzt, kannst du es erneut versuchen oder es mit ausgefüllten Angaben auf GitHub melden.",
     logCompat: "Bemerkt Änderungen in Spotify|Wenn ein Spotify-Update etwas entfernt, das die Erweiterung braucht, sagt sie dir, was fehlt.",
     logSmall151: "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
+    logSmall161: "Eine Nummer für jeden Song|„Am häufigsten gespeichert“ zählt jetzt 1, 2, 3, 4. Vorher teilten sich Songs in gleich vielen Playlists eine Nummer, und die nächste machte einen Sprung.",
     logRanking: "Am häufigsten gespeichert|Eine neue Seite zeigt die Titel, die in den meisten deiner Playlists sind, als Liste oder Raster. Sie hat ein eigenes Symbol und eine eigene Taste, darum sind die Seiten danach um eins weitergerückt: 1 bis 7.",
     logNewHistory: "Neuer Verlauf|Jeder Eintrag sagt, was getan wurde, mit welchen Titeln und in welchen Playlists. Ein Klick zeigt die Details. Filtere nach Aktion oder Zeit, sortiere und suche nach jedem Titel darin.",
     logCover: "Im Panel abspielen|Ein Klick auf das Cover öffnet den Titel in Spotify, ein weiterer spielt ihn ab. In den Einstellungen wählst du, was ein Klick tut.",
@@ -2735,6 +2740,7 @@
     logCrash: "Une erreur n'arrête plus tout|Si le panneau plante, vous pouvez réessayer ou le signaler sur GitHub avec les détails déjà remplis.",
     logCompat: "Remarque les changements de Spotify|Si une mise à jour de Spotify retire quelque chose dont l'extension a besoin, elle vous dit ce qui manque.",
     logSmall151: "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
+    logSmall161: "Un numéro par titre|« Les plus enregistrés » compte maintenant 1, 2, 3, 4. Avant, les titres présents dans autant de playlists partageaient un numéro, et le suivant faisait un saut.",
     logRanking: "Les plus enregistrés|Une nouvelle page classe les titres présents dans le plus de vos playlists, en liste ou en grille. Elle a son icône et sa touche, les pages suivantes avancent donc d’un cran : de 1 à 7.",
     logNewHistory: "Nouvel historique|Chaque entrée dit ce qui a été fait, pour quels titres et dans quelles playlists. Cliquez pour les détails. Filtrez par action ou par date, triez et cherchez n’importe quel titre.",
     logCover: "Écouter depuis le panneau|Cliquez sur la pochette d’un titre pour l’ouvrir dans Spotify, puis encore une fois pour le lire. Les réglages permettent de choisir l’effet du clic.",
@@ -3165,6 +3171,7 @@
     logCrash: "Ошибка больше не останавливает всё|Если панель сломалась, можно повторить или сообщить на GitHub с уже заполненными данными.",
     logCompat: "Замечает изменения в Spotify|Если обновление Spotify убирает что-то нужное расширению, оно скажет, чего не хватает.",
     logSmall151: "Небольшие исправления|Список, который появляется под неподвижной мышью, больше не забирает фокус клавиатуры. У числа треков снова значок ноты.",
+    logSmall161: "Свой номер у каждого трека|«Чаще всего сохранённые» теперь считает 1, 2, 3, 4. Раньше у треков из одинакового числа плейлистов был один номер, а следующий перескакивал вперёд.",
     logRanking: "Чаще всего сохранённые|Новая страница показывает треки, которые есть в наибольшем числе ваших плейлистов, списком или сеткой. У неё свой значок и своя клавиша, поэтому следующие страницы сдвинулись на одну: от 1 до 7.",
     logNewHistory: "Новая история|Каждая запись говорит, что было сделано, с какими треками и в каких плейлистах. Нажмите, чтобы увидеть подробности. Фильтруйте по действию или времени, сортируйте и ищите любой трек.",
     logCover: "Воспроизведение из панели|Нажмите на обложку трека, чтобы открыть его в Spotify, и ещё раз, чтобы включить. В настройках можно выбрать, что делает нажатие.",
@@ -3595,6 +3602,7 @@
     logCrash: "エラーで全部止まらなくなりました|パネルが壊れても、もう一度試すか、詳細が入力済みの状態でGitHubに報告できます。",
     logCompat: "Spotifyの変更に気づきます|Spotifyの更新で必要なものがなくなったとき、何が足りないかを知らせます。",
     logSmall151: "小さな修正|止まっているマウスの下に出たリストが、キーボードのフォーカスを奪わなくなりました。曲数の横に音符のアイコンが戻りました。",
+    logSmall161: "1曲に1つの番号|「よく保存されている曲」の番号が1、2、3、4と続くようになりました。以前は、入っているプレイリストの数が同じ曲は同じ番号になり、次の番号が飛んでいました。",
     logRanking: "よく保存されている曲|最も多くのプレイリストに入っている曲を、リストまたはグリッドで順位表示する新しいページです。専用のアイコンとキーがあるため、後ろのページは1つずつずれて1〜7になりました。",
     logNewHistory: "新しい履歴|何をしたか、どの曲か、どのプレイリストかが各項目に表示されます。クリックすると詳細が開きます。操作や期間で絞り込み、並べ替え、どの曲でも検索できます。",
     logCover: "パネルから再生|曲のカバーをクリックするとSpotifyで開き、もう一度クリックすると再生します。クリックの動作は設定で選べます。",
@@ -4025,6 +4033,7 @@
     logCrash: "오류가 나도 멈추지 않습니다|패널에 문제가 생기면 다시 시도하거나, 세부 정보가 채워진 상태로 GitHub에 신고할 수 있습니다.",
     logCompat: "Spotify의 변화를 알아챕니다|Spotify 업데이트로 필요한 것이 사라지면 무엇이 없는지 알려 줍니다.",
     logSmall151: "작은 수정|멈춰 있는 마우스 아래에 나타난 목록이 더 이상 키보드 포커스를 가져가지 않습니다. 곡 수 옆에 음표 아이콘이 돌아왔습니다.",
+    logSmall161: "곡마다 하나의 번호|‘가장 많이 저장한 곡’의 번호가 이제 1, 2, 3, 4로 이어집니다. 이전에는 같은 수의 플레이리스트에 있는 곡들이 번호를 함께 쓰고 다음 번호가 건너뛰었습니다.",
     logRanking: "가장 많이 저장한 곡|가장 많은 플레이리스트에 들어 있는 곡을 목록이나 그리드로 순위를 매겨 보여주는 새 페이지입니다. 전용 아이콘과 키가 있어 뒤의 페이지는 하나씩 밀려 1~7이 되었습니다.",
     logNewHistory: "새로워진 기록|각 항목이 무엇을 했는지, 어떤 곡과 어떤 플레이리스트인지 알려줍니다. 클릭하면 자세한 내용이 열립니다. 작업이나 기간으로 필터링하고, 정렬하고, 어떤 곡이든 검색하세요.",
     logCover: "패널에서 재생|곡의 커버를 클릭하면 Spotify에서 열리고, 한 번 더 클릭하면 재생됩니다. 클릭 동작은 설정에서 고를 수 있습니다.",
@@ -4455,6 +4464,7 @@
     logCrash: "出错不再全部停止|面板出错时，你可以重试，或在 GitHub 上报告，详细信息已自动填好。",
     logCompat: "能发现 Spotify 的变化|如果 Spotify 更新去掉了扩展需要的内容，它会告诉你缺少什么。",
     logSmall151: "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
+    logSmall161: "每首歌一个序号|“收藏最多”现在按 1、2、3、4 依次编号。以前，所在歌单数量相同的歌曲共用一个序号，下一个序号会跳过几位。",
     logRanking: "收藏最多|新页面按所在歌单数量为歌曲排名，可用列表或网格查看。它有自己的图标和按键，因此后面的页面顺延一位：1 到 7。",
     logNewHistory: "全新的历史记录|每条记录都会说明做了什么、涉及哪些歌曲和哪些歌单。点击查看详情。可按操作或时间筛选、排序，并搜索其中任何一首歌。",
     logCover: "在面板中播放|点击歌曲封面即可在 Spotify 中打开，再点一次即可播放。可在设置中选择点击的作用。",
@@ -4885,6 +4895,7 @@
     logCrash: "Un errore non ferma più tutto|Se il pannello si blocca, puoi riprovare o segnalarlo su GitHub con i dettagli già compilati.",
     logCompat: "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
     logSmall151: "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
+    logSmall161: "Un numero per ogni brano|“I più salvati” ora conta 1, 2, 3, 4. Prima i brani presenti in altrettante playlist avevano lo stesso numero, e quello dopo faceva un salto.",
     logRanking: "I più salvati|Una nuova pagina classifica i brani presenti in più playlist, come elenco o griglia. Ha la sua icona e il suo tasto, quindi le pagine successive avanzano di uno: da 1 a 7.",
     logNewHistory: "Nuova cronologia|Ogni voce dice che cosa è stato fatto, con quali brani e in quali playlist. Fai clic per i dettagli. Filtra per azione o periodo, ordina e cerca qualsiasi brano.",
     logCover: "Riproduci dal pannello|Fai clic sulla copertina di un brano per aprirlo in Spotify, e ancora una volta per riprodurlo. Nelle impostazioni scegli che cosa fa il clic.",
@@ -8990,6 +9001,11 @@ ${letters.slice(0, count2).join("")}…`
 
   // src/settings/changelog.js
   var CHANGELOG = [
+    {
+      version: "1.6.1",
+      date: "2026-12-30",
+      items: [["check", "logSmall161"]]
+    },
     {
       version: "1.6.0",
       date: "2026-12-30",
@@ -14566,13 +14582,7 @@ ${letters.slice(0, count2).join("")}…`
   }
 
   // src/lists/most-saved.js
-  function ranked(rows) {
-    let last = null;
-    return rows.map((row, i) => {
-      last = { ...row, rank: last?.count === row.count ? last.rank : i + 1 };
-      return last;
-    });
-  }
+  var ranked = (rows) => rows.map((row, i) => ({ ...row, rank: i + 1 }));
   function withLiked(rows, liked) {
     const { compare } = new Intl.Collator(activeLocaleTag || "en");
     const all = rows.map(

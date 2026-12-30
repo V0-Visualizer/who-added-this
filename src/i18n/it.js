@@ -393,6 +393,8 @@ export default {
         "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
     logSmall151:
         "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
+    logSmall161:
+        "Un numero per ogni brano|“I più salvati” ora conta 1, 2, 3, 4. Prima i brani presenti in altrettante playlist avevano lo stesso numero, e quello dopo faceva un salto.",
     logRanking:
         "I più salvati|Una nuova pagina classifica i brani presenti in più playlist, come elenco o griglia. Ha la sua icona e il suo tasto, quindi le pagine successive avanzano di uno: da 1 a 7.",
     logNewHistory:

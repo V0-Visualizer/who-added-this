@@ -1007,15 +1007,15 @@ test("the songs in the most playlists: each playlist once, ties share a place", 
     assert.deepEqual(read(), [
         [1, "top", 3],
         [2, "b", 2],
-        [2, "c", 2],
-        [2, "d", 2],
+        [3, "c", 2],
+        [4, "d", 2],
     ]);
     assert.equal(app.mostSaved.read()[0].uri, "spotify:track:top");
     app.playlistIndex.onLocalRemove("spotify:playlist:C", ["top", "b"]);
     assert.deepEqual(read(), [
         [1, "c", 2],
-        [1, "d", 2],
-        [1, "top", 2],
+        [2, "d", 2],
+        [3, "top", 2],
     ]);
 });
 
