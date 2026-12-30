@@ -1,13 +1,13 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.8.0
+// VERSION: 1.8.1
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 // Made from src/ with "npm run build". Changes in this file get lost.
 "use strict";
 (() => {
   // src/constants.js
-  var VERSION = "1.8.0";
+  var VERSION = "1.8.1";
   var STORAGE_KEY = "spicetify_track_purger_history_v1";
   var LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
   var SKIN_STORAGE_KEY = "spicetify_track_purger_skin_v3";
@@ -23,10 +23,11 @@
   var RELEASE_API = "https://api.github.com/repos/V0-Visualizer/who-added-this/releases/latest";
   var UPDATE_STORAGE_KEY = "who_added_this_update_v1";
   var UPDATE_RETRY_MS = 60 * 60 * 1e3;
-  var CDN_DELAY_MS = 60 * 60 * 1e3;
-  var FROM_MARKETPLACE = /^https:\/\/cdn\.jsdelivr\./.test(
-    globalThis.document?.currentScript?.src || ""
-  );
+  var LOADED_FROM = globalThis.document?.currentScript?.src || "";
+  var [CDN] = /^https:\/\/cdn\.jsdelivr\.[a-z]+/.exec(LOADED_FROM) || [];
+  var FROM_MARKETPLACE = Boolean(CDN);
+  var fileOfVersion = (version) => `${CDN}/gh/V0-Visualizer/who-added-this@${version}/who-added-this.js`;
+  var NEWEST_WAIT_MS = 10 * 1e3;
   var GUIDE_DELAY_MS = 1500;
   var GUIDE_STORAGE_KEY = "spicetify_track_purger_guide_v1";
   var SUPPORT_STORAGE_KEY = "spicetify_track_purger_support_v2";
@@ -243,6 +244,121 @@
   }
   var setProtected = (key, info) => setListed("protectedPlaylists", key, info);
   var setIgnored = (uri, info) => setListed("ignoredPlaylists", uri, info);
+
+  // src/settings/updates.js
+  var updates = {
+    listeners: /* @__PURE__ */ new Set(),
+    running: null,
+    // the promise of a check that is under way
+    load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(UPDATE_STORAGE_KEY));
+        if (saved && typeof saved === "object") return saved;
+      } catch {
+      }
+      return {};
+    },
+    save(state) {
+      try {
+        localStorage.setItem(UPDATE_STORAGE_KEY, JSON.stringify(state));
+      } catch {
+      }
+    },
+    isNewer(version, than = VERSION) {
+      const parts = (text) => /^(\d+)\.(\d+)\.(\d+)$/.exec(text)?.slice(1).map(Number);
+      const theirs = parts(version);
+      const ours = parts(than);
+      const at = theirs && ours ? theirs.findIndex((n, i) => n !== ours[i]) : -1;
+      return at !== -1 && theirs[at] > ours[at];
+    },
+    // null, or the newer version. ready: it can be had now. From Marketplace that is only
+    // so once its file was really there, and nothing tells people to update before.
+    available() {
+      const { version, fetched } = this.load();
+      if (!this.isNewer(version)) return null;
+      return { version, ready: !FROM_MARKETPLACE || fetched === version };
+    },
+    // Its file could not be loaded after all. The next check looks again.
+    notReady() {
+      this.save({ ...this.load(), fetched: null });
+    },
+    notify() {
+      for (const fn of this.listeners) fn();
+    },
+    // Says if GitHub answered. Without force it asks once a day, or after an hour if
+    // that failed or the new file was not there yet.
+    async check({ force = false } = {}) {
+      const { checkedAt = 0, triedAt = 0 } = this.load();
+      const within = (time, span) => Math.abs(Date.now() - time) < span;
+      if (this.running) return this.running;
+      if (!force) {
+        if (!userPrefs.checkUpdates) return false;
+        const waiting2 = this.available()?.ready === false;
+        if (within(checkedAt, DAY_MS) && !waiting2) return false;
+        if (within(triedAt, UPDATE_RETRY_MS)) return false;
+      }
+      this.running = this.ask();
+      const answered = await this.running;
+      this.running = null;
+      this.notify();
+      return answered;
+    },
+    // Loads the file of that version. The browser keeps it, so the next start is quick.
+    async isThere(version) {
+      try {
+        const res = await fetch(fileOfVersion(version), {
+          credentials: "omit",
+          signal: AbortSignal.timeout(2e4)
+        });
+        return res.ok && (await res.text()).includes(`// VERSION: ${version}
+`);
+      } catch {
+        return false;
+      }
+    },
+    async ask() {
+      this.save({ ...this.load(), triedAt: Date.now() });
+      try {
+        const res = await fetch(RELEASE_API, {
+          credentials: "omit",
+          signal: AbortSignal.timeout(1e4)
+        });
+        if (!res.ok) return false;
+        const release = await res.json();
+        const version = String(release.tag_name).replace(/^v/, "");
+        if (!/^\d+\.\d+\.\d+$/.test(version)) return false;
+        let { fetched } = this.load();
+        if (FROM_MARKETPLACE && this.isNewer(version) && fetched !== version)
+          fetched = await this.isThere(version) ? version : null;
+        const now = Date.now();
+        this.save({ version, fetched, checkedAt: now, triedAt: now });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  };
+
+  // src/newest.js
+  function startNewest(startThis) {
+    const update = FROM_MARKETPLACE ? updates.available() : null;
+    if (!update?.ready) {
+      startThis();
+      return;
+    }
+    const script = document.createElement("script");
+    const giveUp = () => {
+      clearTimeout(timer);
+      script.onload = script.onerror = null;
+      updates.notReady();
+      startThis();
+    };
+    const timer = setTimeout(giveUp, NEWEST_WAIT_MS);
+    script.onload = () => clearTimeout(timer);
+    script.onerror = giveUp;
+    script.src = fileOfVersion(update.version);
+    document.body.appendChild(script);
+  }
 
   // src/i18n/en.js
   var en_default = {
@@ -586,8 +702,8 @@
     updateNone: "Up to date",
     updateOut: "{version} is out",
     updateGet: "You have {version}. Download the new file and install it again.",
-    updateRestart: "You have {version}. Restart Spotify to get the new one.",
-    updateSoon: "{version} arrives within the hour",
+    updateNow: "You have {version}. Click to update: Spotify reloads.",
+    updateSoon: "{version} is on its way",
     updateFailed: "Could not check",
     updateLabel: "Check for updates",
     updateDesc: "Asks GitHub once a day if there is a new version.",
@@ -624,6 +740,7 @@
     logCompat: "Notices changes in Spotify|If an update of Spotify takes away something the extension needs, it tells you what is missing.",
     logSmall151: "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
     logSmall161: "One number for each song|“Most saved” now counts 1, 2, 3, 4. Before, songs in as many playlists shared a number, and the next one jumped ahead.",
+    logArrive: "Updates that arrive|You are only told about a new version once it can be had. “Settings” has a button that loads it, and a restart of Spotify brings it too. Before, Spotify could keep starting the old version for hours.",
     logIgnore: "Ignore playlists|The crossed-out eye in the Playlists tab leaves a playlist out everywhere: it counts in no number and is never changed. The settings show which ones are ignored.",
     logHideLocked: "Most saved without locked playlists|A switch above the list hides your locked playlists there.",
     logLockedPage: "Everything one click away|Next to the title of the Playlists tab: all playlists, the locked ones, the kept tracks and the ignored ones.",
@@ -1053,8 +1170,8 @@
     updateNone: "Güncel",
     updateOut: "{version} çıktı",
     updateGet: "Sende {version} var. Yeni dosyayı indirip tekrar kur.",
-    updateRestart: "Sende {version} var. Yenisi için Spotify'ı yeniden başlat.",
-    updateSoon: "{version} bir saat içinde geliyor",
+    updateNow: "Sende {version} var. Güncellemek için tıkla, Spotify yeniden yüklenir.",
+    updateSoon: "{version} yolda",
     updateFailed: "Denetlenemedi",
     updateLabel: "Güncellemeleri denetle",
     updateDesc: "Yeni sürüm var mı diye günde bir kez GitHub'a bakar.",
@@ -1091,6 +1208,7 @@
     logCompat: "Spotify'daki değişiklikleri fark eder|Bir Spotify güncellemesi eklentinin ihtiyaç duyduğu bir şeyi kaldırırsa neyin eksik olduğunu söyler.",
     logSmall151: "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
     logSmall161: "Her şarkıya bir sıra|“En çok kaydedilenler” artık 1, 2, 3, 4 diye sayıyor. Önceden aynı sayıda playlist'te olan şarkılar aynı numarayı alıyor, sonraki numara atlıyordu.",
+    logArrive: "Güncelleme artık gerçekten geliyor|Yeni sürüm, ancak alınabilir olduğunda haber veriliyor. “Ayarlar”daki düğme onu yüklüyor, Spotify'ı yeniden başlatmak da yetiyor. Eskiden Spotify saatlerce eski sürümle açılabiliyordu.",
     logIgnore: "Playlistleri yok say|Playlistler sekmesindeki üstü çizili göz bir playlisti her yerden çıkarır: hiçbir sayıya girmez ve asla değiştirilmez. Ayarlar hangilerinin yok sayıldığını gösterir.",
     logHideLocked: "Kilitliler olmadan en çok eklenenler|Listenin üstündeki bir anahtar kilitli playlistlerini orada gizler.",
     logLockedPage: "Hepsi bir tık uzakta|Playlistler sekmesinin başlığının yanında: tüm playlistler, kilitliler, kalan şarkılar ve yok sayılanlar.",
@@ -1520,8 +1638,8 @@
     updateNone: "Al día",
     updateOut: "Ya está la {version}",
     updateGet: "Tienes la {version}. Descarga el archivo nuevo e instálalo otra vez.",
-    updateRestart: "Tienes la {version}. Reinicia Spotify para obtener la nueva.",
-    updateSoon: "{version} llega en menos de una hora",
+    updateNow: "Tienes la {version}. Haz clic para actualizar: Spotify se recarga.",
+    updateSoon: "La {version} está en camino",
     updateFailed: "No se pudo comprobar",
     updateLabel: "Buscar actualizaciones",
     updateDesc: "Pregunta a GitHub una vez al día si hay una versión nueva.",
@@ -1558,6 +1676,7 @@
     logCompat: "Detecta cambios en Spotify|Si una actualización de Spotify quita algo que la extensión necesita, te dice qué falta.",
     logSmall151: "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
     logSmall161: "Un número para cada canción|«Las más guardadas» ahora cuenta 1, 2, 3, 4. Antes, las canciones que estaban en la misma cantidad de playlists compartían número y el siguiente daba un salto.",
+    logArrive: "Las actualizaciones llegan de verdad|Solo se avisa de una versión nueva cuando ya se puede obtener. En «Ajustes» hay un botón que la carga, y también basta con reiniciar Spotify. Antes, Spotify podía seguir abriendo la antigua durante horas.",
     logIgnore: "Ignorar playlists|El ojo tachado de la pestaña Playlists excluye una playlist de todas partes: no cuenta en ningún número y nunca se modifica. Los ajustes muestran cuáles están ignoradas.",
     logHideLocked: "El ranking sin playlists bloqueadas|Un interruptor sobre la lista oculta allí tus playlists bloqueadas.",
     logLockedPage: "Todo a un clic|Junto al título de la pestaña Playlists: todas las playlists, las bloqueadas, las canciones conservadas y las ignoradas.",
@@ -1987,8 +2106,8 @@
     updateNone: "Atualizada",
     updateOut: "A {version} saiu",
     updateGet: "Você tem a {version}. Baixe o arquivo novo e instale de novo.",
-    updateRestart: "Você tem a {version}. Reinicie o Spotify para receber a nova.",
-    updateSoon: "{version} chega em até uma hora",
+    updateNow: "Você tem a {version}. Clique para atualizar: o Spotify recarrega.",
+    updateSoon: "A {version} está a caminho",
     updateFailed: "Não foi possível verificar",
     updateLabel: "Verificar atualizações",
     updateDesc: "Pergunta ao GitHub uma vez por dia se há uma versão nova.",
@@ -2025,6 +2144,7 @@
     logCompat: "Percebe mudanças no Spotify|Se uma atualização do Spotify remover algo de que a extensão precisa, ela diz o que falta.",
     logSmall151: "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
     logSmall161: "Um número para cada música|“Mais salvas” agora conta 1, 2, 3, 4. Antes, músicas na mesma quantidade de playlists dividiam o número, e o seguinte dava um salto.",
+    logArrive: "Atualizações que chegam|Uma versão nova só é anunciada quando já dá para obtê-la. Em “Configurações”, um botão a carrega, e reiniciar o Spotify também basta. Antes, o Spotify podia abrir a antiga por horas.",
     logIgnore: "Ignorar playlists|O olho riscado na aba Playlists deixa uma playlist de fora de tudo: ela não conta em nenhum número e nunca é alterada. As configurações mostram quais estão ignoradas.",
     logHideLocked: "O ranking sem playlists bloqueadas|Um botão acima da lista oculta ali suas playlists bloqueadas.",
     logLockedPage: "Tudo a um clique|Ao lado do título da aba Playlists: todas as playlists, as bloqueadas, as músicas mantidas e as ignoradas.",
@@ -2454,8 +2574,8 @@
     updateNone: "Aktuell",
     updateOut: "{version} ist da",
     updateGet: "Du hast {version}. Lade die neue Datei herunter und installiere sie erneut.",
-    updateRestart: "Du hast {version}. Starte Spotify neu, um die neue zu bekommen.",
-    updateSoon: "{version} kommt innerhalb einer Stunde",
+    updateNow: "Du hast {version}. Klicke zum Aktualisieren, Spotify lädt dann neu.",
+    updateSoon: "{version} ist unterwegs",
     updateFailed: "Prüfung nicht möglich",
     updateLabel: "Nach Updates suchen",
     updateDesc: "Fragt einmal am Tag bei GitHub nach einer neuen Version.",
@@ -2492,6 +2612,7 @@
     logCompat: "Bemerkt Änderungen in Spotify|Wenn ein Spotify-Update etwas entfernt, das die Erweiterung braucht, sagt sie dir, was fehlt.",
     logSmall151: "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
     logSmall161: "Eine Nummer für jeden Song|„Am häufigsten gespeichert“ zählt jetzt 1, 2, 3, 4. Vorher teilten sich Songs in gleich vielen Playlists eine Nummer, und die nächste machte einen Sprung.",
+    logArrive: "Updates kommen wirklich an|Eine neue Version wird erst gemeldet, wenn es sie wirklich gibt. In den „Einstellungen“ lädt ein Knopf sie, ein Neustart von Spotify reicht auch. Vorher konnte Spotify noch stundenlang mit der alten starten.",
     logIgnore: "Playlists ignorieren|Das durchgestrichene Auge im Tab Playlists lässt eine Playlist überall weg: Sie zählt in keiner Zahl und wird nie geändert. Die Einstellungen zeigen, welche ignoriert werden.",
     logHideLocked: "Rangliste ohne gesperrte Playlists|Ein Schalter über der Liste blendet deine gesperrten Playlists dort aus.",
     logLockedPage: "Alles einen Klick entfernt|Neben dem Titel des Tabs Playlists: alle Playlists, die gesperrten, die behaltenen Titel und die ignorierten.",
@@ -2921,8 +3042,8 @@
     updateNone: "À jour",
     updateOut: "La {version} est sortie",
     updateGet: "Vous avez la {version}. Téléchargez le nouveau fichier et réinstallez-le.",
-    updateRestart: "Vous avez la {version}. Redémarrez Spotify pour obtenir la nouvelle.",
-    updateSoon: "{version} arrive d'ici une heure",
+    updateNow: "Vous avez la {version}. Cliquez pour mettre à jour : Spotify se recharge.",
+    updateSoon: "La {version} est en route",
     updateFailed: "Vérification impossible",
     updateLabel: "Rechercher les mises à jour",
     updateDesc: "Demande à GitHub une fois par jour s'il y a une nouvelle version.",
@@ -2959,6 +3080,7 @@
     logCompat: "Remarque les changements de Spotify|Si une mise à jour de Spotify retire quelque chose dont l'extension a besoin, elle vous dit ce qui manque.",
     logSmall151: "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
     logSmall161: "Un numéro par titre|« Les plus enregistrés » compte maintenant 1, 2, 3, 4. Avant, les titres présents dans autant de playlists partageaient un numéro, et le suivant faisait un saut.",
+    logArrive: "Des mises à jour qui arrivent|Une nouvelle version n'est annoncée que lorsqu'elle est disponible. Dans les « Paramètres », un bouton la charge, et redémarrer Spotify suffit aussi. Avant, Spotify pouvait lancer l'ancienne pendant des heures.",
     logIgnore: "Ignorer des playlists|L'œil barré de l'onglet Playlists écarte une playlist de partout : elle ne compte dans aucun nombre et n'est jamais modifiée. Les réglages montrent lesquelles sont ignorées.",
     logHideLocked: "Le classement sans playlists verrouillées|Un interrupteur au-dessus de la liste y masque vos playlists verrouillées.",
     logLockedPage: "Tout à un clic|À côté du titre de l'onglet Playlists : toutes les playlists, les verrouillées, les titres gardés et les ignorées.",
@@ -3388,8 +3510,8 @@
     updateNone: "Последняя версия",
     updateOut: "Вышла {version}",
     updateGet: "У вас {version}. Скачайте новый файл и установите его заново.",
-    updateRestart: "У вас {version}. Перезапустите Spotify, чтобы получить новую.",
-    updateSoon: "{version} появится в течение часа",
+    updateNow: "У вас {version}. Нажмите, чтобы обновить: Spotify перезагрузится.",
+    updateSoon: "{version} уже в пути",
     updateFailed: "Не удалось проверить",
     updateLabel: "Проверять обновления",
     updateDesc: "Раз в день спрашивает у GitHub, есть ли новая версия.",
@@ -3426,6 +3548,7 @@
     logCompat: "Замечает изменения в Spotify|Если обновление Spotify убирает что-то нужное расширению, оно скажет, чего не хватает.",
     logSmall151: "Небольшие исправления|Список, который появляется под неподвижной мышью, больше не забирает фокус клавиатуры. У числа треков снова значок ноты.",
     logSmall161: "Свой номер у каждого трека|«Чаще всего сохранённые» теперь считает 1, 2, 3, 4. Раньше у треков из одинакового числа плейлистов был один номер, а следующий перескакивал вперёд.",
+    logArrive: "Обновления действительно приходят|О новой версии сообщается, только когда её уже можно получить. В «Настройках» её загружает кнопка, и перезапуска Spotify тоже достаточно. Раньше Spotify мог часами запускать старую.",
     logIgnore: "Игнорирование плейлистов|Перечёркнутый глаз на вкладке «Плейлисты» убирает плейлист отовсюду: он не входит ни в один счётчик и никогда не меняется. В настройках видно, какие плейлисты игнорируются.",
     logHideLocked: "Рейтинг без закрытых плейлистов|Переключатель над списком скрывает там закрытые плейлисты.",
     logLockedPage: "Всё в один клик|Рядом с заголовком вкладки «Плейлисты»: все плейлисты, закрытые, оставленные треки и игнорируемые.",
@@ -3855,8 +3978,8 @@
     updateNone: "最新です",
     updateOut: "{version} が出ました",
     updateGet: "現在は {version} です。新しいファイルをダウンロードして、もう一度インストールしてください。",
-    updateRestart: "現在は {version} です。Spotifyを再起動すると新しくなります。",
-    updateSoon: "{version} は1時間以内に届きます",
+    updateNow: "現在は {version} です。クリックすると更新され、Spotifyが再読み込みされます。",
+    updateSoon: "{version} はまもなく届きます",
     updateFailed: "確認できませんでした",
     updateLabel: "アップデートを確認",
     updateDesc: "新しいバージョンがあるか、1日1回GitHubに問い合わせます。",
@@ -3893,6 +4016,7 @@
     logCompat: "Spotifyの変更に気づきます|Spotifyの更新で必要なものがなくなったとき、何が足りないかを知らせます。",
     logSmall151: "小さな修正|止まっているマウスの下に出たリストが、キーボードのフォーカスを奪わなくなりました。曲数の横に音符のアイコンが戻りました。",
     logSmall161: "1曲に1つの番号|「よく保存されている曲」の番号が1、2、3、4と続くようになりました。以前は、入っているプレイリストの数が同じ曲は同じ番号になり、次の番号が飛んでいました。",
+    logArrive: "更新が確実に届きます|新しいバージョンは、入手できるようになってからお知らせします。「設定」のボタンで読み込めます。Spotifyの再起動でも更新されます。以前は、何時間も古いバージョンで起動することがありました。",
     logIgnore: "プレイリストを無視|「プレイリスト」タブの斜線の目で、プレイリストをすべての場所から除外できます。どの数にも含まれず、変更されることもありません。無視中のものは設定で確認できます。",
     logHideLocked: "ロック中を除いたランキング|リストの上のスイッチで、ロック中のプレイリストを隠せます。",
     logLockedPage: "すべてワンクリックで|「プレイリスト」タブのタイトルの横に、すべて、ロック中、残した曲、無視中が並びます。",
@@ -4322,8 +4446,8 @@
     updateNone: "최신 버전",
     updateOut: "{version} 출시됨",
     updateGet: "현재 {version}입니다. 새 파일을 내려받아 다시 설치하세요.",
-    updateRestart: "현재 {version}입니다. Spotify를 다시 시작하면 업데이트됩니다.",
-    updateSoon: "{version}이(가) 한 시간 안에 도착합니다",
+    updateNow: "현재 {version}입니다. 클릭하면 업데이트되고 Spotify가 새로고침됩니다.",
+    updateSoon: "{version} 준비 중",
     updateFailed: "확인하지 못했습니다",
     updateLabel: "업데이트 확인",
     updateDesc: "새 버전이 있는지 하루에 한 번 GitHub에 물어봅니다.",
@@ -4360,6 +4484,7 @@
     logCompat: "Spotify의 변화를 알아챕니다|Spotify 업데이트로 필요한 것이 사라지면 무엇이 없는지 알려 줍니다.",
     logSmall151: "작은 수정|멈춰 있는 마우스 아래에 나타난 목록이 더 이상 키보드 포커스를 가져가지 않습니다. 곡 수 옆에 음표 아이콘이 돌아왔습니다.",
     logSmall161: "곡마다 하나의 번호|‘가장 많이 저장한 곡’의 번호가 이제 1, 2, 3, 4로 이어집니다. 이전에는 같은 수의 플레이리스트에 있는 곡들이 번호를 함께 쓰고 다음 번호가 건너뛰었습니다.",
+    logArrive: "업데이트가 확실히 도착합니다|새 버전은 받을 수 있을 때만 알려 줍니다. “설정”의 버튼으로 불러올 수 있고, Spotify를 다시 시작해도 됩니다. 전에는 Spotify가 몇 시간 동안 이전 버전으로 시작될 수 있었습니다.",
     logIgnore: "플레이리스트 무시|플레이리스트 탭의 줄이 그어진 눈을 누르면 모든 곳에서 제외됩니다. 어떤 숫자에도 포함되지 않고 절대 변경되지 않습니다. 무시된 항목은 설정에서 볼 수 있습니다.",
     logHideLocked: "잠긴 플레이리스트를 뺀 순위|목록 위의 스위치로 잠긴 플레이리스트를 숨길 수 있습니다.",
     logLockedPage: "모두 클릭 한 번으로|플레이리스트 탭 제목 옆에 전체, 잠긴 항목, 남긴 곡, 무시된 항목이 있습니다.",
@@ -4789,8 +4914,8 @@
     updateNone: "已是最新",
     updateOut: "{version} 已发布",
     updateGet: "当前为 {version}。请下载新文件并重新安装。",
-    updateRestart: "当前为 {version}。重启 Spotify 即可更新。",
-    updateSoon: "{version} 将在一小时内到达",
+    updateNow: "当前为 {version}。点击即可更新，Spotify 会重新加载。",
+    updateSoon: "{version} 即将到达",
     updateFailed: "无法检查",
     updateLabel: "检查更新",
     updateDesc: "每天向 GitHub 查询一次是否有新版本。",
@@ -4827,6 +4952,7 @@
     logCompat: "能发现 Spotify 的变化|如果 Spotify 更新去掉了扩展需要的内容，它会告诉你缺少什么。",
     logSmall151: "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
     logSmall161: "每首歌一个序号|“收藏最多”现在按 1、2、3、4 依次编号。以前，所在歌单数量相同的歌曲共用一个序号，下一个序号会跳过几位。",
+    logArrive: "更新真正送达|只有在新版本可以获取时才会提示。“设置”中的按钮可加载新版本，重启 Spotify 也可以。以前 Spotify 可能连续数小时仍启动旧版本。",
     logIgnore: "忽略歌单|“歌单”标签页中带斜线的眼睛可将歌单从所有地方排除：不计入任何数字，也绝不会被更改。设置中会显示哪些歌单已被忽略。",
     logHideLocked: "不含锁定歌单的排行|列表上方的开关可在那里隐藏已锁定的歌单。",
     logLockedPage: "一键直达|“歌单”标签页标题旁：全部歌单、已锁定、已保留的歌曲和已忽略的歌单。",
@@ -5256,8 +5382,8 @@
     updateNone: "Aggiornata",
     updateOut: "È uscita la {version}",
     updateGet: "Hai la {version}. Scarica il nuovo file e installalo di nuovo.",
-    updateRestart: "Hai la {version}. Riavvia Spotify per avere la nuova.",
-    updateSoon: "{version} arriva entro un'ora",
+    updateNow: "Hai la {version}. Fai clic per aggiornare: Spotify si ricarica.",
+    updateSoon: "La {version} è in arrivo",
     updateFailed: "Controllo non riuscito",
     updateLabel: "Controlla gli aggiornamenti",
     updateDesc: "Chiede a GitHub una volta al giorno se c'è una nuova versione.",
@@ -5294,6 +5420,7 @@
     logCompat: "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
     logSmall151: "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
     logSmall161: "Un numero per ogni brano|“I più salvati” ora conta 1, 2, 3, 4. Prima i brani presenti in altrettante playlist avevano lo stesso numero, e quello dopo faceva un salto.",
+    logArrive: "Aggiornamenti che arrivano|Una nuova versione viene segnalata solo quando si può avere. Nelle “Impostazioni” un pulsante la carica, e basta anche riavviare Spotify. Prima Spotify poteva avviare la vecchia per ore.",
     logIgnore: "Ignora playlist|L'occhio barrato nella scheda Playlist esclude una playlist ovunque: non conta in nessun numero e non viene mai modificata. Le impostazioni mostrano quali sono ignorate.",
     logHideLocked: "La classifica senza playlist bloccate|Un interruttore sopra l'elenco vi nasconde le playlist bloccate.",
     logLockedPage: "Tutto a un clic|Accanto al titolo della scheda Playlist: tutte le playlist, quelle bloccate, i brani tenuti e quelle ignorate.",
@@ -9448,80 +9575,13 @@ ${letters.slice(0, count2).join("")}…`
     ];
   }
 
-  // src/settings/updates.js
-  var updates = {
-    listeners: /* @__PURE__ */ new Set(),
-    running: null,
-    // the promise of a check that is under way
-    load() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(UPDATE_STORAGE_KEY));
-        if (saved && typeof saved === "object") return saved;
-      } catch {
-      }
-      return {};
-    },
-    save(state) {
-      try {
-        localStorage.setItem(UPDATE_STORAGE_KEY, JSON.stringify(state));
-      } catch {
-      }
-    },
-    isNewer(version, than = VERSION) {
-      const parts = (text) => /^(\d+)\.(\d+)\.(\d+)$/.exec(text)?.slice(1).map(Number);
-      const theirs = parts(version);
-      const ours = parts(than);
-      const at = theirs && ours ? theirs.findIndex((n, i) => n !== ours[i]) : -1;
-      return at !== -1 && theirs[at] > ours[at];
-    },
-    // null, or the newer version. ready: installing or restarting brings it now.
-    available() {
-      const { version, publishedAt } = this.load();
-      if (!this.isNewer(version)) return null;
-      const ready = !FROM_MARKETPLACE || Date.now() - publishedAt > CDN_DELAY_MS;
-      return { version, ready };
-    },
-    notify() {
-      for (const fn of this.listeners) fn();
-    },
-    // Says if GitHub answered. Without force it asks once a day, or an hour after a failure.
-    async check({ force = false } = {}) {
-      const { checkedAt = 0, triedAt = 0 } = this.load();
-      const within = (time, span) => Math.abs(Date.now() - time) < span;
-      if (this.running) return this.running;
-      if (!force) {
-        if (!userPrefs.checkUpdates) return false;
-        if (within(checkedAt, DAY_MS) || within(triedAt, UPDATE_RETRY_MS)) return false;
-      }
-      this.running = this.ask();
-      const answered = await this.running;
-      this.running = null;
-      this.notify();
-      return answered;
-    },
-    async ask() {
-      this.save({ ...this.load(), triedAt: Date.now() });
-      try {
-        const res = await fetch(RELEASE_API, {
-          credentials: "omit",
-          signal: AbortSignal.timeout(1e4)
-        });
-        if (!res.ok) return false;
-        const release = await res.json();
-        const version = String(release.tag_name).replace(/^v/, "");
-        const publishedAt = Date.parse(release.published_at);
-        if (!/^\d+\.\d+\.\d+$/.test(version) || !publishedAt) return false;
-        const now = Date.now();
-        this.save({ version, publishedAt, checkedAt: now, triedAt: now });
-        return true;
-      } catch {
-        return false;
-      }
-    }
-  };
-
   // src/settings/changelog.js
   var CHANGELOG = [
+    {
+      version: "1.8.1",
+      date: "2026-12-30",
+      items: [["refresh", "logArrive"]]
+    },
     {
       version: "1.8.0",
       date: "2026-12-30",
@@ -17213,6 +17273,7 @@ ${letters.slice(0, count2).join("")}…`
   }
 
   // src/ui/settings/version.js
+  var updateText = FROM_MARKETPLACE ? "updateNow" : "updateGet";
   function useUpdate() {
     const [, redraw] = React.useReducer((n) => n + 1, 0);
     useEffect(() => {
@@ -17231,18 +17292,16 @@ ${letters.slice(0, count2).join("")}…`
     if (FROM_MARKETPLACE) updateOverlay({ tab: "settings" });
     else openPage(`${REPO_URL}/releases/latest`);
   }
+  function getUpdate() {
+    if (FROM_MARKETPLACE) location.reload();
+    else openUpdate();
+  }
   function UpdateRow() {
     const update = useUpdate();
     if (!update?.ready) return null;
     return h(
-      FROM_MARKETPLACE ? "div" : "button",
-      {
-        className: "tp-setting tp-update",
-        ...!FROM_MARKETPLACE && {
-          type: "button",
-          onClick: openUpdate
-        }
-      },
+      "button",
+      { type: "button", className: "tp-setting tp-update", onClick: getUpdate },
       h(
         "span",
         null,
@@ -17254,10 +17313,10 @@ ${letters.slice(0, count2).join("")}…`
         h(
           "span",
           { className: "tp-toggle-desc" },
-          t(FROM_MARKETPLACE ? "updateRestart" : "updateGet", { version: VERSION })
+          t(updateText, { version: VERSION })
         )
       ),
-      svgNode(FROM_MARKETPLACE ? ICONS.refresh : ICONS.download)
+      svgNode(ICONS.download)
     );
   }
   function useVersionCheck() {
@@ -17276,15 +17335,15 @@ ${letters.slice(0, count2).join("")}…`
   function VersionButton() {
     const { update, checking, check, state } = useVersionCheck();
     const version = t("versionRow", { version: VERSION });
-    const getsIt = update?.ready && !FROM_MARKETPLACE;
+    const getsIt = update?.ready;
     return h(
       "button",
       {
         type: "button",
         className: "tp-foot-chip tp-foot-version",
-        title: [version, state, getsIt ? null : t("updateLabel")].filter(Boolean).join(" • "),
+        title: [version, state, getsIt ? t(updateText, { version: VERSION }) : t("updateLabel")].filter(Boolean).join(" • "),
         disabled: checking,
-        onClick: getsIt ? openUpdate : check
+        onClick: getsIt ? getUpdate : check
       },
       svgNode(checking ? ICONS.spinner : getsIt ? ICONS.download : ICONS.refresh),
       h("b", null, VERSION),
@@ -20486,5 +20545,5 @@ button.tp-setting:hover { background: var(--tp-row-hover); }
   }
 
   // src/main.js
-  waitForSpicetify();
+  startNewest(waitForSpicetify);
 })();

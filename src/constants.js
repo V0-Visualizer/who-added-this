@@ -1,4 +1,4 @@
-export const VERSION = "1.8.0";
+export const VERSION = "1.8.1";
 // The keys keep the first name of the extension, so nothing saved gets lost.
 export const STORAGE_KEY = "spicetify_track_purger_history_v1";
 export const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
@@ -15,11 +15,14 @@ export const REPO_URL = "https://github.com/V0-Visualizer/who-added-this";
 export const RELEASE_API = "https://api.github.com/repos/V0-Visualizer/who-added-this/releases/latest";
 export const UPDATE_STORAGE_KEY = "who_added_this_update_v1";
 export const UPDATE_RETRY_MS = 60 * 60 * 1000;
-// Marketplace loads the file from jsDelivr, which may hand out the old one for this long.
-export const CDN_DELAY_MS = 60 * 60 * 1000;
-export const FROM_MARKETPLACE = /^https:\/\/cdn\.jsdelivr\./.test(
-    globalThis.document?.currentScript?.src || ""
-);
+// Marketplace loads the file of the main branch from jsDelivr, which may hand out an old one
+// for many hours. The address of a single version always has the right file.
+const LOADED_FROM = globalThis.document?.currentScript?.src || "";
+const [CDN] = /^https:\/\/cdn\.jsdelivr\.[a-z]+/.exec(LOADED_FROM) || [];
+export const FROM_MARKETPLACE = Boolean(CDN);
+export const fileOfVersion = (version) =>
+    `${CDN}/gh/V0-Visualizer/who-added-this@${version}/who-added-this.js`;
+export const NEWEST_WAIT_MS = 10 * 1000; // then the version that is here starts
 export const GUIDE_DELAY_MS = 1500; // lets the badge find its place first
 export const GUIDE_STORAGE_KEY = "spicetify_track_purger_guide_v1";
 export const SUPPORT_STORAGE_KEY = "spicetify_track_purger_support_v2";

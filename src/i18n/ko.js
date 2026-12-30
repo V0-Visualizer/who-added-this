@@ -353,8 +353,8 @@ export default {
     updateNone: "최신 버전",
     updateOut: "{version} 출시됨",
     updateGet: "현재 {version}입니다. 새 파일을 내려받아 다시 설치하세요.",
-    updateRestart: "현재 {version}입니다. Spotify를 다시 시작하면 업데이트됩니다.",
-    updateSoon: "{version}이(가) 한 시간 안에 도착합니다",
+    updateNow: "현재 {version}입니다. 클릭하면 업데이트되고 Spotify가 새로고침됩니다.",
+    updateSoon: "{version} 준비 중",
     updateFailed: "확인하지 못했습니다",
     updateLabel: "업데이트 확인",
     updateDesc: "새 버전이 있는지 하루에 한 번 GitHub에 물어봅니다.",
@@ -395,6 +395,8 @@ export default {
         "작은 수정|멈춰 있는 마우스 아래에 나타난 목록이 더 이상 키보드 포커스를 가져가지 않습니다. 곡 수 옆에 음표 아이콘이 돌아왔습니다.",
     logSmall161:
         "곡마다 하나의 번호|‘가장 많이 저장한 곡’의 번호가 이제 1, 2, 3, 4로 이어집니다. 이전에는 같은 수의 플레이리스트에 있는 곡들이 번호를 함께 쓰고 다음 번호가 건너뛰었습니다.",
+    logArrive:
+        "업데이트가 확실히 도착합니다|새 버전은 받을 수 있을 때만 알려 줍니다. “설정”의 버튼으로 불러올 수 있고, Spotify를 다시 시작해도 됩니다. 전에는 Spotify가 몇 시간 동안 이전 버전으로 시작될 수 있었습니다.",
     logIgnore:
         "플레이리스트 무시|플레이리스트 탭의 줄이 그어진 눈을 누르면 모든 곳에서 제외됩니다. 어떤 숫자에도 포함되지 않고 절대 변경되지 않습니다. 무시된 항목은 설정에서 볼 수 있습니다.",
     logHideLocked:

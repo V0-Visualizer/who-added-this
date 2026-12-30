@@ -380,8 +380,8 @@ export default {
     updateNone: "À jour",
     updateOut: "La {version} est sortie",
     updateGet: "Vous avez la {version}. Téléchargez le nouveau fichier et réinstallez-le.",
-    updateRestart: "Vous avez la {version}. Redémarrez Spotify pour obtenir la nouvelle.",
-    updateSoon: "{version} arrive d'ici une heure",
+    updateNow: "Vous avez la {version}. Cliquez pour mettre à jour : Spotify se recharge.",
+    updateSoon: "La {version} est en route",
     updateFailed: "Vérification impossible",
     updateLabel: "Rechercher les mises à jour",
     updateDesc: "Demande à GitHub une fois par jour s'il y a une nouvelle version.",
@@ -430,6 +430,8 @@ export default {
         "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
     logSmall161:
         "Un numéro par titre|« Les plus enregistrés » compte maintenant 1, 2, 3, 4. Avant, les titres présents dans autant de playlists partageaient un numéro, et le suivant faisait un saut.",
+    logArrive:
+        "Des mises à jour qui arrivent|Une nouvelle version n'est annoncée que lorsqu'elle est disponible. Dans les « Paramètres », un bouton la charge, et redémarrer Spotify suffit aussi. Avant, Spotify pouvait lancer l'ancienne pendant des heures.",
     logIgnore:
         "Ignorer des playlists|L'œil barré de l'onglet Playlists écarte une playlist de partout : elle ne compte dans aucun nombre et n'est jamais modifiée. Les réglages montrent lesquelles sont ignorées.",
     logHideLocked:

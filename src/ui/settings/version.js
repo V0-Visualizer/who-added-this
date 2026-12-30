@@ -9,6 +9,8 @@ import { svgNode } from "../parts.js";
 import { h, React, useEffect, useState } from "../react.js";
 import { Switch } from "./controls.js";
 
+const updateText = FROM_MARKETPLACE ? "updateNow" : "updateGet";
+
 function useUpdate() {
     const [, redraw] = React.useReducer((n) => n + 1, 0);
     useEffect(() => {
@@ -26,10 +28,17 @@ export function useSettingsLabel() {
     return { label: marked ? `${t("tabSettings")}: ${news}` : t("tabSettings"), marked, news };
 }
 
-// A manual copy goes to the download, Marketplace to the row that says to restart.
+// A manual copy goes to the download, Marketplace to the row that updates: that reloads
+// Spotify, so it says so first.
 export function openUpdate() {
     if (FROM_MARKETPLACE) updateOverlay({ tab: "settings" });
     else openPage(`${REPO_URL}/releases/latest`);
+}
+
+// The next start loads the new version, see newest.js.
+function getUpdate() {
+    if (FROM_MARKETPLACE) location.reload();
+    else openUpdate();
 }
 
 // A new version is there. Nothing without one.
@@ -37,14 +46,8 @@ export function UpdateRow() {
     const update = useUpdate();
     if (!update?.ready) return null;
     return h(
-        FROM_MARKETPLACE ? "div" : "button",
-        {
-            className: "tp-setting tp-update",
-            ...(!FROM_MARKETPLACE && {
-                type: "button",
-                onClick: openUpdate,
-            }),
-        },
+        "button",
+        { type: "button", className: "tp-setting tp-update", onClick: getUpdate },
         h(
             "span",
             null,
@@ -56,10 +59,10 @@ export function UpdateRow() {
             h(
                 "span",
                 { className: "tp-toggle-desc" },
-                t(FROM_MARKETPLACE ? "updateRestart" : "updateGet", { version: VERSION })
+                t(updateText, { version: VERSION })
             )
         ),
-        svgNode(FROM_MARKETPLACE ? ICONS.refresh : ICONS.download)
+        svgNode(ICONS.download)
     );
 }
 
@@ -92,15 +95,17 @@ function useVersionCheck() {
 export function VersionButton() {
     const { update, checking, check, state } = useVersionCheck();
     const version = t("versionRow", { version: VERSION });
-    const getsIt = update?.ready && !FROM_MARKETPLACE;
+    const getsIt = update?.ready;
     return h(
         "button",
         {
             type: "button",
             className: "tp-foot-chip tp-foot-version",
-            title: [version, state, getsIt ? null : t("updateLabel")].filter(Boolean).join(" • "),
+            title: [version, state, getsIt ? t(updateText, { version: VERSION }) : t("updateLabel")]
+                .filter(Boolean)
+                .join(" • "),
             disabled: checking,
-            onClick: getsIt ? openUpdate : check,
+            onClick: getsIt ? getUpdate : check,
         },
         svgNode(checking ? ICONS.spinner : getsIt ? ICONS.download : ICONS.refresh),
         h("b", null, VERSION),
