@@ -140,6 +140,8 @@
     user-select: none;
 }
 .tps-strip + .tps-strip { margin-top: 4px; }
+/* A song can be in hundreds of playlists. Only the strips in sight are drawn. */
+.tps-list > .tps-strip { content-visibility: auto; contain-intrinsic-height: auto 40px; }
 .tps-strip:hover:not([aria-disabled="true"]) { background: var(--tp-card-hover); }
 .tps-strip[aria-disabled="true"] { cursor: default; }
 .tps-art { grid-row: span 2; align-self: center; width: 40px; height: 40px; }

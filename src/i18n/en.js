@@ -390,6 +390,8 @@ export default {
         "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
     logSmall161:
         "One number for each song|“Most saved” now counts 1, 2, 3, 4. Before, songs in as many playlists shared a number, and the next one jumped ahead.",
+    logSmooth:
+        "Long lists stay smooth|“Most saved”, the page of a playlist, Cleanup and History only keep the songs in sight on the page. With thousands of songs they no longer slow down, and these lists scroll to the end without “Show more”.",
     logRanking:
         "Most saved|A new page ranks the songs that are in the most of your playlists, as a list or a grid. It has its own icon and key, so the pages after it moved on by one: 1 to 7.",
     logNewHistory:

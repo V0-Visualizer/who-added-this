@@ -400,6 +400,8 @@ export default {
         "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
     logSmall161:
         "Un numéro par titre|« Les plus enregistrés » compte maintenant 1, 2, 3, 4. Avant, les titres présents dans autant de playlists partageaient un numéro, et le suivant faisait un saut.",
+    logSmooth:
+        "Les longues listes restent fluides|« Les plus ajoutés », la page d’une playlist, Ménage et Historique ne gardent que les titres visibles. Même avec des milliers de titres, rien ne ralentit, et les listes défilent jusqu’au bout sans « Afficher plus ».",
     logRanking:
         "Les plus enregistrés|Une nouvelle page classe les titres présents dans le plus de vos playlists, en liste ou en grille. Elle a son icône et sa touche, les pages suivantes avancent donc d’un cran : de 1 à 7.",
     logNewHistory:

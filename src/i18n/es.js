@@ -395,6 +395,8 @@ export default {
         "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
     logSmall161:
         "Un número para cada canción|«Las más guardadas» ahora cuenta 1, 2, 3, 4. Antes, las canciones que estaban en la misma cantidad de playlists compartían número y el siguiente daba un salto.",
+    logSmooth:
+        "Las listas largas van fluidas|«Más guardadas», la página de una playlist, Limpieza e Historial solo mantienen en la página las canciones a la vista. Con miles de canciones ya no se ralentizan, y las listas llegan al final sin «Mostrar más».",
     logRanking:
         "Las más guardadas|Una página nueva ordena las canciones que están en más playlists tuyas, en lista o cuadrícula. Tiene su propio icono y tecla, así que las páginas siguientes avanzan uno: del 1 al 7.",
     logNewHistory:

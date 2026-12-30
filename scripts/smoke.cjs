@@ -3218,7 +3218,7 @@ const scenarios = {
         const versions = (page) => page.locator(".tp-news h3").evaluateAll((all) =>
             all.map((el) => el.firstChild.textContent)
         );
-        const all = ["1.6.1", "1.6.0", "1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
+        const all = ["1.6.2", "1.6.1", "1.6.0", "1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
         const newer = (version) => all.slice(0, all.indexOf(version));
         const update = { who_added_this_update_v1: "{}" };
         // null: from a time when the version was not written down.
@@ -3622,6 +3622,115 @@ const scenarios = {
                 assert.deepEqual(errors, []);
             })
         );
+    },
+    // Only the rows near the part in sight are in the page, however long the list is.
+    "long lists stay light": async (browser) => {
+        for (const storage of [{}, classic]) {
+            const { page, errors } = await openMock(browser, {
+                storage,
+                setup: () => {
+                    const base = mock.playlists.Unrelated.items[0];
+                    const items = (list) =>
+                        Array.from({ length: 1500 }, (_, i) => ({
+                            ...base,
+                            uri: `spotify:track:long${i}`,
+                            uid: `${list}-${i}`,
+                            name: `Song ${String(i).padStart(4, "0")}`,
+                            artists: [{ name: `Artist ${i}` }],
+                        }));
+                    mock.playlists["Long one"] = { art: "gym", items: items("a") };
+                    mock.playlists["Long two"] = { art: "road", items: items("b") };
+                    const entry = (i) => ({
+                        id: `e${i}`,
+                        timestamp: Date.now() - i * 6e6,
+                        track: { uri: `spotify:track:long${i}`, name: `Song ${i}`, artists: "A" },
+                        removedFromPlaylists: [
+                            { uri: "spotify:playlist:Longone", id: "a", name: "Long one", count: 1, runs: [] },
+                        ],
+                    });
+                    localStorage.setItem(
+                        "spicetify_track_purger_history_v1",
+                        JSON.stringify(Array.from({ length: 90 }, (_, i) => entry(i)))
+                    );
+                },
+            });
+            await page.click(badge);
+            const scroll = (to) =>
+                page.$eval(".tp-scroll", (el, to) => (el.scrollTop = to ?? el.scrollHeight), to);
+            const count = (row) => page.locator(row).count();
+            // Nothing is empty where the list is seen.
+            const filled = (row) =>
+                page.waitForFunction((row) => {
+                    const box = document.querySelector(".tp-scroll").getBoundingClientRect();
+                    return [0.1, 0.5, 0.9].every((part) =>
+                        document
+                            .elementsFromPoint(box.left + 60, box.top + box.height * part)
+                            .some((el) => el.closest(row))
+                    );
+                }, row);
+            const row = ".tp-most-row";
+            await page.click('[aria-label="Most saved"]');
+            for (const view of ["list", "grid"]) {
+                await page.waitForSelector(row);
+                await scroll();
+                // The last one is there, and the first one has left the page.
+                await page.waitForSelector(`${row}[aria-label^="1502."]`);
+                await page.waitForFunction(
+                    () => !document.querySelector('.tp-most-row[aria-label^="1."]')
+                );
+                assert.ok((await count(row)) < 150, `${view}: ${await count(row)}`);
+                await scroll(30000);
+                await filled(row);
+                assert.ok((await count(row)) < 150, `${view}: ${await count(row)}`);
+                if (view === "list") await page.click('[aria-label="Show as grid"]');
+            }
+            await page.click('[aria-label="Show as list"]');
+            // Back from the page of a song the list is where it was.
+            await scroll(50000);
+            await filled(row);
+            const seen = () =>
+                page.evaluate(() => {
+                    const box = document.querySelector(".tp-scroll").getBoundingClientRect();
+                    const at = document.elementFromPoint(box.left + 60, box.top + box.height / 2);
+                    return at.closest(".tp-most-row")?.ariaLabel;
+                });
+            const before = await seen();
+            assert.ok(before);
+            await page.locator(`${row}[aria-label="${before}"] .tp-most-rank`).click();
+            await page.waitForSelector(".tp-main:not(.tp-most)");
+            await page.click('[data-key="3"]');
+            await page.waitForSelector(row);
+            assert.equal(await seen(), before);
+
+            // The page of one playlist: all of it, without a button for more.
+            await page.click('.tp-panel [aria-label="Playlists"]');
+            await page.click('.tp-pl[aria-label="Long one"]');
+            const strip = ".tp-tidy .tps-strip";
+            await page.waitForSelector(strip);
+            await page.locator(strip).first().click();
+            await scroll();
+            await page.waitForSelector('.tp-item-name:has-text("Song 1499")');
+            assert.ok((await count(strip)) < 150);
+            // The tick is still there after its row was away.
+            await page.locator(strip).last().click();
+            await scroll(0);
+            await page.waitForSelector('.tp-item-name:has-text("Song 0000")');
+            await page.waitForFunction(
+                () => document.querySelector(".tp-tidy .tps-strip").ariaChecked === "true"
+            );
+
+            // An open entry of the history stays open.
+            await page.click('.tp-panel [aria-label="History"]');
+            await page.locator(".tp-history-toggle").first().click();
+            await page.waitForSelector(".tp-history-details");
+            await page.evaluate(() => document.activeElement.blur());
+            await scroll();
+            await page.waitForFunction(() => !document.querySelector(".tp-history-details"));
+            await scroll(0);
+            await page.waitForSelector(".tp-history-details");
+            assert.deepEqual(errors, []);
+            await page.close();
+        }
     },
     "songs in the most playlists": async (browser) => {
         for (const storage of [{}, classic]) {

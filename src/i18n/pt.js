@@ -394,6 +394,8 @@ export default {
         "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
     logSmall161:
         "Um número para cada música|“Mais salvas” agora conta 1, 2, 3, 4. Antes, músicas na mesma quantidade de playlists dividiam o número, e o seguinte dava um salto.",
+    logSmooth:
+        "Listas longas continuam fluidas|“Mais salvas”, a página de uma playlist, Limpeza e Histórico mantêm na página só as músicas visíveis. Mesmo com milhares de músicas não ficam mais lentas, e as listas rolam até o fim sem “Mostrar mais”.",
     logRanking:
         "Mais salvas|Uma nova página classifica as músicas que estão em mais playlists suas, em lista ou grade. Ela tem ícone e tecla próprios, então as páginas seguintes avançaram uma posição: de 1 a 7.",
     logNewHistory:

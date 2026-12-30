@@ -395,6 +395,8 @@ export default {
         "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
     logSmall161:
         "Un numero per ogni brano|“I più salvati” ora conta 1, 2, 3, 4. Prima i brani presenti in altrettante playlist avevano lo stesso numero, e quello dopo faceva un salto.",
+    logSmooth:
+        "Gli elenchi lunghi restano fluidi|“Più salvati”, la pagina di una playlist, Pulizia e Cronologia tengono nella pagina solo i brani in vista. Anche con migliaia di brani non rallentano più, e gli elenchi scorrono fino in fondo senza “Mostra altri”.",
     logRanking:
         "I più salvati|Una nuova pagina classifica i brani presenti in più playlist, come elenco o griglia. Ha la sua icona e il suo tasto, quindi le pagine successive avanzano di uno: da 1 a 7.",
     logNewHistory:

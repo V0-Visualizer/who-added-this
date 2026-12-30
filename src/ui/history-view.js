@@ -12,6 +12,7 @@ import { CLEANUP_KINDS } from "./cleanup/pills.js";
 import { nameOf, Peek, usePeek, useRoom } from "./covers.js";
 import { Header } from "./header.js";
 import { describeCleanup, HistoryCard, placesIn, songIn, songsIn } from "./history-card.js";
+import { LongList } from "./long-list.js";
 import { PickMenu } from "./menus.js";
 import { EmptyState, Footer, svgNode } from "./parts.js";
 import { findByKey, goalOf, useToss } from "./purge/toss.js";
@@ -125,6 +126,8 @@ export function HistoryView({ undo, onDragStart }) {
     const [limit, setLimit] = useState(ROWS);
     const [, redraw] = useState(null);
     const [room, listRef] = useRoom();
+    // The cards that are open. A card out of sight leaves the page and comes back later.
+    const opened = useRef(new Set()).current;
 
     // The search bar asks for it.
     useEffect(() => {
@@ -408,23 +411,24 @@ export function HistoryView({ undo, onDragStart }) {
                           "section",
                           { key: name || "all", className: "tp-history-day" },
                           name ? h("h3", null, name, h("small", null, count)) : null,
-                          h(
-                              "div",
-                              null,
-                              list.map((entry) =>
+                          h(LongList, {
+                              items: list,
+                              size: 6,
+                              rowHigh: 92,
+                              render: (entry) =>
                                   h(HistoryCard, {
                                       key: entry.id,
                                       entry,
                                       busy: restoringId === entry.id,
+                                      opened,
                                       room,
                                       peek,
                                       words,
                                       withDate: !name,
                                       onRestore: () => handleRestore(entry),
                                       onDelete: () => setEntries(deleteHistoryEntry(entry.id)),
-                                  })
-                              )
-                          )
+                                  }),
+                          })
                       )
                   )
         ),
