@@ -140,9 +140,22 @@ export default {
     logLooks: "Seu visual, seu idioma|Cinco visuais, doze cores e 11 idiomas.",
     byMe: "Adicionadas por mim",
     scopeTitle: "Playlists de quem",
-    scopeMine: "Minhas",
-    scopeJoined: "De outra pessoa",
     joinedAsk: "Estas playlists são de outra pessoa. O que você remover some para todos que as usam.",
+    othersLoss: "O que você remover some para eles também.",
+    listsMine: "Minhas playlists",
+    listsJoined: "Compartilhadas comigo",
+    madeByMe: "Criadas por você",
+    madeByOthers: "Criadas por outros",
+    crewMine: "Quem adicionou músicas às suas playlists",
+    showAll: "Mostrar todas",
+    createdBy: "Criada por {name}",
+    creatorSafe: "As músicas de quem criou são protegidas.",
+    creatorsFound: "Criadores: {count}",
+    playlistsFound: "Playlists: {count}",
+    crewQuiet: "Só músicas de quem criou ou suas",
+    you: "Você",
+    mineFound: "Suas: {count}",
+    creatorNote: "As músicas de quem criou a playlist são protegidas e não aparecem.",
     joinedShow: "Mostrar",
     kindVersions: "Versões",
     kindUnplayable: "Indisponíveis",
@@ -394,6 +407,12 @@ export default {
         "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
     logSmall161:
         "Um número para cada música|“Mais salvas” agora conta 1, 2, 3, 4. Antes, músicas na mesma quantidade de playlists dividiam o número, e o seguinte dava um salto.",
+    logCrew:
+        "De outros, playlist por playlist|Veja quem adicionou músicas às suas playlists e todas as que outros compartilham com você: quem criou, quem participa e quantas músicas são suas. Um clique na capa abre a playlist.",
+    logCreator:
+        "As músicas de quem criou estão protegidas|Em uma playlist criada por outra pessoa, a Limpeza deixa de fora as músicas que essa pessoa adicionou. Não vale para Duplicadas e Comparar.",
+    logWho:
+        "Escolhas mais claras|O menu de uma playlist mostra só quem adicionou músicas a ela, e quantas. Sua própria foto também aparece.",
     logSmooth:
         "Listas longas continuam fluidas|“Mais salvas”, a página de uma playlist, Limpeza e Histórico mantêm na página só as músicas visíveis. Mesmo com milhares de músicas não ficam mais lentas, e as listas rolam até o fim sem “Mostrar mais”.",
     logRanking:

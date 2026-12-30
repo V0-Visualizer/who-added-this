@@ -1,4 +1,4 @@
-import { digestOf, playlistsOf } from "./digests.js";
+import { digestOf, mayClean, playlistsOf } from "./digests.js";
 import { entriesOf } from "./entries.js";
 import { kept } from "./kept.js";
 import { cleanupGroup } from "./versions.js";
@@ -20,7 +20,9 @@ export function forgottenTest() {
 export function yearsAdded(joined) {
     const years = new Set();
     for (const pl of playlistsOf(joined)) {
-        for (const { addedAt } of digestOf(pl).dated) years.add(new Date(addedAt).getFullYear());
+        for (const entry of digestOf(pl).dated) {
+            if (mayClean(pl, entry)) years.add(new Date(entry.addedAt).getFullYear());
+        }
     }
     return [...years].sort((a, b) => b - a);
 }
@@ -32,7 +34,7 @@ export function findForgotten(joined) {
         .map((pl) =>
             cleanupGroup(
                 pl,
-                entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt)).filter(
+                entriesOf(pl, (occ) => occ.addedAt && matches(occ.addedAt) && mayClean(pl, occ)).filter(
                     (entry) => !keep.has(kept.key(entry))
                 )
             )

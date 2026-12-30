@@ -184,6 +184,7 @@
                         uri: uriOf(name),
                         name,
                         isOwnedBySelf: pl.joined !== true,
+                        owner: pl.owner ? { uri: pl.owner } : undefined,
                         canAdd: true,
                         collaborative: pl.collaborative === true,
                         images: [{ url: covers[pl.art] }],

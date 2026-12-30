@@ -143,9 +143,22 @@ export default {
     logLooks: "Votre style, votre langue|Cinq styles, douze couleurs et 11 langues.",
     byMe: "Ajoutés par moi",
     scopeTitle: "Playlists de qui",
-    scopeMine: "Les miennes",
-    scopeJoined: "D'une autre personne",
     joinedAsk: "Ces playlists appartiennent à quelqu'un d'autre. Ce que vous retirez disparaît pour tous ceux qui les utilisent.",
+    othersLoss: "Ce que vous retirez disparaît aussi pour eux.",
+    listsMine: "Mes playlists",
+    listsJoined: "Partagées avec moi",
+    madeByMe: "Créées par vous",
+    madeByOthers: "Créées par d'autres",
+    crewMine: "Qui a ajouté des titres à vos playlists",
+    showAll: "Tout afficher",
+    createdBy: "Créée par {name}",
+    creatorSafe: "Les titres de qui l'a créée sont protégés.",
+    creatorsFound: "Créateurs : {count}",
+    playlistsFound: "Playlists : {count}",
+    crewQuiet: "Seulement des titres de qui l'a créée ou de vous",
+    you: "Vous",
+    mineFound: "De vous : {count}",
+    creatorNote: "Les titres de la personne qui a créé la playlist sont protégés et masqués.",
     joinedShow: "Les afficher",
     kindVersions: "Versions",
     kindUnplayable: "Indisponibles",
@@ -400,6 +413,12 @@ export default {
         "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
     logSmall161:
         "Un numéro par titre|« Les plus enregistrés » compte maintenant 1, 2, 3, 4. Avant, les titres présents dans autant de playlists partageaient un numéro, et le suivant faisait un saut.",
+    logCrew:
+        "Des autres, playlist par playlist|Voyez qui a ajouté des titres à vos playlists, et toutes celles que d’autres partagent avec vous : qui l’a créée, qui participe et combien de titres sont de vous. Un clic sur la pochette l’ouvre.",
+    logCreator:
+        "Les titres du créateur sont protégés|Dans une playlist créée par quelqu’un d’autre, Ménage laisse de côté les titres ajoutés par cette personne. Cela ne vaut pas pour Doublons et Comparer.",
+    logWho:
+        "Des choix plus clairs|Le menu d’une playlist ne montre que les personnes qui y ont ajouté des titres, avec leur nombre. Votre photo s’affiche aussi.",
     logSmooth:
         "Les longues listes restent fluides|« Les plus ajoutés », la page d’une playlist, Ménage et Historique ne gardent que les titres visibles. Même avec des milliers de titres, rien ne ralentit, et les listes défilent jusqu’au bout sans « Afficher plus ».",
     logRanking:

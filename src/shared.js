@@ -1,6 +1,26 @@
 import { people } from "./people.js";
 import { playlistIndex } from "./playlist-index/index.js";
 
+// Who made a playlist, when the list of all playlists did not say so.
+export async function learnOwners(playlists) {
+    const api = Spicetify.Platform.PlaylistAPI;
+    if (typeof api.getMetadata !== "function") return;
+    await Promise.all(
+        playlists
+            .filter((pl) => !pl.owner)
+            .map(async (pl) => {
+                try {
+                    const owner = (await api.getMetadata(pl.uri))?.owner?.uri;
+                    if (!owner) return;
+                    pl.owner = owner;
+                    playlistIndex.revision++;
+                } catch {
+                    // Unknown: then nothing of it is offered
+                }
+            })
+    );
+}
+
 // Your own playlist can have guests who never added anything. Only its own page says so.
 const guests = new Map(); // playlist uri: is anyone else in it
 

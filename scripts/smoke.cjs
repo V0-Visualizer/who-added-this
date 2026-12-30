@@ -1767,10 +1767,28 @@ const scenarios = {
             };
             const by = (id) => ({ addedBy: { uri: `spotify:user:${id}` } });
             mock.playlists.Solo = { art: "late", items: [song("e", "Mine Alone", by("demo"))] };
+            mock.playlists["Only Bea"] = {
+                art: "rain",
+                joined: true,
+                owner: "spotify:user:bea",
+                items: [
+                    song("i", "From Bea", {
+                        addedBy: { uri: "spotify:user:bea", displayName: "Bea" },
+                    }),
+                    song("j", "Mine With Bea", by("demo")),
+                ],
+            };
             mock.playlists.Theirs = {
                 art: "late",
                 joined: true,
-                items: [song("f", "Not Yours", by("ada"))],
+                owner: "spotify:user:cleo",
+                items: [
+                    song("f", "Not Yours", by("ada")),
+                    song("g", "From The Creator", {
+                        addedBy: { uri: "spotify:user:cleo", displayName: "Cleo" },
+                    }),
+                    song("h", "From Nobody Knows"),
+                ],
             };
         };
         for (const skin of ["slice", "piano"]) {
@@ -1789,6 +1807,13 @@ const scenarios = {
                 }
                 await page.waitForSelector(".tp-copies-done");
             };
+            await page.evaluate(() => {
+                const { get } = Spicetify.CosmosAsync;
+                Spicetify.CosmosAsync.get = async (url) =>
+                    url.endsWith("/profile/demo")
+                        ? { name: "Demo", image_url: "https://i.scdn.co/image/demo" }
+                        : get(url);
+            });
             await page.click(badge);
             // The song's own page is only about the song.
             await page.waitForSelector('[role="checkbox"]');
@@ -1856,30 +1881,103 @@ const scenarios = {
             await rows(1);
 
             // What someone else added, all of it with one click.
+            // First come the people, and that they lose it too.
             await page.click(pill("others"));
+            await page.waitForSelector('.tp-person:has-text("Ada")');
+            assert.match(await page.textContent(".tp-loss-note"), /gone for them too/);
+            assert.equal(await page.locator('.tps-strip[role="checkbox"]').count(), 0);
+            assert.equal(await page.locator(".tp-master").count(), 0);
+            await page.click(".tp-person");
             await page.waitForSelector('.tps-strip:has-text("Old Two") .tp-adder');
             await page.click(".tp-master");
             assert.equal(await page.locator('.tps-strip[aria-checked="true"]').count(), 1);
 
-            // What you added yourself, with the same menu.
+            // In a playlist the menu has the people who are in it, and nothing else.
             const by = ".tp-by > button";
+            const inMenu = () => page.locator(".tp-menu-row").allTextContents();
+            assert.match(await page.textContent(".tp-place"), /Mix/);
             await page.click(by);
+            assert.deepEqual(await inMenu(), ["Added by others1", "AAda1"]);
+            assert.equal(await page.locator(".tp-menu-panel .tp-scope").count(), 0);
+            await page.click('.tp-menu-row:has-text("Added by others")');
+            await page.waitForSelector(".tp-place"); // still that playlist
+            await page.click(".tp-tidy-bar .tp-back");
+
+            // All of them at once: also what you added yourself.
+            await page.click(".tp-crew-title .tp-option");
+            assert.equal(await page.locator(".tp-place").count(), 0);
+            await page.click(by);
+            await page.waitForSelector(
+                '.tp-menu-row:has-text("Added by me") img.tp-face[src$="/image/demo"]',
+                { state: "attached" }
+            );
             await page.click('.tp-menu-row:has-text("Added by me")');
             await page.waitForSelector('.tps-strip:has-text("Mine Alone")');
             assert.equal(await page.locator(".tp-tidy .tps-strip").count(), 1);
 
-            // The playlists of others only come after a warning.
+            // The other kinds ask before they show the playlists of others.
+            await page.click(pill("unplayable"));
             await page.click(by);
-            await page.click('.tp-scope button:text-is("Someone else\'s")');
+            await page.click('.tp-scope button:has-text("Shared with me")');
             await page.click('.tp-joined-ask button:text-is("Cancel")');
-            await page.click('.tp-scope button:text-is("Someone else\'s")');
+            await page.click('.tp-scope button:has-text("Shared with me")');
             assert.match(await page.textContent(".tp-joined-ask"), /gone for everyone/);
             await page.click('.tp-joined-ask button:text-is("Show them")');
+            assert.match(await page.textContent(by), /Shared with me/);
             await rows(0);
-            await page.click(by);
-            await page.click('.tp-menu-row:has-text("Added by others")');
+
+            // Here that is chosen on the first page.
+            await page.click(pill("others"));
+            await page.click('.tp-scope button:has-text("Shared with me")');
+            await page.click('.tp-crew:has-text("Theirs") .tp-crew-head');
             await page.waitForSelector('.tps-strip:has-text("Not Yours")');
+            await rows(1);
+            assert.match(await page.textContent(".tp-place"), /Theirs.*Made by Cleo/);
+            await page.click(by);
+            assert.deepEqual(await inMenu(), ["Added by others1", "AAda1", "CMade by Cleo"]);
+            await page.keyboard.press("Escape");
+            await page.click(".tp-tidy-bar .tp-back");
+            await page.click(".tp-crew-title .tp-option");
+            await page.waitForSelector('.tps-strip:has-text("Not Yours")');
+            // Not the song of its creator, nor one that could be.
             assert.equal(await page.locator(".tp-tidy .tps-strip").count(), 1);
+            assert.match(await page.textContent(".tp-creator-note"), /protected/);
+
+            // Back at the people, those of the other playlists are still shown.
+            await page.click(".tp-tidy-bar .tp-back");
+            await page.waitForSelector('.tp-person:has-text("Ada")');
+            // With the playlist it is about, and who made that.
+            assert.match(await page.textContent(".tp-crew-head"), /Theirs.*Made by Cleo/);
+            // Also the one where only its creator added songs, and how many there are.
+            assert.match(
+                await page.textContent(".tp-crew-quiet ~ .tp-crew"),
+                /Only Bea.*Made by Bea/
+            );
+            assert.equal(await page.locator("div.tp-crew-head").count(), 1);
+            assert.match(
+                await page.textContent(".tp-crew-title small"),
+                /Creators: 2.*Playlists: 2.*Songs by you: 1/
+            );
+            // Your own songs there, and the cover leads to the playlist.
+            for (const name of ["Theirs", "Only Bea"]) {
+                await page.click(`.tp-crew:has-text("${name}") .tp-crew-art`);
+                assert.equal(
+                    await page.evaluate(() => mock.pages.at(-1)),
+                    `/playlist/${name.replace(" ", "")}`
+                );
+            }
+            assert.equal(await page.locator(".tp-crew").count(), 2);
+            await page.click('.tp-crew:has-text("Only Bea") .tp-person:has-text("You")');
+            await page.waitForSelector('.tps-strip:has-text("Mine With Bea")');
+            assert.equal(await page.locator('.tps-strip[role="checkbox"]').count(), 1);
+            await page.click(".tp-tidy-bar .tp-back");
+            assert.deepEqual(
+                await page.locator(".tp-person .tp-item-name").allTextContents(),
+                ["Ada", "You"]
+            );
+            await page.click('.tp-scope button:has-text("My playlists")');
+            await page.click('.tp-crew:has-text("Mix") .tp-person');
+            await page.waitForSelector('.tps-strip:has-text("Old Two")');
 
             await page.click(pill("compare"));
             for (const name of ["Late night", "Rainy"]) {
@@ -3218,7 +3316,7 @@ const scenarios = {
         const versions = (page) => page.locator(".tp-news h3").evaluateAll((all) =>
             all.map((el) => el.firstChild.textContent)
         );
-        const all = ["1.6.2", "1.6.1", "1.6.0", "1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
+        const all = ["1.7.0", "1.6.2", "1.6.1", "1.6.0", "1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
         const newer = (version) => all.slice(0, all.indexOf(version));
         const update = { who_added_this_update_v1: "{}" };
         // null: from a time when the version was not written down.

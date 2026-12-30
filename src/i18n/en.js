@@ -137,9 +137,22 @@ export default {
     logLooks: "Your look, your language|Five looks, twelve colors and 11 languages.",
     byMe: "Added by me",
     scopeTitle: "Whose playlists",
-    scopeMine: "Mine",
-    scopeJoined: "Someone else's",
     joinedAsk: "These playlists belong to someone else. What you remove there is gone for everyone who uses them.",
+    othersLoss: "What you remove is gone for them too.",
+    listsMine: "My playlists",
+    listsJoined: "Shared with me",
+    madeByMe: "Made by you",
+    madeByOthers: "Made by others",
+    crewMine: "People who added songs to your playlists",
+    showAll: "Show all",
+    createdBy: "Made by {name}",
+    creatorSafe: "The creator's songs are protected.",
+    creatorsFound: "Creators: {count}",
+    playlistsFound: "Playlists: {count}",
+    crewQuiet: "Only songs by the creator or you",
+    you: "You",
+    mineFound: "Songs by you: {count}",
+    creatorNote: "Songs of the playlist's creator are protected and not shown.",
     joinedShow: "Show them",
     kindVersions: "Versions",
     kindUnplayable: "Unplayable",
@@ -390,6 +403,12 @@ export default {
         "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
     logSmall161:
         "One number for each song|“Most saved” now counts 1, 2, 3, 4. Before, songs in as many playlists shared a number, and the next one jumped ahead.",
+    logCrew:
+        "By others, playlist by playlist|See who added songs to your playlists, and every playlist others share with you: who made it, who is in it and how many songs are yours. A click on the cover opens it.",
+    logCreator:
+        "The creator's songs are safe|In a playlist someone else made, Versions, Unplayable, Forgotten and By others leave out the songs its creator added.",
+    logWho:
+        "Clearer choices|The menu in a playlist only has the people who added songs to it, with how many. Your own picture is shown too.",
     logSmooth:
         "Long lists stay smooth|“Most saved”, the page of a playlist, Cleanup and History only keep the songs in sight on the page. With thousands of songs they no longer slow down, and these lists scroll to the end without “Show more”.",
     logRanking:

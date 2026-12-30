@@ -124,9 +124,22 @@ export default {
     logLooks: "你的外观，你的语言|五种外观、十二种颜色和 11 种语言。",
     byMe: "我添加的歌曲",
     scopeTitle: "谁的歌单",
-    scopeMine: "我的",
-    scopeJoined: "他人的",
     joinedAsk: "这些歌单属于其他人。你移除的歌曲会对所有使用者消失。",
+    othersLoss: "你移除的歌曲也会对他们消失。",
+    listsMine: "我的歌单",
+    listsJoined: "与我共享",
+    madeByMe: "由你创建",
+    madeByOthers: "由他人创建",
+    crewMine: "向你的歌单添加歌曲的人",
+    showAll: "显示全部",
+    createdBy: "创建者：{name}",
+    creatorSafe: "创建者的歌曲受保护。",
+    creatorsFound: "创建者：{count} 人",
+    playlistsFound: "歌单：{count}",
+    crewQuiet: "仅有创建者或你的歌曲",
+    you: "你",
+    mineFound: "你添加的：{count}",
+    creatorNote: "歌单创建者的歌曲受保护，不会显示。",
     joinedShow: "仍要显示",
     kindVersions: "不同版本",
     kindUnplayable: "无法播放",
@@ -355,6 +368,12 @@ export default {
         "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
     logSmall161:
         "每首歌一个序号|“收藏最多”现在按 1、2、3、4 依次编号。以前，所在歌单数量相同的歌曲共用一个序号，下一个序号会跳过几位。",
+    logCrew:
+        "他人添加的歌曲，按歌单查看|查看谁向你的歌单添加了歌曲，以及他人与你共享的所有歌单：谁创建、谁参与、有多少首是你的。点击封面即可打开。",
+    logCreator:
+        "创建者的歌曲受保护|在他人创建的歌单中，清理不会列出创建者添加的歌曲。重复和比较除外。",
+    logWho:
+        "选择更清晰|歌单内的菜单只显示向其中添加过歌曲的人及其数量。你自己的头像也会显示。",
     logSmooth:
         "长列表依然流畅|“收藏最多”、歌单页面、清理和历史记录现在只在页面上保留可见的歌曲。即使有数千首歌也不再变慢，列表无需“显示更多”即可滚动到底。",
     logRanking:

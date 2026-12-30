@@ -141,9 +141,22 @@ export default {
     logLooks: "Tu estilo, tu idioma|Cinco estilos, doce colores y 11 idiomas.",
     byMe: "Añadidas por mí",
     scopeTitle: "Playlists de quién",
-    scopeMine: "Mías",
-    scopeJoined: "De otra persona",
     joinedAsk: "Estas playlists son de otra persona. Lo que quites desaparece para todos los que las usan.",
+    othersLoss: "Lo que quites desaparece también para ellos.",
+    listsMine: "Mis playlists",
+    listsJoined: "Compartidas conmigo",
+    madeByMe: "Creadas por ti",
+    madeByOthers: "Creadas por otros",
+    crewMine: "Quienes añadieron canciones a tus playlists",
+    showAll: "Ver todas",
+    createdBy: "Creada por {name}",
+    creatorSafe: "Las canciones de quien la creó están protegidas.",
+    creatorsFound: "Creadores: {count}",
+    playlistsFound: "Playlists: {count}",
+    crewQuiet: "Solo canciones de quien la creó o tuyas",
+    you: "Tú",
+    mineFound: "Tuyas: {count}",
+    creatorNote: "Las canciones de quien creó la playlist están protegidas y no se muestran.",
     joinedShow: "Mostrarlas",
     kindVersions: "Versiones",
     kindUnplayable: "No disponibles",
@@ -395,6 +408,12 @@ export default {
         "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
     logSmall161:
         "Un número para cada canción|«Las más guardadas» ahora cuenta 1, 2, 3, 4. Antes, las canciones que estaban en la misma cantidad de playlists compartían número y el siguiente daba un salto.",
+    logCrew:
+        "De otros, playlist por playlist|Mira quién añadió canciones a tus playlists y todas las que otros comparten contigo: quién la creó, quién participa y cuántas canciones son tuyas. Un clic en la portada la abre.",
+    logCreator:
+        "Las canciones de quien la creó están a salvo|En una playlist creada por otra persona, las listas de Limpieza dejan fuera las canciones que añadió quien la creó. No se aplica a Duplicados ni a Comparar.",
+    logWho:
+        "Opciones más claras|El menú de una playlist solo muestra a quienes añadieron canciones, con cuántas. También se ve tu propia foto.",
     logSmooth:
         "Las listas largas van fluidas|«Más guardadas», la página de una playlist, Limpieza e Historial solo mantienen en la página las canciones a la vista. Con miles de canciones ya no se ralentizan, y las listas llegan al final sin «Mostrar más».",
     logRanking:

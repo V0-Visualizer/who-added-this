@@ -141,9 +141,22 @@ export default {
     logLooks: "Dein Look, deine Sprache|Fünf Looks, zwölf Farben und 11 Sprachen.",
     byMe: "Von mir hinzugefügt",
     scopeTitle: "Wessen Playlists",
-    scopeMine: "Meine",
-    scopeJoined: "Von anderen",
     joinedAsk: "Diese Playlists gehören jemand anderem. Was du dort entfernst, ist für alle weg, die sie nutzen.",
+    othersLoss: "Was du entfernst, ist auch für sie weg.",
+    listsMine: "Meine Playlists",
+    listsJoined: "Mit mir geteilt",
+    madeByMe: "Von dir erstellt",
+    madeByOthers: "Von anderen erstellt",
+    crewMine: "Wer Titel zu deinen Playlists hinzugefügt hat",
+    showAll: "Alle zeigen",
+    createdBy: "Erstellt von {name}",
+    creatorSafe: "Titel der Ersteller sind geschützt.",
+    creatorsFound: "Erstellt von: {count} Pers.",
+    playlistsFound: "Playlists: {count}",
+    crewQuiet: "Nur Titel der Ersteller oder von dir",
+    you: "Du",
+    mineFound: "Von dir: {count}",
+    creatorNote: "Titel der Person, die die Playlist erstellt hat, sind geschützt und werden nicht gezeigt.",
     joinedShow: "Anzeigen",
     kindVersions: "Versionen",
     kindUnplayable: "Nicht spielbar",
@@ -398,6 +411,12 @@ export default {
         "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
     logSmall161:
         "Eine Nummer für jeden Song|„Am häufigsten gespeichert“ zählt jetzt 1, 2, 3, 4. Vorher teilten sich Songs in gleich vielen Playlists eine Nummer, und die nächste machte einen Sprung.",
+    logCrew:
+        "Von anderen, Playlist für Playlist|Sieh, wer Titel zu deinen Playlists hinzugefügt hat, und alle Playlists, die andere mit dir teilen: wer sie erstellt hat, wer dabei ist und wie viele Titel von dir sind. Ein Klick auf das Cover öffnet sie.",
+    logCreator:
+        "Titel des Erstellers bleiben|In Playlists, die jemand anderes erstellt hat, lässt Aufräumen die Titel dieser Person aus. Das gilt nicht für Duplikate und Vergleichen.",
+    logWho:
+        "Klarere Auswahl|Das Menü in einer Playlist zeigt nur, wer dort Titel hinzugefügt hat, und wie viele. Auch dein eigenes Bild ist zu sehen.",
     logSmooth:
         "Lange Listen bleiben flüssig|„Meistgespeichert“, die Seite einer Playlist, Aufräumen und Verlauf halten nur noch die sichtbaren Songs auf der Seite. Auch Tausende Songs bremsen sie nicht mehr, und diese Listen scrollen ohne „Mehr anzeigen“ bis zum Ende.",
     logRanking:

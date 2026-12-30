@@ -14,23 +14,27 @@ import {
 } from "../../cleanup/digests.js";
 import { crowdOf, isHeld } from "../../cleanup/duplicates.js";
 import { findForgotten } from "../../cleanup/forgotten.js";
+import { entriesOf } from "../../cleanup/entries.js";
 import { findKept, kept } from "../../cleanup/kept.js";
 import { activeLocaleTag, t } from "../../i18n/index.js";
 import { ICONS } from "../../icons.js";
 import { listFacts } from "../../lists/sort.js";
 import { openTicks } from "../../overlay/open.js";
+import { shortcutOf } from "../../keyboard.js";
 import { overlayState, updateOverlay } from "../../overlay/state.js";
 import { formatDay, people } from "../../people.js";
 import { playlistIndex } from "../../playlist-index/index.js";
+import { indexStore } from "../../playlist-index/store.js";
 import { problems } from "../../reports/problems.js";
 import { isProtected, setProtected, updatePrefs } from "../../settings/prefs.js";
-import { isShared, learnShared } from "../../shared.js";
+import { isShared, learnOwners, learnShared } from "../../shared.js";
+import { openInSpotify } from "../../spotify/open.js";
 import { CrowdSwitch } from "./copies-view.js";
 import { CLEANUP_KINDS, CleanupPills } from "./pills.js";
 import { Header } from "../header.js";
 import { useLastPlayed } from "../list-sort.js";
-import { LongList } from "../long-list.js";
-import { AdderMenu, PeriodMenu, PickMenu } from "../menus.js";
+import { LongList, placeOf } from "../long-list.js";
+import { AdderMenu, PeriodMenu, PickMenu, ScopeSwitch } from "../menus.js";
 import {
     BackButton,
     CloseButton,
@@ -42,8 +46,8 @@ import {
     MasterTick,
     svgNode,
 } from "../parts.js";
-import { Adder, SharedMark, SharedNote, usePeople } from "../people.js";
-import { openProps } from "../place-row.js";
+import { Adder, Face, SharedMark, SharedNote, usePeople } from "../people.js";
+import { OpenHint, openProps } from "../place-row.js";
 import { useSongCover } from "../song-cover.js";
 import { PlaylistPicker } from "../playlist-picker.js";
 import { RemoveButton } from "../purge/purge-view.js";
@@ -146,6 +150,126 @@ export function KeptRow({ track, onBack }) {
     });
 }
 
+function Covers({ tracks }) {
+    const covers = [...new Set(tracks.map((track) => track.imageUrl).filter(Boolean))];
+    return h(
+        "span",
+        { className: "tp-person-songs", "aria-hidden": true },
+        ...covers
+            .slice(0, 5)
+            .map((src) => h("img", { key: src, src, alt: "", draggable: false }))
+    );
+}
+
+// Someone who added songs to a playlist, with the covers of the first ones
+function PersonRow({ uri, tracks, disabled, onOpen }) {
+    const isMe = uri === indexStore.userUri;
+    const { image } = people.get(uri);
+    const name = isMe ? t("you") : people.get(uri).name;
+    return h(
+        "button",
+        { type: "button", className: "tps-strip tp-person", disabled, onClick: onOpen },
+        h(Face, { name, image }),
+        h(
+            "span",
+            { className: "tp-item" },
+            h("span", { className: "tp-item-name", title: name }, name),
+            h("span", { className: "tp-item-fact" }, t("tracksFound", { count: tracks.length }))
+        ),
+        h(Covers, { tracks }),
+        svgNode(ICONS.chevron)
+    );
+}
+
+// Which playlist it is, and who made it when that is someone else (owner). The cover opens
+// it in Spotify. onOpen: what the rest does, without it that is only to look at.
+function PlaylistHead({ group, owner, disabled, onOpen, children }) {
+    const maker = owner && people.get(owner);
+    const cover = openProps(group.uri);
+    return h(
+        onOpen ? "button" : "div",
+        {
+            className: "tp-crew-head",
+            ...(onOpen
+                ? {
+                      type: "button",
+                      disabled,
+                      "aria-keyshortcuts": "O",
+                      onClick: onOpen,
+                      onKeyDown: (e) => {
+                          if (shortcutOf(e.nativeEvent) !== "o") return;
+                          e.preventDefault();
+                          e.stopPropagation();
+                          openInSpotify(group.uri);
+                      },
+                  }
+                : null),
+        },
+        h(
+            // Inside a button it cannot be one itself.
+            onOpen ? "span" : "button",
+            {
+                className: "tp-crew-art tp-open",
+                ...cover,
+                ...(onOpen ? null : { type: "button", "aria-label": cover.title }),
+            },
+            group.imageUrl
+                ? h("img", { src: group.imageUrl, alt: "", draggable: false })
+                : svgNode(ICONS.playlist),
+            h(OpenHint)
+        ),
+        h(
+            "span",
+            { className: "tp-item" },
+            h("span", { className: "tp-item-name", title: group.name }, group.name),
+            maker
+                ? h(
+                      "span",
+                      { className: "tp-item-fact tp-crew-maker", title: t("creatorNote") },
+                      h(Face, maker),
+                      h("span", null, t("createdBy", { name: maker.name })),
+                      svgNode(ICONS.shield)
+                  )
+                : h(
+                      "span",
+                      { className: "tp-item-fact" },
+                      t("tracksFound", { count: group.tracks.length })
+                  )
+        ),
+        children
+    );
+}
+
+// A playlist and the people who added songs to it: you, then the ones with the most. Without
+// tracks of others it is only to look at, with the songs of its owner.
+function PlaylistPeople({ group, owner, disabled, onOpen }) {
+    const each = byCount(group.tracks);
+    const isEmpty = each.length === 0;
+    if (group.mine?.length > 0) each.unshift([indexStore.userUri, group.mine]);
+    return h(
+        "section",
+        { className: "tp-crew", "data-crew": group.uri },
+        h(
+            PlaylistHead,
+            { group, owner, disabled, onOpen: isEmpty ? null : () => onOpen(group.uri, "others") },
+            isEmpty ? h(Covers, { tracks: group.kept }) : svgNode(ICONS.chevron)
+        ),
+        ...each.map(([uri, tracks]) =>
+            h(PersonRow, {
+                key: uri,
+                uri,
+                tracks,
+                disabled,
+                onOpen: () => onOpen(group.uri, uri === indexStore.userUri ? "me" : uri),
+            })
+        )
+    );
+}
+
+// Who added them and what, the ones with the most first
+const byCount = (tracks) =>
+    [...groupBy(tracks, (track) => track.addedBy)].sort(([, a], [, b]) => b.length - a.length);
+
 function groupBy(all, keyOf) {
     const groups = new Map();
     for (const one of all) {
@@ -173,6 +297,9 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
     const [picking, setPicking] = useState(null); // "first" | "second"
     const [by, setBy] = useState(kind === "others" ? "others" : "all");
     const [joined, setJoined] = useState(false); // showing playlists of others
+    // What goes there is gone for the people who added it. So it starts with them.
+    const [within, setWithin] = useState(null); // only the songs of this playlist
+    const [atPeople, setAtPeople] = useState(kind === "others");
     const [showKept, setShowKept] = useState(false);
     const [justKept, setJustKept] = useState(null);
     const [target, setTarget] = useState(null); // the playlist to move to
@@ -181,6 +308,9 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
     const [query, setQuery] = useState("");
     const mountedRef = useRef(true);
     const mainRef = useRef(null);
+    // The page of the people: what of it is drawn, and where it was left
+    const crewsDrawn = useRef({}).current;
+    const leftAt = useRef(null);
     const toss = useToss();
     useLastPlayed(isList);
     // An undo shows the list from before, as long as it is the same page.
@@ -222,6 +352,13 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
         });
     }, [pair.second]);
 
+    useEffect(() => {
+        if (!joined) return;
+        learnOwners(playlistsOf(true)).then(() => {
+            if (mountedRef.current) setLoaded((prev) => prev && {});
+        });
+    }, [joined]);
+
     const found = React.useMemo(() => {
         if (!loaded) return [];
         if (before) return before;
@@ -249,12 +386,49 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
         [loaded, kind]
     );
 
-    const adders = React.useMemo(() => {
+    // By others, one playlist can be open: then its people are the ones to choose from.
+    const added = React.useMemo(() => {
         const from = kind === "others" ? (loaded ? findOthers(joined) : []) : found;
-        const all = from.flatMap((group) => group.tracks).filter(isByOther);
-        return [...new Set(all.map((track) => track.addedBy))];
-    }, [found]);
-    usePeople(adders);
+        return byCount(
+            from
+                .filter((group) => !within || group.uri === within)
+                .flatMap((group) => group.tracks)
+                .filter(isByOther)
+        );
+    }, [found, within]);
+    const adders = added.map(([uri]) => uri);
+    const mine = React.useMemo(
+        () => (loaded && kind === "others" && (joined || !atPeople) ? findMine(joined) : []),
+        [found, joined, atPeople]
+    );
+    // The playlists on the page of the people. Of someone else's all that you are in: last
+    // the ones where nobody else added a song.
+    const crews = React.useMemo(() => {
+        if (!atPeople || !loaded) return [];
+        if (!joined) return found;
+        const listed = new Set(found.map((group) => group.uri));
+        const byUri = new Map(mine.map(({ uri, tracks }) => [uri, tracks]));
+        const quiet = playlistsOf(true)
+            .filter((pl) => !listed.has(pl.uri))
+            .map((pl) => ({
+                uri: pl.uri,
+                name: pl.name,
+                imageUrl: pl.imageUrl,
+                tracks: [],
+                kept: entriesOf(pl, ({ addedBy }) => addedBy && addedBy === pl.owner),
+            }));
+        if (quiet.length > 0) quiet[0].isFirst = true;
+        return [...found, ...quiet].map((group) => ({ ...group, mine: byUri.get(group.uri) }));
+    }, [found, joined, atPeople, mine]);
+    const myCount = crews.reduce((sum, { mine }) => sum + (mine?.length || 0), 0);
+    const makers = joined
+        ? [
+              ...new Set(
+                  crews.map(({ uri }) => playlistIndex.playlists.get(uri)?.owner).filter(Boolean)
+              ),
+          ]
+        : [];
+    usePeople([...adders, ...makers, indexStore.userUri]);
     // The person can be gone after a removal.
     const who = by.includes(":") && !adders.includes(by) ? "others" : by;
     const matches = (track) =>
@@ -290,6 +464,7 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
             found.flatMap((group) => group.tracks.filter(matches).map((tr) => tr.song))
         );
         const list = found
+            .filter((group) => !within || group.uri === within)
             .map((group) => ({
                 ...group,
                 tracks: group.tracks.filter((track) =>
@@ -300,7 +475,7 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
         const all = list.flatMap((group) => group.tracks);
         if (kind === "forgotten") all.sort((a, b) => a.addedAt - b.addedAt);
         return { groups: list, rows: isList ? arrange(all) : all };
-    }, [found, who, sort, query]);
+    }, [found, within, who, sort, query]);
 
     // What the list is made of: tracks, the names of playlists, and the versions of a song.
     const parts = React.useMemo(() => {
@@ -314,7 +489,7 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
                       versions,
                   }))
                 : tracks;
-            return isList || tracks.length === 0 ? songs : [{ group }, ...songs];
+            return isList || within || tracks.length === 0 ? songs : [{ group }, ...songs];
         });
     }, [rows, groups, bySong]);
 
@@ -445,6 +620,19 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
         toss.clear();
         setBusy(null);
     }
+
+    const crewAt = (uri) =>
+        uri && mainRef.current.querySelector(`[data-crew="${CSS.escape(uri)}"]`);
+    // Back at the people, the page is where it was left.
+    React.useLayoutEffect(() => {
+        if (!atPeople || !leftAt.current) return;
+        const { top, playlist, y } = leftAt.current;
+        const list = mainRef.current.querySelector(".tp-scroll");
+        list.scrollTop = top;
+        // What is above it can have another height now, so the playlist itself counts.
+        const crew = crewAt(playlist);
+        if (crew) list.scrollTop += crew.getBoundingClientRect().top - y;
+    }, [atPeople]);
 
     if (isGone) return null;
     if (picking === "move") {
@@ -584,6 +772,16 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
     // Without a name one could not tell them apart.
     const named = adders.filter((uri) => people.load().has(uri));
     const choices = [kind === "others" ? "others" : "all", "others", "me", ...named];
+    // How many songs of each there are, which leaves out who has none.
+    const counts = new Map(added.map(([uri, tracks]) => [uri, tracks.length]));
+    counts.set("others", [...counts.values()].reduce((sum, n) => sum + n, 0));
+    counts.set(
+        "me",
+        mine
+            .filter((group) => !within || group.uri === within)
+            .reduce((sum, { tracks }) => sum + tracks.length, 0)
+    );
+    const place = within && playlistIndex.playlists.get(within);
     const hasJoined = !isList && playlistsOf(true).length > 0;
     const hasMenu = kind === "others" || adders.length > 0 || hasJoined;
     const ticked = pickable.filter((track) => on.has(track.key)).length;
@@ -648,7 +846,48 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
         ];
     }
 
+    // Whose songs to look at: in one playlist (its uri), or everywhere (null)
+    const open = (playlist, id) => {
+        const list = mainRef.current.querySelector(".tp-scroll");
+        leftAt.current = {
+            ...placeOf(crewsDrawn),
+            top: list.scrollTop,
+            playlist,
+            y: crewAt(playlist)?.getBoundingClientRect().top,
+        };
+        setWithin(playlist);
+        setBy(id);
+        setAtPeople(false);
+    };
+    const crew = (group) => [
+        group.isFirst
+            ? h("div", { key: "quiet", className: "tp-crew-quiet" }, t("crewQuiet"))
+            : null,
+        h(PlaylistPeople, {
+            key: group.uri,
+            group,
+            owner: joined ? playlistIndex.playlists.get(group.uri)?.owner : null,
+            disabled: Boolean(busy),
+            onOpen: open,
+        }),
+    ];
+
     function bar() {
+        if (atPeople) {
+            return [
+                hasJoined || joined
+                    ? h(ScopeSwitch, {
+                          key: "scope",
+                          joined,
+                          disabled: Boolean(busy),
+                          onChange: (value) => {
+                              leftAt.current = null;
+                              setJoined(value);
+                          },
+                      })
+                    : h("span", { key: "hint", className: "tp-bar-hint", title: hint }, hint),
+            ];
+        }
         if (kind === "compare") {
             return [
                 side("first"),
@@ -670,6 +909,18 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
         }
         return [
             ...(isList ? listMenus() : []),
+            kind === "others"
+                ? h(BackButton, {
+                      key: "people",
+                      onClick: () => {
+                          if (busy) return;
+                          setOn(new Set());
+                          setBy("others");
+                          setWithin(null);
+                          setAtPeople(true);
+                      },
+                  })
+                : null,
             byAge && !showKept
                 ? h(PeriodMenu, {
                       key: "period",
@@ -686,10 +937,15 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
                 ? h(AdderMenu, {
                       key: "by",
                       value: who,
-                      choices: [...new Set(choices)],
+                      choices: [...new Set(choices)].filter(
+                          (id) => kind !== "others" || id === who || counts.get(id) > 0
+                      ),
+                      counts: kind === "others" ? counts : undefined,
+                      maker: joined ? place?.owner : null,
                       disabled: Boolean(busy),
                       onChange: anew(setBy),
-                      joined: hasJoined || joined ? joined : undefined,
+                      // By others, the page before this one asks whose playlists.
+                      joined: kind !== "others" && (hasJoined || joined) ? joined : undefined,
                       onScope: anew(setJoined),
                   })
                 : null,
@@ -719,6 +975,14 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
                 : null,
         ];
     }
+
+    const noteBox = (className, icon, text) =>
+        h(
+            "div",
+            { className: `tp-creator-note ${className}` },
+            svgNode(icon),
+            h("span", null, t(text))
+        );
 
     const master = (disabled) =>
         h(MasterTick, {
@@ -828,6 +1092,9 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
     const count = showKept ? keptList.length : rows.length;
     const playedFact = opened && listFacts.played(only);
 
+    // There is nothing to tick among the people, only a last removal to take back.
+    const idle = atPeople && (count > 0 || crews.length > 0) && !outcome && !busy;
+
     // Always there, so a message never pushes the list.
     const options = () =>
         h(
@@ -925,19 +1192,21 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
             "div",
             { className: `tp-tidy-bar${kind === "compare" ? " tp-pair" : ""}` },
             ...bar(),
-            showKept || kind === "compare" || held ? null : master(Boolean(busy))
+            showKept || atPeople || kind === "compare" || held ? null : master(Boolean(busy))
         ),
         h(
             "div",
-            { className: "tp-scroll", key: showKept ? "kept" : "list" },
+            { className: "tp-scroll", key: showKept ? "kept" : atPeople ? "people" : "list" },
             !loaded
                 ? h(EmptyState, { icon: ICONS.spinner, text: t("scanning") })
-                : count === 0
+                : count === 0 && crews.length === 0
                   ? h(
                         EmptyState,
-                        showKept
-                            ? { icon: ICONS.shield, text: t("keptEmpty") }
-                            : { icon, text: ready ? nothing : hint }
+                        joined && !showKept
+                            ? { icon: ICONS.shield, text: t("creatorNote") }
+                            : showKept
+                              ? { icon: ICONS.shield, text: t("keptEmpty") }
+                              : { icon, text: ready ? nothing : hint }
                     )
                   : showKept
                     ? h(LongList, {
@@ -950,6 +1219,60 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
                               }),
                       })
                     : [
+                          place
+                              ? h(
+                                    "div",
+                                    { key: "place", className: "tp-place" },
+                                    h(PlaylistHead, {
+                                        group: { ...place, tracks: rows },
+                                        owner: joined ? place.owner : null,
+                                    })
+                                )
+                              : null,
+                          atPeople || (joined && !place)
+                              ? h(
+                                    "div",
+                                    { key: "notes", className: "tp-notes" },
+                                    atPeople
+                                        ? noteBox("tp-loss-note", ICONS.warning, "othersLoss")
+                                        : null,
+                                    joined ? noteBox("", ICONS.shield, "creatorSafe") : null
+                                )
+                              : null,
+                          atPeople
+                              ? h(
+                                    "div",
+                                    { key: "who", className: "tp-crew-title" },
+                                    h(
+                                        "span",
+                                        null,
+                                        joined ? null : h("b", null, t("crewMine")),
+                                        joined
+                                            ? h(
+                                                  "small",
+                                                  null,
+                                                  ...[
+                                                      t("creatorsFound", { count: makers.length }),
+                                                      t("playlistsFound", { count: crews.length }),
+                                                      t("mineFound", { count: myCount }),
+                                                  ].map((text) => h("span", { key: text }, text))
+                                              )
+                                            : null
+                                    ),
+                                    count > 0 &&
+                                        h(
+                                            "button",
+                                            {
+                                                type: "button",
+                                                className: "tp-option",
+                                                disabled: Boolean(busy),
+                                                onClick: () => open(null, "others"),
+                                            },
+                                            h("b", null, t("showAll")),
+                                            count
+                                        )
+                                )
+                              : null,
                           crowd
                               ? h(CrowdSwitch, {
                                     key: "crowd",
@@ -965,49 +1288,61 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
                                     held ? null : master(Boolean(busy))
                                 )
                               : null,
-                          h(LongList, {
-                              key: "list",
-                              items: parts,
-                              size: bySong ? 8 : 20,
-                              rowHigh: bySong ? 160 : 58,
-                              render: part,
-                          }),
+                          atPeople
+                              ? h(LongList, {
+                                    key: "people",
+                                    items: crews,
+                                    size: 6,
+                                    rowHigh: 180,
+                                    render: crew,
+                                    memory: crewsDrawn,
+                                    start: leftAt.current,
+                                })
+                              : h(LongList, {
+                                    key: "list",
+                                    items: parts,
+                                    size: bySong ? 8 : 20,
+                                    rowHigh: bySong ? 160 : 58,
+                                    render: part,
+                                }),
                       ]
         ),
         toss.tray,
-        slice ? options() : null,
-        slice
-            ? h(
-                  "div",
-                  { className: "tps-dock" },
-                  h(SlideControl, {
-                      label:
-                          busy === "removing"
-                              ? t("removing")
-                              : target
-                                ? t("slideMove")
-                                : t("slideRemove"),
-                      count: busy ? 0 : selected,
-                      icon: ICONS.slide,
-                      armedIcon: target ? ICONS.move : ICONS.trash,
-                      busy: busy === "removing",
-                      disabled: selected === 0 || busy === "restoring",
-                      onDone: remove,
-                  })
-              )
-            : h(
-                  Footer,
-                  null,
-                  options(),
-                  h(RemoveButton, {
-                      label: t(target ? "moveCount" : "removeCount", { count: selected }),
-                      question: target
-                          ? t("tracksMoveAsk", { count: selected, name: target.name })
-                          : t("tracksAsk", { count: selected }),
-                      busy: busy === "removing",
-                      disabled: selected === 0 || Boolean(busy),
-                      onRemove: remove,
-                  })
-              )
+        slice && !idle ? options() : null,
+        idle
+            ? null
+            : slice
+              ? h(
+                    "div",
+                    { className: "tps-dock" },
+                    h(SlideControl, {
+                        label:
+                            busy === "removing"
+                                ? t("removing")
+                                : target
+                                  ? t("slideMove")
+                                  : t("slideRemove"),
+                        count: busy ? 0 : selected,
+                        icon: ICONS.slide,
+                        armedIcon: target ? ICONS.move : ICONS.trash,
+                        busy: busy === "removing",
+                        disabled: selected === 0 || busy === "restoring",
+                        onDone: remove,
+                    })
+                )
+              : h(
+                    Footer,
+                    null,
+                    options(),
+                    h(RemoveButton, {
+                        label: t(target ? "moveCount" : "removeCount", { count: selected }),
+                        question: target
+                            ? t("tracksMoveAsk", { count: selected, name: target.name })
+                            : t("tracksAsk", { count: selected }),
+                        busy: busy === "removing",
+                        disabled: selected === 0 || Boolean(busy),
+                        onRemove: remove,
+                    })
+                )
     );
 }
