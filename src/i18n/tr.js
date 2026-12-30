@@ -387,6 +387,8 @@ export default {
         "Spotify'daki değişiklikleri fark eder|Bir Spotify güncellemesi eklentinin ihtiyaç duyduğu bir şeyi kaldırırsa neyin eksik olduğunu söyler.",
     logSmall151:
         "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
+    logSmall161:
+        "Her şarkıya bir sıra|“En çok kaydedilenler” artık 1, 2, 3, 4 diye sayıyor. Önceden aynı sayıda playlist'te olan şarkılar aynı numarayı alıyor, sonraki numara atlıyordu.",
     logRanking:
         "En çok kaydedilenler|Yeni sayfa, en çok playlist'inde olan şarkıları liste veya ızgara olarak sıralıyor. Kendi ikonu ve tuşu var; bu yüzden sonraki sayfaların tuşu bir kaydı: 1-7.",
     logNewHistory:
