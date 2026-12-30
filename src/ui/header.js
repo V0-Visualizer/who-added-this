@@ -22,7 +22,7 @@ export function Header({ title, tabs, subtitle, info, track, onDragStart }) {
             h(
                 "div",
                 { className: "tp-title-line" },
-                tabs || h("div", { className: "tp-title", title }, track?.first || title),
+                h("div", { className: "tp-title", title }, track?.first || title),
                 songsOf(track),
                 info ? h(Info, { text: info }) : null
             ),
@@ -30,6 +30,7 @@ export function Header({ title, tabs, subtitle, info, track, onDragStart }) {
                 ? h("div", { className: "tp-subtitle", title: subtitle }, subtitle)
                 : null
         ),
+        tabs,
         h(CloseButton)
     );
 }

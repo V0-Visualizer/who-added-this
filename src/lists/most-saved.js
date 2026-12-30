@@ -2,6 +2,7 @@ import { recordingKey } from "../cleanup/songs.js";
 import { LIKED_KEY } from "../constants.js";
 import { activeLocaleTag } from "../i18n/index.js";
 import { playlistIndex } from "../playlist-index/index.js";
+import { isProtected, userPrefs } from "../settings/prefs.js";
 import { searchable } from "./search.js";
 
 // Every song has a place of its own. Those in as many playlists go by name.
@@ -24,15 +25,19 @@ export const mostSaved = {
     stamp: null,
     rows: [],
 
-    read() {
+    // hidesLocked: what is in locked playlists does not count
+    read(hidesLocked = false) {
         const { revision, trackMeta, trackToPlaylists } = playlistIndex;
-        const stamp = [revision, trackMeta.size, activeLocaleTag].join("|");
+        const locked = hidesLocked ? Object.keys(userPrefs.protectedPlaylists) : [];
+        const stamp = [revision, trackMeta.size, activeLocaleTag, ...locked].join("|");
         if (this.stamp === stamp) return this.rows;
         const { compare } = new Intl.Collator(activeLocaleTag || "en");
         const all = [];
-        for (const [id, uris] of trackToPlaylists) {
-            const count = uris.size;
-            if (count < 2 || id.includes(":")) continue; // a local file or an episode
+        for (const [id, places] of trackToPlaylists) {
+            if (places.size < 2 || id.includes(":")) continue; // a local file or an episode
+            const uris = [...places].filter((uri) => !locked.length || !isProtected(uri));
+            const count = uris.length;
+            if (count < 2) continue;
             const meta = trackMeta.get(id);
             if (meta?.name) all.push({ id, count, meta, uris });
         }
@@ -44,7 +49,7 @@ export const mostSaved = {
             const key = recordingKey(meta) || id;
             if (seen.has(key)) continue;
             seen.add(key);
-            const lists = [...uris].map((uri) => playlistIndex.playlists.get(uri)).filter(Boolean);
+            const lists = uris.map((uri) => playlistIndex.playlists.get(uri)).filter(Boolean);
             const names = lists.map((pl) => pl.name).join(" ");
             const dates = lists.flatMap((pl) =>
                 pl.tracksById.get(id).map((occ) => occ.addedAt || 0)

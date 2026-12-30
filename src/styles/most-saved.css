@@ -25,7 +25,7 @@
 .tp-most-grid :is(.tp-most-rank, .tp-most-count) { position: absolute; z-index: 2; top: 13px; height: 22px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 7px; background: rgba(0, 0, 0, 0.72); color: #ffffff; font-size: 12px; pointer-events: none; }
 .tp-most-grid .tp-most-rank { inset-inline-start: 13px; }
 .tp-most-grid .tp-most-count { inset-inline-end: 13px; background: var(--tp-cut); color: var(--tp-on-cut); }
-.tp-covers .tp-pl-liked, .tp-most-heart, .tp-peek .tp-pl-liked { background: linear-gradient(135deg, #4b12ff, #8e8ee5); color: #ffffff; }
+.tp-covers .tp-pl-liked, .tp-most-mark, .tp-peek .tp-pl-liked { background: linear-gradient(135deg, #4b12ff, #8e8ee5); color: #ffffff; }
 
 /* The song that plays now keeps its button */
 .tp-most-row .tp-open-hint > span { width: 30px; height: 30px; }
@@ -35,12 +35,13 @@
 .tp-most-playing .tp-open-hint { opacity: 1; }
 .tp-most-playing .tp-open-hint > span { transform: none; }
 
-/* Does Liked Songs count? */
-.tp-most-liked { flex-shrink: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 5px 9px 5px 8px; border: 0; border-radius: 11px; background: none; color: var(--tp-ink); font: inherit; font-size: 12.5px; text-align: start; cursor: pointer; }
-.tp-most-liked:hover { background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }
-.tp-most-liked > b { flex: 1; min-width: 0; font-weight: 600; line-height: 1.25; }
-.tp-most-heart { width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
-.tp-most-heart svg { width: 12px; height: 12px; }
+/* What counts: Liked Songs, locked playlists */
+.tp-most-switch { flex-shrink: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 5px 9px 5px 8px; border: 0; border-radius: 11px; background: none; color: var(--tp-ink); font: inherit; font-size: 12.5px; text-align: start; cursor: pointer; }
+.tp-most-switch:hover { background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }
+.tp-most-switch > b { flex: 1; min-width: 0; font-weight: 600; line-height: 1.25; }
+.tp-most-mark { width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
+.tp-most-locked { background: color-mix(in srgb, var(--tp-ink) 14%, transparent); }
+.tp-most-mark svg { width: 12px; height: 12px; }
 /* The narrowest panels: the room goes to the covers. */
 @container tp-panel (max-width: 345px) {
     .tp-most-list .tp-most-row { gap: 8px; }

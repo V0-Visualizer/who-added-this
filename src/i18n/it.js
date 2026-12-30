@@ -348,10 +348,27 @@ export default {
     tabPlaylists: "Playlist",
     playlistsSummary: "Playlist: {count} • Bloccate: {locked}",
     playlistsSearch: "Cerca playlist",
-    onlyLocked: "Solo bloccate",
+    lockedLists: "Bloccate",
     viewGrid: "Mostra a griglia",
     viewList: "Mostra a elenco",
     lockHint: "Fai clic su una playlist per aprirla. Il lucchetto la blocca.",
+    ignore: "Ignora",
+    ignoreStop: "Non ignorare più",
+    ignoreHint: "L'occhio barrato la ignora: allora non conta da nessuna parte.",
+    ignoredLists: "Ignorate",
+    ignoredSection: "Playlist ignorate",
+    ignoredCount: "Playlist: {count}",
+    ignoredHint:
+        "Come se queste playlist non esistessero: non contano in nessun numero, non compaiono da nessuna parte e non vengono mai modificate. La cronologia mostra ancora cosa ci hai fatto e l'annullamento funziona ancora. In Spotify restano come sono. Una playlist bloccata è diversa: conta e si vede, è solo protetta.",
+    ignoredEmpty: "Nessuna playlist ignorata. L'occhio barrato su una playlist la esclude ovunque.",
+    ignoredNone: "Ancora nessuna",
+    ignoredTitle: "Playlist ignorata",
+    ignoredNowhere: "Non conta e non compare da nessuna parte",
+    ignoredSafe: "Resta com'è in Spotify",
+    ignoredWhere: "Riportala indietro da qui",
+    gotIt: "Ho capito",
+    keyIgnore: "Ignora quella playlist o smette di ignorarla",
+    hideLocked: "Nascondi playlist bloccate",
     noLocked: "Nessuna playlist bloccata.",
     copiesLockedHint: "Questa playlist è bloccata, qui non si rimuove nulla.",
     copiesEmptyOpen: "Solo le playlist bloccate hanno duplicati.",
@@ -408,6 +425,12 @@ export default {
         "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
     logSmall161:
         "Un numero per ogni brano|“I più salvati” ora conta 1, 2, 3, 4. Prima i brani presenti in altrettante playlist avevano lo stesso numero, e quello dopo faceva un salto.",
+    logIgnore:
+        "Ignora playlist|L'occhio barrato nella scheda Playlist esclude una playlist ovunque: non conta in nessun numero e non viene mai modificata. Le impostazioni mostrano quali sono ignorate.",
+    logHideLocked:
+        "La classifica senza playlist bloccate|Un interruttore sopra l'elenco vi nasconde le playlist bloccate.",
+    logLockedPage:
+        "Tutto a un clic|Accanto al titolo della scheda Playlist: tutte le playlist, quelle bloccate, i brani tenuti e quelle ignorate.",
     logCrew:
         "Di altri, playlist per playlist|Vedi chi ha aggiunto brani alle tue playlist e tutte quelle che altri condividono con te: chi l’ha creata, chi partecipa e quanti brani sono tuoi. Un clic sulla copertina la apre.",
     logCreator:

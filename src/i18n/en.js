@@ -343,10 +343,28 @@ export default {
     tabPlaylists: "Playlists",
     playlistsSummary: "Playlists: {count} • Locked: {locked}",
     playlistsSearch: "Search playlists",
-    onlyLocked: "Only locked",
+    lockedLists: "Locked",
     viewGrid: "Show as grid",
     viewList: "Show as list",
     lockHint: "Click a playlist to open it. The padlock locks it.",
+    ignore: "Ignore",
+    ignoreStop: "Stop ignoring",
+    ignoreHint: "The crossed-out eye ignores it: then it counts nowhere.",
+    ignoredLists: "Ignored",
+    ignoredSection: "Ignored playlists",
+    ignoredCount: "Playlists: {count}",
+    ignoredHint:
+        "As if these playlists did not exist: they count in no number, show up nowhere and are never changed. History still shows what you did there, and undo still works. In Spotify they stay as they are. A locked playlist is different: it counts and shows up, it is only protected.",
+    ignoredEmpty:
+        "No playlist is ignored. The crossed-out eye on a playlist leaves it out everywhere.",
+    ignoredNone: "None yet",
+    ignoredTitle: "Playlist ignored",
+    ignoredNowhere: "Counts nowhere, shows up nowhere",
+    ignoredSafe: "Stays as it is in Spotify",
+    ignoredWhere: "Bring it back here",
+    gotIt: "Got it",
+    keyIgnore: "Ignore that playlist, or stop ignoring it",
+    hideLocked: "Hide locked playlists",
     noLocked: "No playlist is locked yet.",
     copiesLockedHint: "This playlist is locked, so nothing is removed here.",
     copiesEmptyOpen: "Only locked playlists have duplicates.",
@@ -403,6 +421,12 @@ export default {
         "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
     logSmall161:
         "One number for each song|“Most saved” now counts 1, 2, 3, 4. Before, songs in as many playlists shared a number, and the next one jumped ahead.",
+    logIgnore:
+        "Ignore playlists|The crossed-out eye in the Playlists tab leaves a playlist out everywhere: it counts in no number and is never changed. The settings show which ones are ignored.",
+    logHideLocked:
+        "Most saved without locked playlists|A switch above the list hides your locked playlists there.",
+    logLockedPage:
+        "Everything one click away|Next to the title of the Playlists tab: all playlists, the locked ones, the kept tracks and the ignored ones.",
     logCrew:
         "By others, playlist by playlist|See who added songs to your playlists, and every playlist others share with you: who made it, who is in it and how many songs are yours. A click on the cover opens it.",
     logCreator:

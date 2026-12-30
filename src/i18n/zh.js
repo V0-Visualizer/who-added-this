@@ -316,10 +316,27 @@ export default {
     tabPlaylists: "歌单",
     playlistsSummary: "歌单：{count} • 已锁定：{locked}",
     playlistsSearch: "搜索歌单",
-    onlyLocked: "仅看已锁定",
+    lockedLists: "已锁定",
     viewGrid: "网格显示",
     viewList: "列表显示",
     lockHint: "点击歌单即可打开。点击挂锁可锁定。",
+    ignore: "忽略",
+    ignoreStop: "取消忽略",
+    ignoreHint: "点击带斜线的眼睛可忽略歌单：之后它不计入任何地方。",
+    ignoredLists: "已忽略",
+    ignoredSection: "已忽略的歌单",
+    ignoredCount: "歌单：{count}",
+    ignoredHint:
+        "就像这些歌单不存在一样：不计入任何数字，不在任何地方显示，也绝不会被更改。历史记录仍会显示你在其中的操作，撤销也仍然有效。它们在 Spotify 中保持原样。锁定的歌单不同：它会计入并显示，只是受到保护。",
+    ignoredEmpty: "没有已忽略的歌单。点击歌单上带斜线的眼睛，即可将它从所有地方排除。",
+    ignoredNone: "暂无",
+    ignoredTitle: "已忽略歌单",
+    ignoredNowhere: "不计入也不显示在任何地方",
+    ignoredSafe: "在 Spotify 中保持原样",
+    ignoredWhere: "可在这里恢复",
+    gotIt: "知道了",
+    keyIgnore: "忽略该歌单或取消忽略",
+    hideLocked: "隐藏已锁定的歌单",
     noLocked: "还没有锁定的歌单。",
     copiesLockedHint: "此歌单已锁定，不会移除任何内容。",
     copiesEmptyOpen: "只有已锁定的歌单有重复歌曲。",
@@ -368,6 +385,12 @@ export default {
         "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
     logSmall161:
         "每首歌一个序号|“收藏最多”现在按 1、2、3、4 依次编号。以前，所在歌单数量相同的歌曲共用一个序号，下一个序号会跳过几位。",
+    logIgnore:
+        "忽略歌单|“歌单”标签页中带斜线的眼睛可将歌单从所有地方排除：不计入任何数字，也绝不会被更改。设置中会显示哪些歌单已被忽略。",
+    logHideLocked:
+        "不含锁定歌单的排行|列表上方的开关可在那里隐藏已锁定的歌单。",
+    logLockedPage:
+        "一键直达|“歌单”标签页标题旁：全部歌单、已锁定、已保留的歌曲和已忽略的歌单。",
     logCrew:
         "他人添加的歌曲，按歌单查看|查看谁向你的歌单添加了歌曲，以及他人与你共享的所有歌单：谁创建、谁参与、有多少首是你的。点击封面即可打开。",
     logCreator:

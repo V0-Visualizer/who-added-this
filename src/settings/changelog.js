@@ -12,6 +12,15 @@ import { updates } from "./updates.js";
 // TRANSLATIONS, with the title before the bar.
 export const CHANGELOG = [
     {
+        version: "1.8.0",
+        date: "2026-12-30",
+        items: [
+            ["eyeOff", "logIgnore"],
+            ["crown", "logHideLocked"],
+            ["library", "logLockedPage"],
+        ],
+    },
+    {
         version: "1.7.0",
         date: "2026-12-30",
         items: [

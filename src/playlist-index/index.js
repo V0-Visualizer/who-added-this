@@ -4,6 +4,7 @@ import { people } from "../people.js";
 import { checkedUntil, fingerprint, indexStore } from "./store.js";
 import { nameSources } from "../reports/names.js";
 import { problems } from "../reports/problems.js";
+import { isIgnored, setIgnored, userPrefs } from "../settings/prefs.js";
 import { badgeChanged, indexSynced, playlistEdited } from "../signals.js";
 import { getAllEditablePlaylists, getPlaylistItems } from "../spotify/playlists.js";
 import { getIdFromUri, normalizeImageUrl } from "../spotify/tracks.js";
@@ -34,6 +35,10 @@ export const playlistIndex = {
             const checked = checkedUntil.read();
             for (const { key, meta, ...entry } of records) {
                 if (this.playlists.has(entry.uri)) continue;
+                if (isIgnored(entry.uri)) {
+                    indexStore.remove(entry.uri);
+                    continue;
+                }
                 entry.fetchedAt = Math.max(entry.fetchedAt, checked);
                 this.playlists.set(entry.uri, entry);
                 for (const id of entry.tracksById.keys()) this.linkTrack(id, entry.uri);
@@ -123,7 +128,36 @@ export const playlistIndex = {
         this.playlists.delete(playlistUri);
     },
 
+    // From now on the playlist is left out everywhere. Everything asks the index, so it
+    // is enough to forget it here. In Spotify nothing changes.
+    ignore(pl) {
+        setIgnored(pl.uri, pl);
+        this.removePlaylistFromReverseIndex(pl.uri);
+        this.dirtyPlaylists.delete(pl.uri);
+        this.failedPlaylists.delete(pl.uri);
+        indexStore.remove(pl.uri);
+        badgeChanged();
+    },
+
+    // It counts again as soon as it was read.
+    async stopIgnoring(uri) {
+        setIgnored(uri, null);
+        this.outdated = true; // a sync that runs right now does not know it yet
+        await this.sync();
+    },
+
+    // The names and covers of the ignored ones, as they are in Spotify now.
+    renameIgnored(playlists) {
+        for (const pl of playlists) {
+            const known = userPrefs.ignoredPlaylists[pl.uri];
+            const imageUrl = pl.imageUrl || known.imageUrl;
+            if (pl.name !== known.name || imageUrl !== known.imageUrl)
+                setIgnored(pl.uri, { name: pl.name, imageUrl });
+        }
+    },
+
     storePlaylistContents(plMeta, items) {
+        if (isIgnored(plMeta.uri)) return; // since it was asked for
         // Not every list of playlists says who made them. What is known stays.
         const owner = plMeta.owner || this.playlists.get(plMeta.uri)?.owner || null;
         this.removePlaylistFromReverseIndex(plMeta.uri);
@@ -274,10 +308,12 @@ export const playlistIndex = {
         const run = async () => {
             await this.hydrate();
             this.outdated = false;
-            const currentPlaylists = await getAllEditablePlaylists().catch((err) => {
+            const editable = await getAllEditablePlaylists().catch((err) => {
                 this.outdated = true;
                 throw err;
             });
+            this.renameIgnored(editable.filter(({ uri }) => isIgnored(uri)));
+            const currentPlaylists = editable.filter(({ uri }) => !isIgnored(uri));
             this.places = new Map(currentPlaylists.map(({ uri }, i) => [uri, i]));
             const currentUris = new Set(currentPlaylists.map((p) => p.uri));
 
@@ -341,6 +377,7 @@ export const playlistIndex = {
                         const items = await getPlaylistItems(pl.uri);
                         this.storePlaylistContents(pl, items);
                     } catch (err) {
+                        if (isIgnored(pl.uri)) continue;
                         problems.add("Failed to index a playlist", err, pl.name);
                         this.dirtyPlaylists.add(pl.uri);
                         this.failedPlaylists.add(pl.uri);
@@ -410,4 +447,8 @@ export const playlistIndex = {
     },
 };
 
-nameSources.add(() => Array.from(playlistIndex.playlists.values(), (pl) => pl.name));
+nameSources.add(() =>
+    [...playlistIndex.playlists.values(), ...Object.values(userPrefs.ignoredPlaylists)].map(
+        (pl) => pl.name
+    )
+);

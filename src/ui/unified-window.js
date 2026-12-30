@@ -13,6 +13,7 @@ import { TidyView } from "./cleanup/tidy-view.js";
 import { EasterEgg } from "./easter-egg.js";
 import { HistoryView } from "./history-view.js";
 import { MostSavedView } from "./most-saved-view.js";
+import { IgnoredNote } from "./ignored-note.js";
 import { Guide, News } from "./news-and-guide.js";
 import { svgNode } from "./parts.js";
 import { PlaylistsView } from "./playlists-view.js";
@@ -169,7 +170,7 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
                       icon: ICONS.library,
                       label: t("tabPlaylists"),
                       active: state.tab === "playlists",
-                      onClick: () => updateOverlay({ tab: "playlists", playlist: null }),
+                      onClick: () => updateOverlay({ tab: "playlists", lists: "all", playlist: null }),
                   }),
                   h(RailButton, {
                       page: 3,
@@ -269,7 +270,7 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
                           refreshing,
                           ...viewProps,
                       })
-                    : h(PlaylistsView, { prefs, refreshing, ...viewProps })
+                    : h(PlaylistsView, { lists: state.lists, prefs, refreshing, ...viewProps })
                 : state.tab === "copies"
                   ? h(state.kind === "copies" ? CopiesView : TidyView, {
                         key: state.kind,
@@ -286,6 +287,7 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
                     : state.tab === "ranking"
                     ? h(MostSavedView, { prefs, refreshing, ...viewProps })
                     : h(HistoryView, { undo: state.undo, ...viewProps }),
+        state.ignored ? h(IgnoredNote, { pl: state.ignored, onDragStart }) : null,
         state.news ? h(News, { ...state.news, onDragStart }) : null,
         state.guide
             ? h(Guide, {

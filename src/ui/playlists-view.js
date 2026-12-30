@@ -5,10 +5,11 @@ import { CARDS_FIRST, CARDS_MORE, DAY_MS, LIKED_KEY } from "../constants.js";
 import { activeLocaleTag, t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { listFacts, moveList, sortLists } from "../lists/sort.js";
+import { ignorePlaylist, stopIgnoring } from "../overlay/ignored.js";
 import { updateOverlay } from "../overlay/state.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { problems } from "../reports/problems.js";
-import { setProtected, updatePrefs } from "../settings/prefs.js";
+import { isIgnored, setProtected, updatePrefs } from "../settings/prefs.js";
 import { isShared } from "../shared.js";
 import { openInSpotify } from "../spotify/open.js";
 import { KeptRow } from "./cleanup/tidy-view.js";
@@ -16,7 +17,7 @@ import { Header } from "./header.js";
 import { listSortMenu, useLastPlayed } from "./list-sort.js";
 import { LongList } from "./long-list.js";
 import { PickMenu } from "./menus.js";
-import { EmptyState, LockButton, rowHandlers, svgNode } from "./parts.js";
+import { EmptyState, IgnoreButton, LockButton, rowHandlers, svgNode } from "./parts.js";
 import { usePeople } from "./people.js";
 import { h, React, useEffect, useRef, useState } from "./react.js";
 import { useReorder } from "./use-reorder.js";
@@ -60,22 +61,30 @@ function useCardHeight() {
     }, []);
 }
 
+const pictureOf = ({ uri, imageUrl }) =>
+    imageUrl
+        ? h("img", { src: imageUrl, alt: "", loading: "lazy", draggable: false })
+        : svgNode(uri === LIKED_KEY ? ICONS.heart : ICONS.playlist);
+
 // Where the list was when one of its playlists was opened.
 let listsPlace = null;
 
-export function PlaylistsView({ prefs, refreshing, onDragStart }) {
+export function PlaylistsView({ lists, prefs, refreshing, onDragStart }) {
     const [query, setQuery] = useState(() => listsPlace?.query || "");
     const [filter, setFilter] = useState(() => listsPlace?.filter || "all");
     const scrollRef = useRef(null);
-    const listed = useCardHeight();
+    const cardsRef = useCardHeight();
     // Hundreds of cards at once would stop everything for a moment, so the ones
     // further down follow in parts. Back at an old place all are needed.
     const [room, setRoom] = useState(() => (listsPlace ? Infinity : CARDS_FIRST));
+    const startsAt = useRef(true); // the first list keeps the place it comes back to
     React.useLayoutEffect(() => {
         if (listsPlace) scrollRef.current.scrollTop = listsPlace.top;
         listsPlace = null;
     }, []);
-    const [showKept, setShowKept] = useState(false);
+    const showKept = lists === "kept";
+    const showLocked = lists === "locked";
+    const showIgnored = lists === "ignored";
     const [loaded, setLoaded] = useState(playlistIndex.initialized);
     const guards = prefs.protectedPlaylists;
     const grid = prefs.playlistView === "grid";
@@ -92,6 +101,16 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
             alive = false;
         };
     }, [refreshing]);
+
+    const aliveRef = useRef(true);
+    useEffect(() => {
+        aliveRef.current = true;
+        return () => (aliveRef.current = false);
+    }, []);
+    useEffect(() => {
+        if (scrollRef.current && !startsAt.current) scrollRef.current.scrollTop = 0;
+        startsAt.current = false;
+    }, [lists]);
 
     const played = useLastPlayed(true);
     const extras = React.useMemo(
@@ -110,7 +129,10 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
         ...playlistIndex.playlists.values(),
         // Locked, but no longer there or not editable: can still be unlocked.
         ...Object.entries(guards)
-            .filter(([uri]) => uri !== LIKED_KEY && !playlistIndex.playlists.has(uri))
+            .filter(
+                ([uri]) =>
+                    uri !== LIKED_KEY && !playlistIndex.playlists.has(uri) && !isIgnored(uri)
+            )
             .map(([uri, info]) => ({ uri, ...info })),
     ]);
 
@@ -120,7 +142,6 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
     const inIndex = ({ uri }) => playlistIndex.playlists.has(uri);
     const filters = {
         all: () => true,
-        locked: isLocked,
         own: (pl) => pl.own && !isShared(pl.uri),
         shared: (pl) => isShared(pl.uri),
         copies: ({ uri }) => extras.get(uri) > 0,
@@ -130,7 +151,6 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
     };
     const choices = [
         ["all", t("onlyAll"), ICONS.library],
-        ["locked", t("onlyLocked"), ICONS.lockClosed],
         ["own", t("onlyOwn"), ICONS.shield],
         ["shared", t("onlyShared"), ICONS.people],
         ["copies", t("onlyCopies"), ICONS.copies],
@@ -140,14 +160,14 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
     const needle = query.trim().toLocaleLowerCase(locale);
     const reorder = useReorder({
         listRef: scrollRef,
-        enabled: !needle && !showKept,
+        enabled: !needle && (lists === "all" || showLocked),
         onDrop: (keys, key) => moveList(all.map(({ uri }) => uri), keys, key),
     });
-    const shown = all.filter(
-        (pl) =>
-            filters[filter](pl) &&
-            pl.name.toLocaleLowerCase(locale).includes(needle)
-    );
+    const ignored = Object.entries(prefs.ignoredPlaylists)
+        .map(([uri, info]) => ({ uri, ...info }))
+        .sort((a, b) => a.name.localeCompare(b.name, locale));
+    const listed = showIgnored ? ignored : all.filter(showLocked ? isLocked : filters[filter]);
+    const shown = listed.filter((pl) => pl.name.toLocaleLowerCase(locale).includes(needle));
 
     useEffect(() => {
         if (!loaded || room >= shown.length || reorder.dragged) return;
@@ -162,23 +182,69 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
             (text) => text.toLocaleLowerCase(locale).includes(needle)
         )
     );
-    // Two titles side by side: the playlists, and the tracks that were kept.
-    const tab = (label, active, onClick) =>
-        h(
-            "button",
+    // What the tab shows: all playlists, the locked ones, the tracks that were kept, the
+    // ignored playlists.
+    const pages = [
+        ["all", t("tabPlaylists"), ICONS.library],
+        ["locked", t("lockedLists"), ICONS.lockClosed],
+        ["kept", t("keptTracks"), ICONS.shield],
+        ["ignored", t("ignoredLists"), ICONS.eyeOff],
+    ];
+    const tabs = h(
+        "div",
+        { className: "tp-title-tabs", role: "group", onMouseDown: (e) => e.stopPropagation() },
+        ...pages.map(([id, label, icon]) =>
+            h(
+                "button",
+                {
+                    key: id,
+                    type: "button",
+                    title: label,
+                    "aria-label": label,
+                    "aria-pressed": id === lists,
+                    onClick: () => updateOverlay({ lists: id }),
+                },
+                svgNode(icon)
+            )
+        )
+    );
+
+    // The card goes, so its neighbour gets the focus for the next key.
+    function leave(run) {
+        const row = document.activeElement?.closest(".tp-pl");
+        const next = row?.nextElementSibling || row?.previousElementSibling;
+        run();
+        next?.focus({ preventScroll: true, focusVisible: false });
+    }
+    const ignore = (pl) => leave(() => ignorePlaylist(pl));
+    const bringBack = (pl) =>
+        leave(() => stopIgnoring(pl.uri).then(() => aliveRef.current && setLoaded({})));
+
+    // One that is ignored: nothing is known about it, and it can only come back.
+    function ignoredCard(pl) {
+        const visit = () => openInSpotify(pl.uri);
+        const back = () => bringBack(pl);
+        return h(
+            "div",
             {
-                type: "button",
-                className: "tp-title tp-title-tab",
-                "aria-pressed": active,
-                onMouseDown: (e) => e.stopPropagation(),
-                onClick,
+                key: pl.uri,
+                className: "tp-pl tp-pl-ignored",
+                role: "button",
+                tabIndex: 0,
+                "aria-label": pl.name,
+                ...rowHandlers(false, visit, () => {}, visit, back),
+                "aria-keyshortcuts": "I O",
             },
-            label
+            h("span", { className: "tp-pl-art" }, pictureOf(pl)),
+            h("span", { className: "tp-pl-name", title: pl.name }, pl.name),
+            h(IgnoreButton, { on: true, onToggle: back })
         );
+    }
 
     function card(pl) {
         const on = isLocked(pl);
-        const toggle = () => setProtected(pl.uri, on ? null : pl);
+        const lock = () => setProtected(pl.uri, on ? null : pl);
+        const toggle = () => (showLocked ? leave(lock) : lock());
         const visit = () => openInSpotify(pl.uri);
         const open = () => {
             // Liked Songs are not in the index, only Spotify can show them.
@@ -187,7 +253,13 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
             updateOverlay({ playlist: pl.uri });
         };
         const copies = extras.get(pl.uri);
-        const handlers = rowHandlers(false, open, toggle, visit);
+        const handlers = rowHandlers(
+            false,
+            open,
+            toggle,
+            visit,
+            pl.uri === LIKED_KEY ? undefined : () => ignore(pl)
+        );
         return h(
             "div",
             {
@@ -218,14 +290,7 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
                 {
                     className: `tp-pl-art${pl.uri === LIKED_KEY ? " tp-pl-liked" : ""}`,
                 },
-                pl.imageUrl
-                    ? h("img", {
-                          src: pl.imageUrl,
-                          alt: "",
-                          loading: "lazy",
-                          draggable: false,
-                      })
-                    : svgNode(pl.uri === LIKED_KEY ? ICONS.heart : ICONS.playlist)
+                pictureOf(pl)
             ),
             h("span", { className: "tp-pl-name", title: pl.name }, pl.name),
             h(
@@ -265,7 +330,10 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
                         )
                     )
             ),
-            h(LockButton, { on, onToggle: toggle })
+            h(LockButton, { on, onToggle: toggle }),
+            pl.uri === LIKED_KEY
+                ? null
+                : h(IgnoreButton, { on: false, onToggle: () => ignore(pl) })
         );
     }
 
@@ -273,19 +341,20 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
         "div",
         { className: "tp-main tp-lists" },
         h(Header, {
-            tabs: h(
-                "div",
-                { className: "tp-title-tabs" },
-                tab(t("tabPlaylists"), !showKept, () => setShowKept(false)),
-                h("span", { className: "tp-title tp-title-slash", "aria-hidden": true }, "/"),
-                tab(t("keptTracks"), showKept, () => setShowKept(true))
-            ),
+            title: pages.find(([id]) => id === lists)[1],
+            tabs,
             subtitle: showKept
                 ? t("tracksFound", { count: keptList.length })
-                : t("playlistsSummary", { count: all.length, locked }),
+                : showIgnored || showLocked
+                  ? t("ignoredCount", { count: listed.length })
+                  : t("playlistsSummary", { count: all.length, locked }),
             info: showKept
                 ? t("forgottenHint")
-                : `${t("lockHint")} ${t("protectedDesc")} ${t("listDragHint")}`,
+                : showIgnored
+                  ? t("ignoredHint")
+                : showLocked
+                  ? `${t("protectedDesc")} ${t("lockHint")}`
+                  : `${t("lockHint")} ${t("protectedDesc")} ${t("ignoreHint")} ${t("listDragHint")}`,
             onDragStart,
         }),
         h(
@@ -306,7 +375,7 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
                     onChange: (e) => setQuery(e.target.value),
                 })
             ),
-            showKept
+            lists !== "all"
                 ? null
                 : h(PickMenu, {
                       className: "tp-lists-filter",
@@ -321,7 +390,7 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
                           scrollRef.current.scrollTop = 0;
                       },
                   }),
-            showKept ? null : listSortMenu(false),
+            lists === "all" || showLocked ? listSortMenu(false) : null,
             showKept ? null : h(
                 "button",
                 {
@@ -361,27 +430,22 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
                                       }),
                               })
                     )
+                : showIgnored && ignored.length === 0
+                  ? h(EmptyState, { icon: ICONS.eyeOff, text: t("ignoredEmpty") })
+                : showLocked && locked === 0
+                  ? h(EmptyState, { icon: ICONS.lockOpen, text: t("noLocked") })
                 : shown.length === 0
-                  ? h(EmptyState, {
-                        icon:
-                            needle || filter !== "locked"
-                                ? ICONS.emptySearch
-                                : ICONS.lockOpen,
-                        text:
-                            needle || filter !== "locked"
-                                ? t("historyNoMatch")
-                                : t("noLocked"),
-                    })
+                  ? h(EmptyState, { icon: ICONS.emptySearch, text: t("historyNoMatch") })
                   : h(
                         "div",
                         {
-                            key: grid ? "grid" : "list", // measured anew
+                            key: `${lists}-${grid ? "grid" : "list"}`, // measured anew
                             className: grid ? "tp-pl-grid" : "tp-pl-list",
-                            ref: listed,
+                            ref: cardsRef,
                         },
                         ...reorder
                             .arrange(shown.slice(0, room), ({ uri }) => uri, () => "all")
-                            .map(card)
+                            .map(showIgnored ? ignoredCard : card)
                     )
         )
     );

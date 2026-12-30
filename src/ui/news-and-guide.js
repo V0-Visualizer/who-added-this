@@ -139,6 +139,7 @@ export function Guide({ first, prefs, onDragStart, fitContent }) {
         ...(first
             ? []
             : [
+                  [["I"], t("keyIgnore")],
                   [["A"], t("ticksMenu")],
                   [["M"], t("keyMove")],
                   [[MAIN_KEY, "Z"], t("undo")],

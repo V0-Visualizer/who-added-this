@@ -1,13 +1,13 @@
 // NAME: Who Added This?!
 // AUTHOR: HasanJWS
-// VERSION: 1.7.0
+// VERSION: 1.8.0
 // DESCRIPTION: Remove a track from every playlist you can edit and Liked Songs at once, then undo it if you change your mind.
 
 // Made from src/ with "npm run build". Changes in this file get lost.
 "use strict";
 (() => {
   // src/constants.js
-  var VERSION = "1.7.0";
+  var VERSION = "1.8.0";
   var STORAGE_KEY = "spicetify_track_purger_history_v1";
   var LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
   var SKIN_STORAGE_KEY = "spicetify_track_purger_skin_v3";
@@ -164,7 +164,7 @@
     return readPrefs(saved);
   }
   function readPrefs(saved) {
-    const guards = saved?.protectedPlaylists;
+    const lists = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
     const isOldMac = IS_MAC && !saved?.macKeys && saved?.shortcutPower === "ctrl+space";
     return {
       addDiagnostics: saved?.addDiagnostics !== false,
@@ -178,6 +178,8 @@
       rankingView: saved?.rankingView === "grid" ? "grid" : "list",
       rankingLiked: saved?.rankingLiked === true,
       // Liked Songs counts there
+      rankingHidesLocked: saved?.rankingHidesLocked === true,
+      // locked ones do not count there
       ticksView: saved?.ticksView === "grid" ? "grid" : "list",
       ticksRecent: saved?.ticksRecent !== false,
       // is "Recently used" open
@@ -207,7 +209,11 @@
       language: Object.hasOwn(LANGUAGE_NAMES, saved?.language) ? saved.language : "",
       // "": like Spotify
       // uri (or LIKED_KEY) -> { name, imageUrl }: never ticked on their own
-      protectedPlaylists: guards && typeof guards === "object" && !Array.isArray(guards) ? guards : {}
+      protectedPlaylists: lists(saved?.protectedPlaylists),
+      ignoreExplained: saved?.ignoreExplained === true,
+      // what that means was read
+      // Left out everywhere, as if they did not exist. The index never reads them.
+      ignoredPlaylists: lists(saved?.ignoredPlaylists)
     };
   }
   var userPrefs = loadPrefs();
@@ -228,12 +234,15 @@
   function isProtected(key) {
     return Object.hasOwn(userPrefs.protectedPlaylists, key);
   }
-  function setProtected(key, info) {
-    const next = { ...userPrefs.protectedPlaylists };
+  var isIgnored = (uri) => Object.hasOwn(userPrefs.ignoredPlaylists, uri);
+  function setListed(pref, key, info) {
+    const next = { ...userPrefs[pref] };
     if (info) next[key] = { name: info.name, imageUrl: info.imageUrl || "" };
     else delete next[key];
-    updatePrefs({ protectedPlaylists: next });
+    updatePrefs({ [pref]: next });
   }
+  var setProtected = (key, info) => setListed("protectedPlaylists", key, info);
+  var setIgnored = (uri, info) => setListed("ignoredPlaylists", uri, info);
 
   // src/i18n/en.js
   var en_default = {
@@ -549,10 +558,26 @@
     tabPlaylists: "Playlists",
     playlistsSummary: "Playlists: {count} • Locked: {locked}",
     playlistsSearch: "Search playlists",
-    onlyLocked: "Only locked",
+    lockedLists: "Locked",
     viewGrid: "Show as grid",
     viewList: "Show as list",
     lockHint: "Click a playlist to open it. The padlock locks it.",
+    ignore: "Ignore",
+    ignoreStop: "Stop ignoring",
+    ignoreHint: "The crossed-out eye ignores it: then it counts nowhere.",
+    ignoredLists: "Ignored",
+    ignoredSection: "Ignored playlists",
+    ignoredCount: "Playlists: {count}",
+    ignoredHint: "As if these playlists did not exist: they count in no number, show up nowhere and are never changed. History still shows what you did there, and undo still works. In Spotify they stay as they are. A locked playlist is different: it counts and shows up, it is only protected.",
+    ignoredEmpty: "No playlist is ignored. The crossed-out eye on a playlist leaves it out everywhere.",
+    ignoredNone: "None yet",
+    ignoredTitle: "Playlist ignored",
+    ignoredNowhere: "Counts nowhere, shows up nowhere",
+    ignoredSafe: "Stays as it is in Spotify",
+    ignoredWhere: "Bring it back here",
+    gotIt: "Got it",
+    keyIgnore: "Ignore that playlist, or stop ignoring it",
+    hideLocked: "Hide locked playlists",
     noLocked: "No playlist is locked yet.",
     copiesLockedHint: "This playlist is locked, so nothing is removed here.",
     copiesEmptyOpen: "Only locked playlists have duplicates.",
@@ -599,6 +624,9 @@
     logCompat: "Notices changes in Spotify|If an update of Spotify takes away something the extension needs, it tells you what is missing.",
     logSmall151: "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
     logSmall161: "One number for each song|“Most saved” now counts 1, 2, 3, 4. Before, songs in as many playlists shared a number, and the next one jumped ahead.",
+    logIgnore: "Ignore playlists|The crossed-out eye in the Playlists tab leaves a playlist out everywhere: it counts in no number and is never changed. The settings show which ones are ignored.",
+    logHideLocked: "Most saved without locked playlists|A switch above the list hides your locked playlists there.",
+    logLockedPage: "Everything one click away|Next to the title of the Playlists tab: all playlists, the locked ones, the kept tracks and the ignored ones.",
     logCrew: "By others, playlist by playlist|See who added songs to your playlists, and every playlist others share with you: who made it, who is in it and how many songs are yours. A click on the cover opens it.",
     logCreator: "The creator's songs are safe|In a playlist someone else made, Versions, Unplayable, Forgotten and By others leave out the songs its creator added.",
     logWho: "Clearer choices|The menu in a playlist only has the people who added songs to it, with how many. Your own picture is shown too.",
@@ -997,10 +1025,26 @@
     tabPlaylists: "Playlistler",
     playlistsSummary: "Playlist: {count} • Kilitli: {locked}",
     playlistsSearch: "Playlist ara",
-    onlyLocked: "Yalnızca kilitliler",
+    lockedLists: "Kilitliler",
     viewGrid: "Izgara olarak göster",
     viewList: "Liste olarak göster",
     lockHint: "Açmak için playliste tıkla. Asma kilit onu kilitler.",
+    ignore: "Yok say",
+    ignoreStop: "Yok saymayı bırak",
+    ignoreHint: "Üstü çizili göz onu yok sayar: artık hiçbir yerde sayılmaz.",
+    ignoredLists: "Yok sayılanlar",
+    ignoredSection: "Yok sayılan playlistler",
+    ignoredCount: "Playlist: {count}",
+    ignoredHint: "Bu playlistler hiç yokmuş gibi davranılır: hiçbir sayıya girmez, hiçbir yerde görünmez ve asla değiştirilmez. Geçmiş orada yaptıklarını göstermeye devam eder, geri alma da çalışır. Spotify'da oldukları gibi kalırlar. Kilitli playlist farklıdır: sayılır ve görünür, yalnızca korunur.",
+    ignoredEmpty: "Yok sayılan playlist yok. Bir playlistteki üstü çizili göz onu her yerden çıkarır.",
+    ignoredNone: "Henüz yok",
+    ignoredTitle: "Playlist yok sayıldı",
+    ignoredNowhere: "Hiçbir yerde sayılmaz ve görünmez",
+    ignoredSafe: "Spotify'da olduğu gibi kalır",
+    ignoredWhere: "Buradan geri getirirsin",
+    gotIt: "Tamam",
+    keyIgnore: "O playlisti yok sayar veya geri getirir",
+    hideLocked: "Kilitli playlistleri gizle",
     noLocked: "Henüz kilitli playlist yok.",
     copiesLockedHint: "Bu playlist kilitli, buradan hiçbir şey silinmez.",
     copiesEmptyOpen: "Yalnızca kilitli playlistlerde kopya var.",
@@ -1047,6 +1091,9 @@
     logCompat: "Spotify'daki değişiklikleri fark eder|Bir Spotify güncellemesi eklentinin ihtiyaç duyduğu bir şeyi kaldırırsa neyin eksik olduğunu söyler.",
     logSmall151: "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
     logSmall161: "Her şarkıya bir sıra|“En çok kaydedilenler” artık 1, 2, 3, 4 diye sayıyor. Önceden aynı sayıda playlist'te olan şarkılar aynı numarayı alıyor, sonraki numara atlıyordu.",
+    logIgnore: "Playlistleri yok say|Playlistler sekmesindeki üstü çizili göz bir playlisti her yerden çıkarır: hiçbir sayıya girmez ve asla değiştirilmez. Ayarlar hangilerinin yok sayıldığını gösterir.",
+    logHideLocked: "Kilitliler olmadan en çok eklenenler|Listenin üstündeki bir anahtar kilitli playlistlerini orada gizler.",
+    logLockedPage: "Hepsi bir tık uzakta|Playlistler sekmesinin başlığının yanında: tüm playlistler, kilitliler, kalan şarkılar ve yok sayılanlar.",
     logCrew: "Başkaları, playlist playlist|Playlistlerine kimlerin şarkı eklediğini ve ortak olduğun bütün playlistleri gör: kim oluşturmuş, kimler eklemiş, kaç şarkı senin. Kapağa tıklayınca playlist açılır.",
     logCreator: "Oluşturanın şarkıları güvende|Başkasının oluşturduğu playlistlerde Sürümler, Çalınamayan, Unutulan ve Başkaları, oluşturanın eklediği şarkıları göstermez.",
     logWho: "Daha anlaşılır seçimler|Playlistin içindeki menüde yalnızca oraya şarkı ekleyenler var, sayılarıyla. Kendi fotoğrafın da görünüyor.",
@@ -1445,10 +1492,26 @@
     tabPlaylists: "Playlists",
     playlistsSummary: "Playlists: {count} • Bloqueadas: {locked}",
     playlistsSearch: "Buscar playlists",
-    onlyLocked: "Solo bloqueadas",
+    lockedLists: "Bloqueadas",
     viewGrid: "Ver en cuadrícula",
     viewList: "Ver en lista",
     lockHint: "Haz clic en una playlist para abrirla. El candado la bloquea.",
+    ignore: "Ignorar",
+    ignoreStop: "Dejar de ignorar",
+    ignoreHint: "El ojo tachado la ignora: entonces no cuenta en ningún sitio.",
+    ignoredLists: "Ignoradas",
+    ignoredSection: "Playlists ignoradas",
+    ignoredCount: "Playlists: {count}",
+    ignoredHint: "Como si estas playlists no existieran: no cuentan en ningún número, no aparecen en ningún sitio y nunca se modifican. El historial sigue mostrando lo que hiciste en ellas y deshacer sigue funcionando. En Spotify se quedan como están. Una playlist bloqueada es distinta: cuenta y se ve, solo está protegida.",
+    ignoredEmpty: "No hay playlists ignoradas. El ojo tachado de una playlist la excluye de todas partes.",
+    ignoredNone: "Ninguna todavía",
+    ignoredTitle: "Playlist ignorada",
+    ignoredNowhere: "No cuenta ni aparece en ningún sitio",
+    ignoredSafe: "Se queda igual en Spotify",
+    ignoredWhere: "Recupérala aquí",
+    gotIt: "Entendido",
+    keyIgnore: "Ignora esa playlist o deja de ignorarla",
+    hideLocked: "Ocultar playlists bloqueadas",
     noLocked: "Aún no hay playlists bloqueadas.",
     copiesLockedHint: "Esta playlist está bloqueada, así que no se elimina nada.",
     copiesEmptyOpen: "Solo las playlists bloqueadas tienen duplicados.",
@@ -1495,6 +1558,9 @@
     logCompat: "Detecta cambios en Spotify|Si una actualización de Spotify quita algo que la extensión necesita, te dice qué falta.",
     logSmall151: "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
     logSmall161: "Un número para cada canción|«Las más guardadas» ahora cuenta 1, 2, 3, 4. Antes, las canciones que estaban en la misma cantidad de playlists compartían número y el siguiente daba un salto.",
+    logIgnore: "Ignorar playlists|El ojo tachado de la pestaña Playlists excluye una playlist de todas partes: no cuenta en ningún número y nunca se modifica. Los ajustes muestran cuáles están ignoradas.",
+    logHideLocked: "El ranking sin playlists bloqueadas|Un interruptor sobre la lista oculta allí tus playlists bloqueadas.",
+    logLockedPage: "Todo a un clic|Junto al título de la pestaña Playlists: todas las playlists, las bloqueadas, las canciones conservadas y las ignoradas.",
     logCrew: "De otros, playlist por playlist|Mira quién añadió canciones a tus playlists y todas las que otros comparten contigo: quién la creó, quién participa y cuántas canciones son tuyas. Un clic en la portada la abre.",
     logCreator: "Las canciones de quien la creó están a salvo|En una playlist creada por otra persona, las listas de Limpieza dejan fuera las canciones que añadió quien la creó. No se aplica a Duplicados ni a Comparar.",
     logWho: "Opciones más claras|El menú de una playlist solo muestra a quienes añadieron canciones, con cuántas. También se ve tu propia foto.",
@@ -1893,10 +1959,26 @@
     tabPlaylists: "Playlists",
     playlistsSummary: "Playlists: {count} • Bloqueadas: {locked}",
     playlistsSearch: "Buscar playlists",
-    onlyLocked: "Só bloqueadas",
+    lockedLists: "Bloqueadas",
     viewGrid: "Mostrar em grade",
     viewList: "Mostrar em lista",
     lockHint: "Clique em uma playlist para abri-la. O cadeado a bloqueia.",
+    ignore: "Ignorar",
+    ignoreStop: "Parar de ignorar",
+    ignoreHint: "O olho riscado a ignora: aí ela não conta em lugar nenhum.",
+    ignoredLists: "Ignoradas",
+    ignoredSection: "Playlists ignoradas",
+    ignoredCount: "Playlists: {count}",
+    ignoredHint: "Como se essas playlists não existissem: não contam em nenhum número, não aparecem em lugar nenhum e nunca são alteradas. O histórico ainda mostra o que você fez nelas, e desfazer continua funcionando. No Spotify elas ficam como estão. Uma playlist bloqueada é diferente: ela conta e aparece, só está protegida.",
+    ignoredEmpty: "Nenhuma playlist ignorada. O olho riscado em uma playlist a deixa de fora de tudo.",
+    ignoredNone: "Nenhuma ainda",
+    ignoredTitle: "Playlist ignorada",
+    ignoredNowhere: "Não conta nem aparece em lugar nenhum",
+    ignoredSafe: "Fica como está no Spotify",
+    ignoredWhere: "Traga de volta por aqui",
+    gotIt: "Entendi",
+    keyIgnore: "Ignora essa playlist ou para de ignorá-la",
+    hideLocked: "Ocultar playlists bloqueadas",
     noLocked: "Nenhuma playlist bloqueada ainda.",
     copiesLockedHint: "Esta playlist está bloqueada, então nada é removido.",
     copiesEmptyOpen: "Só playlists bloqueadas têm duplicadas.",
@@ -1943,6 +2025,9 @@
     logCompat: "Percebe mudanças no Spotify|Se uma atualização do Spotify remover algo de que a extensão precisa, ela diz o que falta.",
     logSmall151: "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
     logSmall161: "Um número para cada música|“Mais salvas” agora conta 1, 2, 3, 4. Antes, músicas na mesma quantidade de playlists dividiam o número, e o seguinte dava um salto.",
+    logIgnore: "Ignorar playlists|O olho riscado na aba Playlists deixa uma playlist de fora de tudo: ela não conta em nenhum número e nunca é alterada. As configurações mostram quais estão ignoradas.",
+    logHideLocked: "O ranking sem playlists bloqueadas|Um botão acima da lista oculta ali suas playlists bloqueadas.",
+    logLockedPage: "Tudo a um clique|Ao lado do título da aba Playlists: todas as playlists, as bloqueadas, as músicas mantidas e as ignoradas.",
     logCrew: "De outros, playlist por playlist|Veja quem adicionou músicas às suas playlists e todas as que outros compartilham com você: quem criou, quem participa e quantas músicas são suas. Um clique na capa abre a playlist.",
     logCreator: "As músicas de quem criou estão protegidas|Em uma playlist criada por outra pessoa, a Limpeza deixa de fora as músicas que essa pessoa adicionou. Não vale para Duplicadas e Comparar.",
     logWho: "Escolhas mais claras|O menu de uma playlist mostra só quem adicionou músicas a ela, e quantas. Sua própria foto também aparece.",
@@ -2341,10 +2426,26 @@
     tabPlaylists: "Playlists",
     playlistsSummary: "Playlists: {count} • Gesperrt: {locked}",
     playlistsSearch: "Playlists suchen",
-    onlyLocked: "Nur gesperrte",
+    lockedLists: "Gesperrt",
     viewGrid: "Als Raster zeigen",
     viewList: "Als Liste zeigen",
     lockHint: "Klicke auf eine Playlist, um sie zu öffnen. Das Schloss sperrt sie.",
+    ignore: "Ignorieren",
+    ignoreStop: "Nicht mehr ignorieren",
+    ignoreHint: "Das durchgestrichene Auge ignoriert sie: Dann zählt sie nirgends.",
+    ignoredLists: "Ignoriert",
+    ignoredSection: "Ignorierte Playlists",
+    ignoredCount: "Playlists: {count}",
+    ignoredHint: "Als gäbe es diese Playlists nicht: Sie zählen in keiner Zahl, tauchen nirgends auf und werden nie geändert. Der Verlauf zeigt weiter, was du dort getan hast, und Rückgängig funktioniert noch. In Spotify bleiben sie, wie sie sind. Eine gesperrte Playlist ist etwas anderes: Sie zählt und ist zu sehen, sie ist nur geschützt.",
+    ignoredEmpty: "Keine Playlist wird ignoriert. Das durchgestrichene Auge an einer Playlist lässt sie überall weg.",
+    ignoredNone: "Noch keine",
+    ignoredTitle: "Playlist ignoriert",
+    ignoredNowhere: "Zählt nirgends, erscheint nirgends",
+    ignoredSafe: "Bleibt in Spotify, wie sie ist",
+    ignoredWhere: "Hier holst du sie zurück",
+    gotIt: "Verstanden",
+    keyIgnore: "Diese Playlist ignorieren oder nicht mehr ignorieren",
+    hideLocked: "Gesperrte Playlists ausblenden",
     noLocked: "Noch keine Playlist gesperrt.",
     copiesLockedHint: "Diese Playlist ist gesperrt, hier wird nichts entfernt.",
     copiesEmptyOpen: "Nur gesperrte Playlists haben Duplikate.",
@@ -2391,6 +2492,9 @@
     logCompat: "Bemerkt Änderungen in Spotify|Wenn ein Spotify-Update etwas entfernt, das die Erweiterung braucht, sagt sie dir, was fehlt.",
     logSmall151: "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
     logSmall161: "Eine Nummer für jeden Song|„Am häufigsten gespeichert“ zählt jetzt 1, 2, 3, 4. Vorher teilten sich Songs in gleich vielen Playlists eine Nummer, und die nächste machte einen Sprung.",
+    logIgnore: "Playlists ignorieren|Das durchgestrichene Auge im Tab Playlists lässt eine Playlist überall weg: Sie zählt in keiner Zahl und wird nie geändert. Die Einstellungen zeigen, welche ignoriert werden.",
+    logHideLocked: "Rangliste ohne gesperrte Playlists|Ein Schalter über der Liste blendet deine gesperrten Playlists dort aus.",
+    logLockedPage: "Alles einen Klick entfernt|Neben dem Titel des Tabs Playlists: alle Playlists, die gesperrten, die behaltenen Titel und die ignorierten.",
     logCrew: "Von anderen, Playlist für Playlist|Sieh, wer Titel zu deinen Playlists hinzugefügt hat, und alle Playlists, die andere mit dir teilen: wer sie erstellt hat, wer dabei ist und wie viele Titel von dir sind. Ein Klick auf das Cover öffnet sie.",
     logCreator: "Titel des Erstellers bleiben|In Playlists, die jemand anderes erstellt hat, lässt Aufräumen die Titel dieser Person aus. Das gilt nicht für Duplikate und Vergleichen.",
     logWho: "Klarere Auswahl|Das Menü in einer Playlist zeigt nur, wer dort Titel hinzugefügt hat, und wie viele. Auch dein eigenes Bild ist zu sehen.",
@@ -2789,10 +2893,26 @@
     tabPlaylists: "Playlists",
     playlistsSummary: "Playlists : {count} • Verrouillées : {locked}",
     playlistsSearch: "Rechercher une playlist",
-    onlyLocked: "Verrouillées seulement",
+    lockedLists: "Verrouillées",
     viewGrid: "Afficher en grille",
     viewList: "Afficher en liste",
     lockHint: "Cliquez sur une playlist pour l'ouvrir. Le cadenas la verrouille.",
+    ignore: "Ignorer",
+    ignoreStop: "Ne plus ignorer",
+    ignoreHint: "L'œil barré l'ignore : elle ne compte alors plus nulle part.",
+    ignoredLists: "Ignorées",
+    ignoredSection: "Playlists ignorées",
+    ignoredCount: "Playlists : {count}",
+    ignoredHint: "Comme si ces playlists n'existaient pas : elles ne comptent dans aucun nombre, n'apparaissent nulle part et ne sont jamais modifiées. L'historique montre toujours ce que vous y avez fait, et l'annulation fonctionne encore. Dans Spotify, elles restent telles quelles. Une playlist verrouillée, c'est autre chose : elle compte et reste visible, elle est seulement protégée.",
+    ignoredEmpty: "Aucune playlist ignorée. L'œil barré d'une playlist l'écarte de partout.",
+    ignoredNone: "Aucune pour l'instant",
+    ignoredTitle: "Playlist ignorée",
+    ignoredNowhere: "Ne compte et n'apparaît nulle part",
+    ignoredSafe: "Reste telle quelle dans Spotify",
+    ignoredWhere: "Faites-la revenir ici",
+    gotIt: "Compris",
+    keyIgnore: "Ignore cette playlist ou ne l'ignore plus",
+    hideLocked: "Masquer les playlists verrouillées",
     noLocked: "Aucune playlist verrouillée.",
     copiesLockedHint: "Cette playlist est verrouillée, rien n'y est retiré.",
     copiesEmptyOpen: "Seules les playlists verrouillées ont des doublons.",
@@ -2839,6 +2959,9 @@
     logCompat: "Remarque les changements de Spotify|Si une mise à jour de Spotify retire quelque chose dont l'extension a besoin, elle vous dit ce qui manque.",
     logSmall151: "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
     logSmall161: "Un numéro par titre|« Les plus enregistrés » compte maintenant 1, 2, 3, 4. Avant, les titres présents dans autant de playlists partageaient un numéro, et le suivant faisait un saut.",
+    logIgnore: "Ignorer des playlists|L'œil barré de l'onglet Playlists écarte une playlist de partout : elle ne compte dans aucun nombre et n'est jamais modifiée. Les réglages montrent lesquelles sont ignorées.",
+    logHideLocked: "Le classement sans playlists verrouillées|Un interrupteur au-dessus de la liste y masque vos playlists verrouillées.",
+    logLockedPage: "Tout à un clic|À côté du titre de l'onglet Playlists : toutes les playlists, les verrouillées, les titres gardés et les ignorées.",
     logCrew: "Des autres, playlist par playlist|Voyez qui a ajouté des titres à vos playlists, et toutes celles que d’autres partagent avec vous : qui l’a créée, qui participe et combien de titres sont de vous. Un clic sur la pochette l’ouvre.",
     logCreator: "Les titres du créateur sont protégés|Dans une playlist créée par quelqu’un d’autre, Ménage laisse de côté les titres ajoutés par cette personne. Cela ne vaut pas pour Doublons et Comparer.",
     logWho: "Des choix plus clairs|Le menu d’une playlist ne montre que les personnes qui y ont ajouté des titres, avec leur nombre. Votre photo s’affiche aussi.",
@@ -3237,10 +3360,26 @@
     tabPlaylists: "Плейлисты",
     playlistsSummary: "Плейлистов: {count} • Закрыто: {locked}",
     playlistsSearch: "Поиск плейлистов",
-    onlyLocked: "Только закрытые",
+    lockedLists: "Закрытые",
     viewGrid: "Показать сеткой",
     viewList: "Показать списком",
     lockHint: "Нажмите на плейлист, чтобы открыть его. Замок закрывает его от изменений.",
+    ignore: "Игнорировать",
+    ignoreStop: "Больше не игнорировать",
+    ignoreHint: "Перечёркнутый глаз — игнорировать: плейлист нигде не учитывается.",
+    ignoredLists: "Игнор",
+    ignoredSection: "Игнорируемые плейлисты",
+    ignoredCount: "Плейлистов: {count}",
+    ignoredHint: "Как будто этих плейлистов нет: они не входят ни в один счётчик, нигде не показываются и никогда не меняются. История по-прежнему показывает, что вы там делали, и отмена работает. В Spotify они остаются как есть. Закрытый плейлист — другое: он учитывается и виден, он только защищён.",
+    ignoredEmpty: "Игнорируемых плейлистов нет. Перечёркнутый глаз на плейлисте убирает его отовсюду.",
+    ignoredNone: "Пока нет",
+    ignoredTitle: "Плейлист игнорируется",
+    ignoredNowhere: "Нигде не учитывается и не показывается",
+    ignoredSafe: "В Spotify остаётся как есть",
+    ignoredWhere: "Вернуть можно здесь",
+    gotIt: "Понятно",
+    keyIgnore: "Игнорировать этот плейлист или вернуть его",
+    hideLocked: "Скрыть закрытые плейлисты",
     noLocked: "Закрытых плейлистов пока нет.",
     copiesLockedHint: "Этот плейлист закрыт, из него ничего не удаляется.",
     copiesEmptyOpen: "Дубликаты есть только в закрытых плейлистах.",
@@ -3287,6 +3426,9 @@
     logCompat: "Замечает изменения в Spotify|Если обновление Spotify убирает что-то нужное расширению, оно скажет, чего не хватает.",
     logSmall151: "Небольшие исправления|Список, который появляется под неподвижной мышью, больше не забирает фокус клавиатуры. У числа треков снова значок ноты.",
     logSmall161: "Свой номер у каждого трека|«Чаще всего сохранённые» теперь считает 1, 2, 3, 4. Раньше у треков из одинакового числа плейлистов был один номер, а следующий перескакивал вперёд.",
+    logIgnore: "Игнорирование плейлистов|Перечёркнутый глаз на вкладке «Плейлисты» убирает плейлист отовсюду: он не входит ни в один счётчик и никогда не меняется. В настройках видно, какие плейлисты игнорируются.",
+    logHideLocked: "Рейтинг без закрытых плейлистов|Переключатель над списком скрывает там закрытые плейлисты.",
+    logLockedPage: "Всё в один клик|Рядом с заголовком вкладки «Плейлисты»: все плейлисты, закрытые, оставленные треки и игнорируемые.",
     logCrew: "От других, по плейлистам|Видно, кто добавлял треки в ваши плейлисты, и все плейлисты, которыми с вами поделились: кто создал, кто участвует и сколько треков ваши. Нажатие на обложку открывает плейлист.",
     logCreator: "Треки создателя под защитой|В чужом плейлисте «Уборка» не показывает треки, которые добавил его создатель. Это не касается дубликатов и сравнения.",
     logWho: "Понятнее выбор|В меню плейлиста только те, кто добавлял в него треки, и сколько. Ваше фото тоже видно.",
@@ -3685,10 +3827,26 @@
     tabPlaylists: "プレイリスト",
     playlistsSummary: "プレイリスト: {count} • ロック中: {locked}",
     playlistsSearch: "プレイリストを検索",
-    onlyLocked: "ロック中のみ",
+    lockedLists: "ロック中",
     viewGrid: "グリッド表示",
     viewList: "リスト表示",
     lockHint: "プレイリストをクリックすると開きます。南京錠でロックできます。",
+    ignore: "無視",
+    ignoreStop: "無視をやめる",
+    ignoreHint: "斜線の目のアイコンで無視できます。無視するとどこにも数えられません。",
+    ignoredLists: "無視中",
+    ignoredSection: "無視中のプレイリスト",
+    ignoredCount: "プレイリスト: {count}",
+    ignoredHint: "これらのプレイリストは存在しないものとして扱われます。どの数にも含まれず、どこにも表示されず、変更されることもありません。履歴にはそこで行った操作が残り、元に戻すこともできます。Spotifyではそのままです。ロックは別のもので、数にも表示にも含まれ、保護されるだけです。",
+    ignoredEmpty: "無視中のプレイリストはありません。プレイリストの斜線の目を押すと、すべての場所から除外されます。",
+    ignoredNone: "まだありません",
+    ignoredTitle: "プレイリストを無視しました",
+    ignoredNowhere: "どこにも数えられず、表示されません",
+    ignoredSafe: "Spotifyではそのままです",
+    ignoredWhere: "ここから元に戻せます",
+    gotIt: "OK",
+    keyIgnore: "そのプレイリストを無視・無視を解除",
+    hideLocked: "ロック中のプレイリストを隠す",
     noLocked: "ロック中のプレイリストはまだありません。",
     copiesLockedHint: "このプレイリストはロック中のため、何も削除されません。",
     copiesEmptyOpen: "重複があるのはロック中のプレイリストだけです。",
@@ -3735,6 +3893,9 @@
     logCompat: "Spotifyの変更に気づきます|Spotifyの更新で必要なものがなくなったとき、何が足りないかを知らせます。",
     logSmall151: "小さな修正|止まっているマウスの下に出たリストが、キーボードのフォーカスを奪わなくなりました。曲数の横に音符のアイコンが戻りました。",
     logSmall161: "1曲に1つの番号|「よく保存されている曲」の番号が1、2、3、4と続くようになりました。以前は、入っているプレイリストの数が同じ曲は同じ番号になり、次の番号が飛んでいました。",
+    logIgnore: "プレイリストを無視|「プレイリスト」タブの斜線の目で、プレイリストをすべての場所から除外できます。どの数にも含まれず、変更されることもありません。無視中のものは設定で確認できます。",
+    logHideLocked: "ロック中を除いたランキング|リストの上のスイッチで、ロック中のプレイリストを隠せます。",
+    logLockedPage: "すべてワンクリックで|「プレイリスト」タブのタイトルの横に、すべて、ロック中、残した曲、無視中が並びます。",
     logCrew: "ほかの人の曲をプレイリストごとに|自分のプレイリストに曲を追加した人と、共有されているすべてのプレイリストを確認できます。作成者、参加者、自分の曲数もわかります。カバーをクリックすると開きます。",
     logCreator: "作成者の曲は保護|ほかの人が作成したプレイリストでは、作成者が追加した曲は整理に表示されません。重複と比較は対象外です。",
     logWho: "選びやすいメニュー|プレイリスト内のメニューには、そこに曲を追加した人だけが曲数つきで表示されます。自分の写真も表示されます。",
@@ -4133,10 +4294,26 @@
     tabPlaylists: "플레이리스트",
     playlistsSummary: "플레이리스트: {count} • 잠김: {locked}",
     playlistsSearch: "플레이리스트 검색",
-    onlyLocked: "잠긴 항목만",
+    lockedLists: "잠김",
     viewGrid: "격자로 보기",
     viewList: "목록으로 보기",
     lockHint: "플레이리스트를 클릭하면 열립니다. 자물쇠로 잠급니다.",
+    ignore: "무시",
+    ignoreStop: "무시 해제",
+    ignoreHint: "줄이 그어진 눈을 누르면 무시되어 어디에도 집계되지 않습니다.",
+    ignoredLists: "무시됨",
+    ignoredSection: "무시된 플레이리스트",
+    ignoredCount: "플레이리스트: {count}",
+    ignoredHint: "이 플레이리스트는 없는 것처럼 처리됩니다. 어떤 숫자에도 포함되지 않고, 어디에도 표시되지 않으며, 절대 변경되지 않습니다. 기록에는 그곳에서 한 작업이 계속 표시되고 실행 취소도 됩니다. Spotify에서는 그대로 유지됩니다. 잠긴 플레이리스트는 다릅니다. 집계되고 표시되며 보호만 됩니다.",
+    ignoredEmpty: "무시된 플레이리스트가 없습니다. 플레이리스트의 줄이 그어진 눈을 누르면 모든 곳에서 제외됩니다.",
+    ignoredNone: "아직 없음",
+    ignoredTitle: "플레이리스트를 무시했습니다",
+    ignoredNowhere: "어디에도 집계되거나 표시되지 않습니다",
+    ignoredSafe: "Spotify에서는 그대로 유지됩니다",
+    ignoredWhere: "여기에서 되돌릴 수 있습니다",
+    gotIt: "확인",
+    keyIgnore: "해당 플레이리스트를 무시하거나 무시 해제",
+    hideLocked: "잠긴 플레이리스트 숨기기",
     noLocked: "아직 잠긴 플레이리스트가 없습니다.",
     copiesLockedHint: "이 플레이리스트는 잠겨 있어 아무것도 삭제되지 않습니다.",
     copiesEmptyOpen: "잠긴 플레이리스트에만 중복이 있습니다.",
@@ -4183,6 +4360,9 @@
     logCompat: "Spotify의 변화를 알아챕니다|Spotify 업데이트로 필요한 것이 사라지면 무엇이 없는지 알려 줍니다.",
     logSmall151: "작은 수정|멈춰 있는 마우스 아래에 나타난 목록이 더 이상 키보드 포커스를 가져가지 않습니다. 곡 수 옆에 음표 아이콘이 돌아왔습니다.",
     logSmall161: "곡마다 하나의 번호|‘가장 많이 저장한 곡’의 번호가 이제 1, 2, 3, 4로 이어집니다. 이전에는 같은 수의 플레이리스트에 있는 곡들이 번호를 함께 쓰고 다음 번호가 건너뛰었습니다.",
+    logIgnore: "플레이리스트 무시|플레이리스트 탭의 줄이 그어진 눈을 누르면 모든 곳에서 제외됩니다. 어떤 숫자에도 포함되지 않고 절대 변경되지 않습니다. 무시된 항목은 설정에서 볼 수 있습니다.",
+    logHideLocked: "잠긴 플레이리스트를 뺀 순위|목록 위의 스위치로 잠긴 플레이리스트를 숨길 수 있습니다.",
+    logLockedPage: "모두 클릭 한 번으로|플레이리스트 탭 제목 옆에 전체, 잠긴 항목, 남긴 곡, 무시된 항목이 있습니다.",
     logCrew: "다른 사람의 곡을 플레이리스트별로|내 플레이리스트에 곡을 추가한 사람과 나와 공유된 모든 플레이리스트를 볼 수 있습니다. 만든 사람, 참여한 사람, 내 곡 수도 나옵니다. 커버를 클릭하면 열립니다.",
     logCreator: "만든 사람의 곡은 보호|다른 사람이 만든 플레이리스트에서는 만든 사람이 추가한 곡이 정리에 나오지 않습니다. 중복과 비교에는 적용되지 않습니다.",
     logWho: "더 알기 쉬운 선택|플레이리스트 안의 메뉴에는 그곳에 곡을 추가한 사람만 곡 수와 함께 나옵니다. 내 사진도 표시됩니다.",
@@ -4581,10 +4761,26 @@
     tabPlaylists: "歌单",
     playlistsSummary: "歌单：{count} • 已锁定：{locked}",
     playlistsSearch: "搜索歌单",
-    onlyLocked: "仅看已锁定",
+    lockedLists: "已锁定",
     viewGrid: "网格显示",
     viewList: "列表显示",
     lockHint: "点击歌单即可打开。点击挂锁可锁定。",
+    ignore: "忽略",
+    ignoreStop: "取消忽略",
+    ignoreHint: "点击带斜线的眼睛可忽略歌单：之后它不计入任何地方。",
+    ignoredLists: "已忽略",
+    ignoredSection: "已忽略的歌单",
+    ignoredCount: "歌单：{count}",
+    ignoredHint: "就像这些歌单不存在一样：不计入任何数字，不在任何地方显示，也绝不会被更改。历史记录仍会显示你在其中的操作，撤销也仍然有效。它们在 Spotify 中保持原样。锁定的歌单不同：它会计入并显示，只是受到保护。",
+    ignoredEmpty: "没有已忽略的歌单。点击歌单上带斜线的眼睛，即可将它从所有地方排除。",
+    ignoredNone: "暂无",
+    ignoredTitle: "已忽略歌单",
+    ignoredNowhere: "不计入也不显示在任何地方",
+    ignoredSafe: "在 Spotify 中保持原样",
+    ignoredWhere: "可在这里恢复",
+    gotIt: "知道了",
+    keyIgnore: "忽略该歌单或取消忽略",
+    hideLocked: "隐藏已锁定的歌单",
     noLocked: "还没有锁定的歌单。",
     copiesLockedHint: "此歌单已锁定，不会移除任何内容。",
     copiesEmptyOpen: "只有已锁定的歌单有重复歌曲。",
@@ -4631,6 +4827,9 @@
     logCompat: "能发现 Spotify 的变化|如果 Spotify 更新去掉了扩展需要的内容，它会告诉你缺少什么。",
     logSmall151: "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
     logSmall161: "每首歌一个序号|“收藏最多”现在按 1、2、3、4 依次编号。以前，所在歌单数量相同的歌曲共用一个序号，下一个序号会跳过几位。",
+    logIgnore: "忽略歌单|“歌单”标签页中带斜线的眼睛可将歌单从所有地方排除：不计入任何数字，也绝不会被更改。设置中会显示哪些歌单已被忽略。",
+    logHideLocked: "不含锁定歌单的排行|列表上方的开关可在那里隐藏已锁定的歌单。",
+    logLockedPage: "一键直达|“歌单”标签页标题旁：全部歌单、已锁定、已保留的歌曲和已忽略的歌单。",
     logCrew: "他人添加的歌曲，按歌单查看|查看谁向你的歌单添加了歌曲，以及他人与你共享的所有歌单：谁创建、谁参与、有多少首是你的。点击封面即可打开。",
     logCreator: "创建者的歌曲受保护|在他人创建的歌单中，清理不会列出创建者添加的歌曲。重复和比较除外。",
     logWho: "选择更清晰|歌单内的菜单只显示向其中添加过歌曲的人及其数量。你自己的头像也会显示。",
@@ -5029,10 +5228,26 @@
     tabPlaylists: "Playlist",
     playlistsSummary: "Playlist: {count} • Bloccate: {locked}",
     playlistsSearch: "Cerca playlist",
-    onlyLocked: "Solo bloccate",
+    lockedLists: "Bloccate",
     viewGrid: "Mostra a griglia",
     viewList: "Mostra a elenco",
     lockHint: "Fai clic su una playlist per aprirla. Il lucchetto la blocca.",
+    ignore: "Ignora",
+    ignoreStop: "Non ignorare più",
+    ignoreHint: "L'occhio barrato la ignora: allora non conta da nessuna parte.",
+    ignoredLists: "Ignorate",
+    ignoredSection: "Playlist ignorate",
+    ignoredCount: "Playlist: {count}",
+    ignoredHint: "Come se queste playlist non esistessero: non contano in nessun numero, non compaiono da nessuna parte e non vengono mai modificate. La cronologia mostra ancora cosa ci hai fatto e l'annullamento funziona ancora. In Spotify restano come sono. Una playlist bloccata è diversa: conta e si vede, è solo protetta.",
+    ignoredEmpty: "Nessuna playlist ignorata. L'occhio barrato su una playlist la esclude ovunque.",
+    ignoredNone: "Ancora nessuna",
+    ignoredTitle: "Playlist ignorata",
+    ignoredNowhere: "Non conta e non compare da nessuna parte",
+    ignoredSafe: "Resta com'è in Spotify",
+    ignoredWhere: "Riportala indietro da qui",
+    gotIt: "Ho capito",
+    keyIgnore: "Ignora quella playlist o smette di ignorarla",
+    hideLocked: "Nascondi playlist bloccate",
     noLocked: "Nessuna playlist bloccata.",
     copiesLockedHint: "Questa playlist è bloccata, qui non si rimuove nulla.",
     copiesEmptyOpen: "Solo le playlist bloccate hanno duplicati.",
@@ -5079,6 +5294,9 @@
     logCompat: "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
     logSmall151: "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
     logSmall161: "Un numero per ogni brano|“I più salvati” ora conta 1, 2, 3, 4. Prima i brani presenti in altrettante playlist avevano lo stesso numero, e quello dopo faceva un salto.",
+    logIgnore: "Ignora playlist|L'occhio barrato nella scheda Playlist esclude una playlist ovunque: non conta in nessun numero e non viene mai modificata. Le impostazioni mostrano quali sono ignorate.",
+    logHideLocked: "La classifica senza playlist bloccate|Un interruttore sopra l'elenco vi nasconde le playlist bloccate.",
+    logLockedPage: "Tutto a un clic|Accanto al titolo della scheda Playlist: tutte le playlist, quelle bloccate, i brani tenuti e quelle ignorate.",
     logCrew: "Di altri, playlist per playlist|Vedi chi ha aggiunto brani alle tue playlist e tutte quelle che altri condividono con te: chi l’ha creata, chi partecipa e quanti brani sono tuoi. Un clic sulla copertina la apre.",
     logCreator: "I brani di chi l’ha creata sono al sicuro|In una playlist creata da altri, Pulizia lascia fuori i brani aggiunti da chi l’ha creata. Non vale per Duplicati e Confronta.",
     logWho: "Scelte più chiare|Il menu di una playlist mostra solo chi ha aggiunto brani, e quanti. Si vede anche la tua foto.",
@@ -5978,6 +6196,10 @@
         const checked = checkedUntil.read();
         for (const { key, meta, ...entry } of records) {
           if (this.playlists.has(entry.uri)) continue;
+          if (isIgnored(entry.uri)) {
+            indexStore.remove(entry.uri);
+            continue;
+          }
           entry.fetchedAt = Math.max(entry.fetchedAt, checked);
           this.playlists.set(entry.uri, entry);
           for (const id of entry.tracksById.keys()) this.linkTrack(id, entry.uri);
@@ -6058,7 +6280,33 @@
       }
       this.playlists.delete(playlistUri);
     },
+    // From now on the playlist is left out everywhere. Everything asks the index, so it
+    // is enough to forget it here. In Spotify nothing changes.
+    ignore(pl) {
+      setIgnored(pl.uri, pl);
+      this.removePlaylistFromReverseIndex(pl.uri);
+      this.dirtyPlaylists.delete(pl.uri);
+      this.failedPlaylists.delete(pl.uri);
+      indexStore.remove(pl.uri);
+      badgeChanged();
+    },
+    // It counts again as soon as it was read.
+    async stopIgnoring(uri) {
+      setIgnored(uri, null);
+      this.outdated = true;
+      await this.sync();
+    },
+    // The names and covers of the ignored ones, as they are in Spotify now.
+    renameIgnored(playlists) {
+      for (const pl of playlists) {
+        const known = userPrefs.ignoredPlaylists[pl.uri];
+        const imageUrl = pl.imageUrl || known.imageUrl;
+        if (pl.name !== known.name || imageUrl !== known.imageUrl)
+          setIgnored(pl.uri, { name: pl.name, imageUrl });
+      }
+    },
     storePlaylistContents(plMeta, items) {
+      if (isIgnored(plMeta.uri)) return;
       const owner = plMeta.owner || this.playlists.get(plMeta.uri)?.owner || null;
       this.removePlaylistFromReverseIndex(plMeta.uri);
       const tracksById = /* @__PURE__ */ new Map();
@@ -6187,10 +6435,12 @@
       const run = async () => {
         await this.hydrate();
         this.outdated = false;
-        const currentPlaylists = await getAllEditablePlaylists().catch((err) => {
+        const editable = await getAllEditablePlaylists().catch((err) => {
           this.outdated = true;
           throw err;
         });
+        this.renameIgnored(editable.filter(({ uri }) => isIgnored(uri)));
+        const currentPlaylists = editable.filter(({ uri }) => !isIgnored(uri));
         this.places = new Map(currentPlaylists.map(({ uri }, i) => [uri, i]));
         const currentUris = new Set(currentPlaylists.map((p) => p.uri));
         for (const existingUri of Array.from(this.playlists.keys())) {
@@ -6243,6 +6493,7 @@
               const items = await getPlaylistItems(pl.uri);
               this.storePlaylistContents(pl, items);
             } catch (err) {
+              if (isIgnored(pl.uri)) continue;
               problems.add("Failed to index a playlist", err, pl.name);
               this.dirtyPlaylists.add(pl.uri);
               this.failedPlaylists.add(pl.uri);
@@ -6305,7 +6556,11 @@
       return matches;
     }
   };
-  nameSources.add(() => Array.from(playlistIndex.playlists.values(), (pl) => pl.name));
+  nameSources.add(
+    () => [...playlistIndex.playlists.values(), ...Object.values(userPrefs.ignoredPlaylists)].map(
+      (pl) => pl.name
+    )
+  );
 
   // src/changes/record.js
   function createEntry(track) {
@@ -6888,6 +7143,15 @@
     ),
     lockOpen: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="1.75" y="7" width="8.5" height="7" rx="1.75"/><path d="M8 7V4.75a2.75 2.75 0 0 1 5.5 0v1.5"/></svg>`,
     lockClosed: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7.25" rx="1.75" fill="currentColor"/><path d="M5.25 7V4.75a2.75 2.75 0 0 1 5.5 0V7"/></svg>`,
+    // Left out, and counted again
+    eyeOff: lineIcon(
+      16,
+      '<path d="M6.3 4a6.6 6.6 0 0 1 1.7-.2c3 0 5 2 6 4.2a8.6 8.6 0 0 1-1.7 2.4M9.9 11.8c-.6.2-1.2.4-1.9.4-3 0-5-2-6-4.2a8.6 8.6 0 0 1 2.4-3"/><path d="M6.6 6.7a1.9 1.9 0 0 0 2.7 2.7M2.6 2.6l10.8 10.8"/>'
+    ),
+    eye: lineIcon(
+      16,
+      '<path d="M2 8c1-2.2 3-4.2 6-4.2s5 2 6 4.2c-1 2.2-3 4.2-6 4.2S3 10.2 2 8z"/><circle cx="8" cy="8" r="1.9"/>'
+    ),
     open: lineIcon(16, `<path d="M6 3.5H3.5v9h9V10M9 2.5h4.5V7M13.5 2.5 7.5 8.5"/>`),
     v0: `<svg width="34" height="34" viewBox="0 0 256 256" fill="currentColor" role="img" aria-label="V0 Visualizer"><path d="${V0_PATH}"/></svg>`,
     // The app icon of V0 Visualizer
@@ -7031,6 +7295,8 @@
     // "copies" | "versions" | "unplayable" | "forgotten" | "compare"
     copiesOf: null,
     // the one playlist whose duplicates are shown
+    lists: "all",
+    // "all" | "locked" | "kept" | "ignored": the open page of the Playlists tab
     playlist: null,
     // the one that is open in the Playlists tab
     section: "look",
@@ -7043,6 +7309,8 @@
     // { from }: what is new, over the panel
     guide: null,
     // "first" on the first start, "again" from the settings
+    ignored: null,
+    // the first playlist that was ignored, while the panel explains it
     support: null
     // the support screen: "moment" when it opened by itself, "weekly" or "asked"
   };
@@ -7074,7 +7342,7 @@
     if (overlayState.support === "moment") supportNote.close();
     clearTimeout(restTimer);
     if (resting) restTimer = setTimeout(() => updateOverlay({ resting: null }), RESUME_MS);
-    updateOverlay({ open: false, guide: null, news: null, support: null, resting });
+    updateOverlay({ open: false, guide: null, news: null, ignored: null, support: null, resting });
   }
   var playingUri = () => Spicetify.Player.data?.item?.uri;
   function resumeOverlay() {
@@ -7616,7 +7884,7 @@ ${t("unreadable", { count: unreadable })}` : text;
   }
   function updateLockMark() {
     const key = userPrefs.showLockMark ? getShownPlaylist() : null;
-    const show = Boolean(key) && isProtected(key);
+    const show = Boolean(key) && isProtected(key) && !isIgnored(key);
     for (const line of document.querySelectorAll(".main-entityHeader-pretitle")) {
       let el = line.querySelector(".tp-lock-mark");
       if (!show) {
@@ -7630,7 +7898,7 @@ ${t("unreadable", { count: unreadable })}` : text;
         el.innerHTML = ICONS.lockClosed;
         el.addEventListener("click", (e) => {
           e.stopPropagation();
-          updateOverlay({ open: true, tab: "playlists", playlist: null });
+          updateOverlay({ open: true, tab: "playlists", lists: "locked", playlist: null });
         });
         line.append(el);
       }
@@ -7765,8 +8033,8 @@ ${t("unreadable", { count: unreadable })}` : text;
   function onPanelKey(e, panel) {
     const isArrow = /^Arrow/.test(e.key);
     if (!panel || e.repeat && !isArrow || e.defaultPrevented || e.isComposing) return;
-    const { guide, news, support } = overlayState;
-    if (guide || news || support) return;
+    const { guide, news, ignored, support } = overlayState;
+    if (guide || news || ignored || support) return;
     if (panel.querySelector(".tp-egg, .tp-menu-panel, .tp-keys-wait")) return;
     const { activeElement: focus } = document;
     if (focus && focus !== document.body && !panel.contains(focus)) return;
@@ -7956,6 +8224,7 @@ ${t("unreadable", { count: unreadable })}` : text;
   }
   async function describeState() {
     const lists = [...playlistIndex.playlists.values()];
+    const ignored = Object.keys(userPrefs.ignoredPlaylists).length;
     const songs = /* @__PURE__ */ new Set();
     let entries = 0;
     let largest = 0;
@@ -7986,7 +8255,7 @@ ${t("unreadable", { count: unreadable })}` : text;
       describeSetup(),
       `Installed: ${FROM_MARKETPLACE ? "Marketplace" : "manual copy"}`,
       `Look: ${activeSkin}, panel ${box ? `${Math.round(box.width)}x${Math.round(box.height)}` : "closed"}, window ${window.innerWidth}x${window.innerHeight}`,
-      `Index: ${number(lists.length)} playlists, ${number(songs.size)} songs, ${number(entries)} entries, ${(bytes / 1e6).toFixed(1)} MB`,
+      `Index: ${number(lists.length)} playlists (${ignored} ignored), ${number(songs.size)} songs, ${number(entries)} entries, ${(bytes / 1e6).toFixed(1)} MB`,
       `Largest playlist: ${number(largest)}, could not be read: ${failedPlaylists.size}`,
       `Checked: ${checkedAt ? time(checkedAt) : "not yet"}${loadedIn === null ? "" : `, loaded in ${seconds(loadedIn)}`}`,
       lastRead ? `Last read: ${lastRead.count} playlists in ${seconds(lastRead.ms)}` : null,
@@ -8222,6 +8491,24 @@ ${letters.slice(0, count2).join("")}…`
       svgNode(on ? ICONS.lockClosed : ICONS.lockOpen)
     );
   }
+  function IgnoreButton({ on, onToggle }) {
+    const label = on ? t("ignoreStop") : t("ignore");
+    return h(
+      "button",
+      {
+        type: "button",
+        tabIndex: -1,
+        className: `tp-lock tp-ignore${on ? " tp-ignore-on" : ""}`,
+        title: label,
+        "aria-label": label,
+        onClick: (e) => {
+          e.stopPropagation();
+          onToggle();
+        }
+      },
+      svgNode(on ? ICONS.eye : ICONS.eyeOff)
+    );
+  }
   var mouseAt = [];
   whenReact(
     () => window.addEventListener("mousemove", (e) => mouseAt = [e.screenX, e.screenY], {
@@ -8234,9 +8521,9 @@ ${letters.slice(0, count2).join("")}…`
     if (row.contains(document.activeElement)) return;
     row.focus({ preventScroll: true, focusVisible: false });
   }
-  function rowHandlers(locked, onToggle, onProtect, onOpen) {
+  function rowHandlers(locked, onToggle, onProtect, onOpen, onIgnore) {
     return {
-      "aria-keyshortcuts": "P O",
+      "aria-keyshortcuts": onIgnore ? "P I O" : "P O",
       // The keys work on the row under the pointer, without a click first.
       onMouseEnter: locked ? void 0 : focusRow,
       onClick: () => {
@@ -8253,11 +8540,13 @@ ${letters.slice(0, count2).join("")}…`
       onKeyDown: (e) => {
         const letter = shortcutOf(e.nativeEvent)?.replace("shift+", "");
         const protect = letter === "p";
-        if (e.key !== " " && e.key !== "Enter" && !protect && letter !== "o") return;
+        const ignore = letter === "i" && onIgnore;
+        if (![" ", "Enter"].includes(e.key) && !protect && !ignore && letter !== "o") return;
         e.preventDefault();
         e.stopPropagation();
         if (letter === "o") onOpen();
         else if (locked) return;
+        else if (ignore) onIgnore();
         else if (protect) onProtect();
         else onToggle();
       }
@@ -8680,6 +8969,7 @@ ${letters.slice(0, count2).join("")}…`
   }
 
   // src/changes/purge.js
+  var isLeftAlone = (uri) => isProtected(uri) || isIgnored(uri);
   async function purgeTrack(track, { liked, playlists, target = null, entry = createEntry(track) }, onStep = () => {
   }) {
     const uris = urisOf(track);
@@ -8733,6 +9023,7 @@ ${letters.slice(0, count2).join("")}…`
       }
     }
     for (const pl of playlists) {
+      if (isIgnored(pl.uri)) continue;
       onStep(pl.uri, "working");
       try {
         const { occurrences, runs } = await getFreshOccurrences(pl, track);
@@ -8770,7 +9061,7 @@ ${letters.slice(0, count2).join("")}…`
     const failures = [];
     const gone = [];
     if (target) {
-      groups = groups.filter(({ uri }) => uri !== target.uri && !isProtected(uri));
+      groups = groups.filter(({ uri }) => uri !== target.uri && !isLeftAlone(uri));
       entry.track = describe(groups.flatMap(({ tracks }) => tracks));
       try {
         if (groups.length > 0) await addMoved(entry, target);
@@ -8780,7 +9071,7 @@ ${letters.slice(0, count2).join("")}…`
       }
     }
     for (const group of groups) {
-      if (isProtected(group.uri)) continue;
+      if (isLeftAlone(group.uri)) continue;
       const { track } = entry;
       try {
         const items = await getPlaylistItems(group.uri);
@@ -9232,6 +9523,15 @@ ${letters.slice(0, count2).join("")}…`
   // src/settings/changelog.js
   var CHANGELOG = [
     {
+      version: "1.8.0",
+      date: "2026-12-30",
+      items: [
+        ["eyeOff", "logIgnore"],
+        ["crown", "logHideLocked"],
+        ["library", "logLockedPage"]
+      ]
+    },
+    {
       version: "1.7.0",
       date: "2026-12-30",
       items: [
@@ -9470,6 +9770,7 @@ ${letters.slice(0, count2).join("")}…`
       [[t("keyRightClick")], t("keyMenu")],
       // The first start only shows what fits.
       ...first ? [] : [
+        [["I"], t("keyIgnore")],
         [["A"], t("ticksMenu")],
         [["M"], t("keyMove")],
         [[MAIN_KEY, "Z"], t("undo")],
@@ -10292,7 +10593,12 @@ ${letters.slice(0, count2).join("")}…`
             count: counts[kind]
           })
         ),
-        command(go, "tabPlaylists", ICONS.library, page("playlists", { playlist: null })),
+        command(
+          go,
+          "tabPlaylists",
+          ICONS.library,
+          page("playlists", { lists: "all", playlist: null })
+        ),
         command(go, "mostSaved", ICONS.crown, page("ranking")),
         command(go, "tabHistory", ICONS.history, page("history")),
         command(go, "tabStats", ICONS.stats, () => {
@@ -10684,12 +10990,13 @@ ${letters.slice(0, count2).join("")}…`
         h(
           "div",
           { className: "tp-title-line" },
-          tabs || h("div", { className: "tp-title", title }, track?.first || title),
+          h("div", { className: "tp-title", title }, track?.first || title),
           songsOf(track),
           info ? h(Info, { text: info }) : null
         ),
         subtitle ? h("div", { className: "tp-subtitle", title: subtitle }, subtitle) : null
       ),
+      tabs,
       h(CloseButton)
     );
   }
@@ -12078,7 +12385,7 @@ ${letters.slice(0, count2).join("")}…`
     const parts = [
       [data.songs, t("statSongsRemoved")],
       [data.copies, t("statCopies")],
-      [Object.keys(data.playlists).length, t("statLists")]
+      [Object.keys(data.playlists).filter((uri) => !isIgnored(uri)).length, t("statLists")]
     ];
     const number = (value) => new Intl.NumberFormat(activeLocaleTag || "en").format(value);
     return h(
@@ -12104,7 +12411,7 @@ ${letters.slice(0, count2).join("")}…`
       )
     );
   }
-  var topPlaces = (data, count) => Object.entries(data.playlists).sort(([, a], [, b]) => b.count - a.count).slice(0, count);
+  var topPlaces = (data, count) => Object.entries(data.playlists).filter(([uri]) => !isIgnored(uri)).sort(([, a], [, b]) => b.count - a.count).slice(0, count);
   function RankStrip({ id, place, most, order }) {
     const pl = playlistIndex.playlists.get(id);
     const isLiked = id === LIKED_KEY;
@@ -14365,9 +14672,10 @@ ${letters.slice(0, count2).join("")}…`
     return [room, ref];
   }
   var nameOf = ({ uri, name }) => uri === LIKED_KEY ? t("likedSongs") : playlistIndex.playlists.get(uri)?.name || name || "";
+  var pictureOf = (uri) => (playlistIndex.playlists.get(uri) || userPrefs.ignoredPlaylists[uri])?.imageUrl;
   var labelOf = (list) => list.label || nameOf(list);
   function Cover({ uri }) {
-    const { imageUrl } = playlistIndex.playlists.get(uri) || {};
+    const imageUrl = pictureOf(uri);
     if (uri !== LIKED_KEY && imageUrl)
       return h("img", { src: imageUrl, alt: "", loading: "lazy", draggable: false });
     return svgNode(uri === LIKED_KEY ? ICONS.heart : ICONS.playlist);
@@ -15240,15 +15548,19 @@ ${letters.slice(0, count2).join("")}…`
   var mostSaved = {
     stamp: null,
     rows: [],
-    read() {
+    // hidesLocked: what is in locked playlists does not count
+    read(hidesLocked = false) {
       const { revision, trackMeta, trackToPlaylists } = playlistIndex;
-      const stamp = [revision, trackMeta.size, activeLocaleTag].join("|");
+      const locked = hidesLocked ? Object.keys(userPrefs.protectedPlaylists) : [];
+      const stamp = [revision, trackMeta.size, activeLocaleTag, ...locked].join("|");
       if (this.stamp === stamp) return this.rows;
       const { compare } = new Intl.Collator(activeLocaleTag || "en");
       const all = [];
-      for (const [id, uris] of trackToPlaylists) {
-        const count = uris.size;
-        if (count < 2 || id.includes(":")) continue;
+      for (const [id, places] of trackToPlaylists) {
+        if (places.size < 2 || id.includes(":")) continue;
+        const uris = [...places].filter((uri) => !locked.length || !isProtected(uri));
+        const count = uris.length;
+        if (count < 2) continue;
         const meta = trackMeta.get(id);
         if (meta?.name) all.push({ id, count, meta, uris });
       }
@@ -15259,7 +15571,7 @@ ${letters.slice(0, count2).join("")}…`
         const key = recordingKey(meta) || id;
         if (seen.has(key)) continue;
         seen.add(key);
-        const lists = [...uris].map((uri) => playlistIndex.playlists.get(uri)).filter(Boolean);
+        const lists = uris.map((uri) => playlistIndex.playlists.get(uri)).filter(Boolean);
         const names = lists.map((pl) => pl.name).join(" ");
         const dates = lists.flatMap(
           (pl) => pl.tracksById.get(id).map((occ) => occ.addedAt || 0)
@@ -15334,18 +15646,18 @@ ${letters.slice(0, count2).join("")}…`
       )
     );
   }
-  function LikedSwitch({ on, onChange }) {
+  function CountSwitch({ icon, look, label, on, onChange }) {
     return h(
       "button",
       {
         type: "button",
-        className: "tp-most-liked",
+        className: "tp-most-switch",
         role: "switch",
         "aria-checked": on,
         onClick: () => onChange(!on)
       },
-      h("span", { className: "tp-most-heart tp-pl-liked" }, svgNode(ICONS.heart)),
-      h("b", null, t("includeLikedLabel")),
+      h("span", { className: `tp-most-mark ${look}` }, svgNode(icon)),
+      h("b", null, label),
       h("span", { className: `tp-switch${on ? " tp-switch-on" : ""}` })
     );
   }
@@ -15360,6 +15672,8 @@ ${letters.slice(0, count2).join("")}…`
     const peek = usePeek();
     const [room, listRef] = useRoom();
     const countsLiked = prefs.rankingLiked;
+    const hidesLocked = prefs.rankingHidesLocked;
+    const hasLocked = Object.keys(prefs.protectedPlaylists).some((uri) => uri !== LIKED_KEY);
     const grid = prefs.rankingView === "grid";
     React.useLayoutEffect(() => {
       if (listPlace) scrollRef.current.scrollTop = listPlace.top;
@@ -15373,7 +15687,7 @@ ${letters.slice(0, count2).join("")}…`
         alive = false;
       };
     }, [refreshing]);
-    const plain = loaded ? mostSaved.read() : [];
+    const plain = loaded ? mostSaved.read(hidesLocked) : [];
     function toTop() {
       scrollRef.current.scrollTop = 0;
     }
@@ -15513,9 +15827,20 @@ ${letters.slice(0, count2).join("")}…`
           ref: scrollRef,
           onScroll: () => peek.show(null)
         },
-        loaded ? h(LikedSwitch, {
+        loaded ? h(CountSwitch, {
+          icon: ICONS.heart,
+          look: "tp-pl-liked",
+          label: t("includeLikedLabel"),
           on: countsLiked,
           onChange: (on) => updatePrefs({ rankingLiked: on })
+        }) : null,
+        // Without a locked playlist there is nothing to hide.
+        loaded && hasLocked ? h(CountSwitch, {
+          icon: ICONS.lockClosed,
+          look: "tp-most-locked",
+          label: t("hideLocked"),
+          on: hidesLocked,
+          onChange: (on) => updatePrefs({ rankingHidesLocked: on })
         }) : null,
         waiting2 ? h(EmptyState, { icon: ICONS.spinner, text: t("scanning") }) : found.length === 0 ? h(EmptyState, {
           icon: songs.length ? ICONS.emptySearch : ICONS.crown,
@@ -15536,6 +15861,105 @@ ${letters.slice(0, count2).join("")}…`
       ),
       h(Peek, { handle: peek })
     );
+  }
+
+  // src/ui/ignored-note.js
+  function IgnoredNote({ pl, onDragStart }) {
+    const buttonRef = useRef(null);
+    useEffect(() => {
+      const before = document.activeElement;
+      buttonRef.current.focus({ preventScroll: true, focusVisible: false });
+      return () => {
+        if (before?.isConnected) before.focus({ preventScroll: true, focusVisible: false });
+      };
+    }, []);
+    function done() {
+      updatePrefs({ ignoreExplained: true });
+      updateOverlay({ ignored: null });
+    }
+    return h(
+      "div",
+      {
+        className: "tp-guide tp-ignored-note",
+        role: "dialog",
+        "aria-label": t("ignoredTitle"),
+        onKeyDown: (e) => {
+          if (e.key !== "Escape") return;
+          e.stopPropagation();
+          done();
+        }
+      },
+      h(
+        "div",
+        { className: "tp-guide-body", onMouseDown: onDragStart },
+        h(
+          "span",
+          { className: "tp-ignored-cover" },
+          pl.imageUrl ? h("img", { src: pl.imageUrl, alt: "", draggable: false }) : svgNode(ICONS.playlist),
+          h("i", null, svgNode(ICONS.eyeOff))
+        ),
+        h("div", { className: "tp-guide-title" }, t("ignoredTitle")),
+        h("div", { className: "tp-guide-text tp-ignored-name", title: pl.name }, pl.name),
+        h(
+          "div",
+          { className: "tp-guide-rows" },
+          ...[
+            [ICONS.eyeOff, "ignoredNowhere"],
+            [ICONS.shield, "ignoredSafe"],
+            [ICONS.undo, "ignoredWhere"]
+          ].map(
+            ([icon, key], i) => h(
+              "div",
+              { key, style: { "--n": i } },
+              svgNode(icon),
+              h("span", null, t(key)),
+              // The same switch as in the Playlists tab
+              key === "ignoredWhere" ? h(
+                "span",
+                { className: "tp-title-tabs", "aria-hidden": true },
+                ...["library", "lockClosed", "shield", "eyeOff"].map(
+                  (name) => h(
+                    "i",
+                    { key: name, "data-on": name === "eyeOff" || void 0 },
+                    svgNode(ICONS[name])
+                  )
+                )
+              ) : null
+            )
+          )
+        )
+      ),
+      h(
+        "div",
+        { className: "tp-guide-end" },
+        h(
+          "button",
+          {
+            ref: buttonRef,
+            type: "button",
+            className: "tp-btn tp-btn-danger",
+            onClick: done
+          },
+          t("gotIt")
+        )
+      )
+    );
+  }
+
+  // src/overlay/ignored.js
+  var forgetPage = () => updateOverlay({ purgeData: null });
+  function ignorePlaylist(pl) {
+    playlistIndex.ignore(pl);
+    forgetPage();
+    if (!userPrefs.ignoreExplained) updateOverlay({ ignored: pl });
+  }
+  async function stopIgnoring(uri) {
+    try {
+      await playlistIndex.stopIgnoring(uri);
+    } catch (err) {
+      problems.add("Using the saved index", err);
+    }
+    forgetPage();
   }
 
   // src/ui/use-reorder.js
@@ -15713,18 +16137,22 @@ ${letters.slice(0, count2).join("")}…`
       observer.current.observe(list);
     }, []);
   }
+  var pictureOf2 = ({ uri, imageUrl }) => imageUrl ? h("img", { src: imageUrl, alt: "", loading: "lazy", draggable: false }) : svgNode(uri === LIKED_KEY ? ICONS.heart : ICONS.playlist);
   var listsPlace = null;
-  function PlaylistsView({ prefs, refreshing, onDragStart }) {
+  function PlaylistsView({ lists, prefs, refreshing, onDragStart }) {
     const [query, setQuery] = useState(() => listsPlace?.query || "");
     const [filter, setFilter] = useState(() => listsPlace?.filter || "all");
     const scrollRef = useRef(null);
-    const listed = useCardHeight();
+    const cardsRef = useCardHeight();
     const [room, setRoom] = useState(() => listsPlace ? Infinity : CARDS_FIRST);
+    const startsAt = useRef(true);
     React.useLayoutEffect(() => {
       if (listsPlace) scrollRef.current.scrollTop = listsPlace.top;
       listsPlace = null;
     }, []);
-    const [showKept, setShowKept] = useState(false);
+    const showKept = lists === "kept";
+    const showLocked = lists === "locked";
+    const showIgnored = lists === "ignored";
     const [loaded, setLoaded] = useState(playlistIndex.initialized);
     const guards = prefs.protectedPlaylists;
     const grid = prefs.playlistView === "grid";
@@ -15737,6 +16165,15 @@ ${letters.slice(0, count2).join("")}…`
         alive = false;
       };
     }, [refreshing]);
+    const aliveRef = useRef(true);
+    useEffect(() => {
+      aliveRef.current = true;
+      return () => aliveRef.current = false;
+    }, []);
+    useEffect(() => {
+      if (scrollRef.current && !startsAt.current) scrollRef.current.scrollTop = 0;
+      startsAt.current = false;
+    }, [lists]);
     const played = useLastPlayed(true);
     const extras = React.useMemo(
       () => new Map(
@@ -15752,7 +16189,9 @@ ${letters.slice(0, count2).join("")}…`
       { uri: LIKED_KEY, name: t("likedSongs") },
       ...playlistIndex.playlists.values(),
       // Locked, but no longer there or not editable: can still be unlocked.
-      ...Object.entries(guards).filter(([uri]) => uri !== LIKED_KEY && !playlistIndex.playlists.has(uri)).map(([uri, info]) => ({ uri, ...info }))
+      ...Object.entries(guards).filter(
+        ([uri]) => uri !== LIKED_KEY && !playlistIndex.playlists.has(uri) && !isIgnored(uri)
+      ).map(([uri, info]) => ({ uri, ...info }))
     ]);
     const isLocked = ({ uri }) => Object.hasOwn(guards, uri);
     const locked = all.filter(isLocked).length;
@@ -15760,7 +16199,6 @@ ${letters.slice(0, count2).join("")}…`
     const inIndex = ({ uri }) => playlistIndex.playlists.has(uri);
     const filters = {
       all: () => true,
-      locked: isLocked,
       own: (pl) => pl.own && !isShared(pl.uri),
       shared: (pl) => isShared(pl.uri),
       copies: ({ uri }) => extras.get(uri) > 0,
@@ -15770,7 +16208,6 @@ ${letters.slice(0, count2).join("")}…`
     };
     const choices = [
       ["all", t("onlyAll"), ICONS.library],
-      ["locked", t("onlyLocked"), ICONS.lockClosed],
       ["own", t("onlyOwn"), ICONS.shield],
       ["shared", t("onlyShared"), ICONS.people],
       ["copies", t("onlyCopies"), ICONS.copies],
@@ -15780,12 +16217,12 @@ ${letters.slice(0, count2).join("")}…`
     const needle = query.trim().toLocaleLowerCase(locale);
     const reorder = useReorder({
       listRef: scrollRef,
-      enabled: !needle && !showKept,
+      enabled: !needle && (lists === "all" || showLocked),
       onDrop: (keys, key) => moveList(all.map(({ uri }) => uri), keys, key)
     });
-    const shown = all.filter(
-      (pl) => filters[filter](pl) && pl.name.toLocaleLowerCase(locale).includes(needle)
-    );
+    const ignored = Object.entries(prefs.ignoredPlaylists).map(([uri, info]) => ({ uri, ...info })).sort((a, b) => a.name.localeCompare(b.name, locale));
+    const listed = showIgnored ? ignored : all.filter(showLocked ? isLocked : filters[filter]);
+    const shown = listed.filter((pl) => pl.name.toLocaleLowerCase(locale).includes(needle));
     useEffect(() => {
       if (!loaded || room >= shown.length || reorder.dragged) return;
       const timer = setTimeout(() => setRoom(room + CARDS_MORE), 16);
@@ -15798,20 +16235,62 @@ ${letters.slice(0, count2).join("")}…`
         (text) => text.toLocaleLowerCase(locale).includes(needle)
       )
     );
-    const tab = (label, active, onClick) => h(
-      "button",
-      {
-        type: "button",
-        className: "tp-title tp-title-tab",
-        "aria-pressed": active,
-        onMouseDown: (e) => e.stopPropagation(),
-        onClick
-      },
-      label
+    const pages = [
+      ["all", t("tabPlaylists"), ICONS.library],
+      ["locked", t("lockedLists"), ICONS.lockClosed],
+      ["kept", t("keptTracks"), ICONS.shield],
+      ["ignored", t("ignoredLists"), ICONS.eyeOff]
+    ];
+    const tabs = h(
+      "div",
+      { className: "tp-title-tabs", role: "group", onMouseDown: (e) => e.stopPropagation() },
+      ...pages.map(
+        ([id, label, icon]) => h(
+          "button",
+          {
+            key: id,
+            type: "button",
+            title: label,
+            "aria-label": label,
+            "aria-pressed": id === lists,
+            onClick: () => updateOverlay({ lists: id })
+          },
+          svgNode(icon)
+        )
+      )
     );
+    function leave(run) {
+      const row = document.activeElement?.closest(".tp-pl");
+      const next = row?.nextElementSibling || row?.previousElementSibling;
+      run();
+      next?.focus({ preventScroll: true, focusVisible: false });
+    }
+    const ignore = (pl) => leave(() => ignorePlaylist(pl));
+    const bringBack = (pl) => leave(() => stopIgnoring(pl.uri).then(() => aliveRef.current && setLoaded({})));
+    function ignoredCard(pl) {
+      const visit = () => openInSpotify(pl.uri);
+      const back = () => bringBack(pl);
+      return h(
+        "div",
+        {
+          key: pl.uri,
+          className: "tp-pl tp-pl-ignored",
+          role: "button",
+          tabIndex: 0,
+          "aria-label": pl.name,
+          ...rowHandlers(false, visit, () => {
+          }, visit, back),
+          "aria-keyshortcuts": "I O"
+        },
+        h("span", { className: "tp-pl-art" }, pictureOf2(pl)),
+        h("span", { className: "tp-pl-name", title: pl.name }, pl.name),
+        h(IgnoreButton, { on: true, onToggle: back })
+      );
+    }
     function card(pl) {
       const on = isLocked(pl);
-      const toggle = () => setProtected(pl.uri, on ? null : pl);
+      const lock = () => setProtected(pl.uri, on ? null : pl);
+      const toggle = () => showLocked ? leave(lock) : lock();
       const visit = () => openInSpotify(pl.uri);
       const open = () => {
         if (!playlistIndex.playlists.has(pl.uri)) return visit();
@@ -15819,7 +16298,13 @@ ${letters.slice(0, count2).join("")}…`
         updateOverlay({ playlist: pl.uri });
       };
       const copies = extras.get(pl.uri);
-      const handlers = rowHandlers(false, open, toggle, visit);
+      const handlers = rowHandlers(
+        false,
+        open,
+        toggle,
+        visit,
+        pl.uri === LIKED_KEY ? void 0 : () => ignore(pl)
+      );
       return h(
         "div",
         {
@@ -15849,12 +16334,7 @@ ${letters.slice(0, count2).join("")}…`
           {
             className: `tp-pl-art${pl.uri === LIKED_KEY ? " tp-pl-liked" : ""}`
           },
-          pl.imageUrl ? h("img", {
-            src: pl.imageUrl,
-            alt: "",
-            loading: "lazy",
-            draggable: false
-          }) : svgNode(pl.uri === LIKED_KEY ? ICONS.heart : ICONS.playlist)
+          pictureOf2(pl)
         ),
         h("span", { className: "tp-pl-name", title: pl.name }, pl.name),
         h(
@@ -15885,22 +16365,18 @@ ${letters.slice(0, count2).join("")}…`
             )
           )
         ),
-        h(LockButton, { on, onToggle: toggle })
+        h(LockButton, { on, onToggle: toggle }),
+        pl.uri === LIKED_KEY ? null : h(IgnoreButton, { on: false, onToggle: () => ignore(pl) })
       );
     }
     return h(
       "div",
       { className: "tp-main tp-lists" },
       h(Header, {
-        tabs: h(
-          "div",
-          { className: "tp-title-tabs" },
-          tab(t("tabPlaylists"), !showKept, () => setShowKept(false)),
-          h("span", { className: "tp-title tp-title-slash", "aria-hidden": true }, "/"),
-          tab(t("keptTracks"), showKept, () => setShowKept(true))
-        ),
-        subtitle: showKept ? t("tracksFound", { count: keptList.length }) : t("playlistsSummary", { count: all.length, locked }),
-        info: showKept ? t("forgottenHint") : `${t("lockHint")} ${t("protectedDesc")} ${t("listDragHint")}`,
+        title: pages.find(([id]) => id === lists)[1],
+        tabs,
+        subtitle: showKept ? t("tracksFound", { count: keptList.length }) : showIgnored || showLocked ? t("ignoredCount", { count: listed.length }) : t("playlistsSummary", { count: all.length, locked }),
+        info: showKept ? t("forgottenHint") : showIgnored ? t("ignoredHint") : showLocked ? `${t("protectedDesc")} ${t("lockHint")}` : `${t("lockHint")} ${t("protectedDesc")} ${t("ignoreHint")} ${t("listDragHint")}`,
         onDragStart
       }),
       h(
@@ -15919,7 +16395,7 @@ ${letters.slice(0, count2).join("")}…`
             onChange: (e) => setQuery(e.target.value)
           })
         ),
-        showKept ? null : h(PickMenu, {
+        lists !== "all" ? null : h(PickMenu, {
           className: "tp-lists-filter",
           icon: ICONS.filter,
           title: t("filterLabel"),
@@ -15932,7 +16408,7 @@ ${letters.slice(0, count2).join("")}…`
             scrollRef.current.scrollTop = 0;
           }
         }),
-        showKept ? null : listSortMenu(false),
+        lists === "all" || showLocked ? listSortMenu(false) : null,
         showKept ? null : h(
           "button",
           {
@@ -15965,18 +16441,15 @@ ${letters.slice(0, count2).join("")}…`
               }
             })
           })
-        ) : shown.length === 0 ? h(EmptyState, {
-          icon: needle || filter !== "locked" ? ICONS.emptySearch : ICONS.lockOpen,
-          text: needle || filter !== "locked" ? t("historyNoMatch") : t("noLocked")
-        }) : h(
+        ) : showIgnored && ignored.length === 0 ? h(EmptyState, { icon: ICONS.eyeOff, text: t("ignoredEmpty") }) : showLocked && locked === 0 ? h(EmptyState, { icon: ICONS.lockOpen, text: t("noLocked") }) : shown.length === 0 ? h(EmptyState, { icon: ICONS.emptySearch, text: t("historyNoMatch") }) : h(
           "div",
           {
-            key: grid ? "grid" : "list",
+            key: `${lists}-${grid ? "grid" : "list"}`,
             // measured anew
             className: grid ? "tp-pl-grid" : "tp-pl-list",
-            ref: listed
+            ref: cardsRef
           },
-          ...reorder.arrange(shown.slice(0, room), ({ uri }) => uri, () => "all").map(card)
+          ...reorder.arrange(shown.slice(0, room), ({ uri }) => uri, () => "all").map(showIgnored ? ignoredCard : card)
         )
       )
     );
@@ -17178,6 +17651,22 @@ ${letters.slice(0, count2).join("")}…`
       )
     ];
   }
+  function IgnoredRow({ ignored }) {
+    const names = ignored.map(({ name }) => name).join(", ");
+    return h(
+      "button",
+      {
+        type: "button",
+        className: "tp-setting tp-setting-link tp-ignored-row",
+        title: names || void 0,
+        onClick: () => updateOverlay({ tab: "playlists", lists: "ignored", playlist: null })
+      },
+      h("span", { className: "tp-ignored-mark" }, svgNode(ICONS.eyeOff)),
+      h("span", { className: "tp-toggle-title" }, names || t("ignoredNone")),
+      ignored.length > 0 ? h("b", null, ignored.length) : null,
+      svgNode(ICONS.chevron)
+    );
+  }
   function playlistParts({ prefs, refreshing, onRescan }) {
     return [
       h(
@@ -17205,6 +17694,17 @@ ${letters.slice(0, count2).join("")}…`
           desc: t("sharedOffDesc"),
           onChange: (on) => updatePrefs({ sharedOff: on })
         })
+      ),
+      h(
+        "div",
+        null,
+        h(
+          "div",
+          { className: "tp-section-label" },
+          t("ignoredSection"),
+          h(Info, { text: t("ignoredHint") })
+        ),
+        h(IgnoredRow, { ignored: Object.values(prefs.ignoredPlaylists) })
       ),
       h(
         "div",
@@ -17284,7 +17784,7 @@ ${letters.slice(0, count2).join("")}…`
         ICONS.library,
         t("tabPlaylists"),
         tab === "playlists",
-        () => updateOverlay({ tab: "playlists", playlist: null }),
+        () => updateOverlay({ tab: "playlists", lists: "all", playlist: null }),
         2
       ),
       button(
@@ -18393,7 +18893,7 @@ ${letters.slice(0, count2).join("")}…`
           icon: ICONS.library,
           label: t("tabPlaylists"),
           active: state.tab === "playlists",
-          onClick: () => updateOverlay({ tab: "playlists", playlist: null })
+          onClick: () => updateOverlay({ tab: "playlists", lists: "all", playlist: null })
         }),
         h(RailButton, {
           page: 3,
@@ -18482,7 +18982,7 @@ ${letters.slice(0, count2).join("")}…`
         guards: prefs.protectedPlaylists,
         refreshing,
         ...viewProps
-      }) : h(PlaylistsView, { prefs, refreshing, ...viewProps }) : state.tab === "copies" ? h(state.kind === "copies" ? CopiesView : TidyView, {
+      }) : h(PlaylistsView, { lists: state.lists, prefs, refreshing, ...viewProps }) : state.tab === "copies" ? h(state.kind === "copies" ? CopiesView : TidyView, {
         key: state.kind,
         kind: state.kind,
         prefs,
@@ -18492,6 +18992,7 @@ ${letters.slice(0, count2).join("")}…`
         refreshing,
         ...viewProps
       }) : state.tab === "stats" ? h(StatsView, viewProps) : state.tab === "ranking" ? h(MostSavedView, { prefs, refreshing, ...viewProps }) : h(HistoryView, { undo: state.undo, ...viewProps }),
+      state.ignored ? h(IgnoredNote, { pl: state.ignored, onDragStart }) : null,
       state.news ? h(News, { ...state.news, onDragStart }) : null,
       state.guide ? h(Guide, {
         first: state.guide === "first",
@@ -19132,19 +19633,19 @@ button.tp-pill { cursor: pointer; color: var(--tp-ink); }
 `;
 
   // src/styles/shortcuts-and-crash.css
-  var shortcuts_and_crash_default = '/* The shortcut in the settings */\n.tp-keys { display: inline-flex; gap: 4px; flex-shrink: 0; }\n.tp-keys kbd {\n    min-width: 28px;\n    height: 26px;\n    box-sizing: border-box;\n    padding: 0 8px;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 7px;\n    background: color-mix(in srgb, var(--tp-ink) 13%, transparent);\n    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.28);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 700;\n}\n/* As bold as the letters, and at their height */\n.tp-keys kbd > span { transform: translateY(-1px); }\n.tp-keys kbd svg { display: block; stroke-width: 1.9; }\n.tp-keys-wait kbd { background: var(--tp-cut); color: var(--tp-on-cut); animation: tp-wait 0.9s ease-in-out infinite alternate; }\n@keyframes tp-wait { to { opacity: 0.45; } }\n\n.tp-setting-link svg { rotate: -90deg; opacity: 0.7; }\n\n.tp-settings-body .tp-tiles { margin-bottom: 4px; }\n.tp-index-state { flex: 1; text-align: end; font-size: 12px; color: var(--tp-dim); }\n.tp-index .tp-setting:disabled { cursor: default; opacity: 0.6; }\n.tp-feedback { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--tp-row); color: var(--tp-ink); }\n.tp-feedback-kinds { display: flex; gap: 6px; }\n.tp-feedback-kinds .tp-btn { flex: 1; justify-content: center; background: var(--tp-row-hover); color: var(--tp-ink); }\n.tp-feedback-kinds .tp-btn[aria-checked="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-feedback textarea {\n    box-sizing: border-box;\n    width: 100%;\n    height: 92px;\n    resize: none;\n    padding: 9px 11px;\n    border: 1px solid color-mix(in srgb, var(--tp-ink) 16%, transparent);\n    border-radius: 8px;\n    background: color-mix(in srgb, #000000 22%, transparent);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 13px;\n    line-height: 1.4;\n    user-select: text;\n}\n.tp-feedback textarea::placeholder { color: var(--tp-dim); opacity: 1; }\n.tp-panel .tp-feedback textarea:focus-visible { outline: none; border-color: color-mix(in srgb, var(--tp-ink) 45%, transparent); }\n.tp-feedback p { margin: 0 2px; font-size: 11.5px; line-height: 1.4; color: var(--tp-dim); overflow-wrap: anywhere; }\n.tp-feedback .tp-setting { margin: 0; background: var(--tp-row-hover); }\n.tp-diag, .tp-compat { margin-top: 8px; }\n.tp-diag > b, .tp-compat > b { margin: 0 2px; font-size: 13.5px; }\n.tp-compat { margin: 0 0 10px; box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tp-diag .tp-feedback-end > p { flex: 1; }\n.tp-diag .tp-feedback-end .tp-btn { margin-inline-start: 0; }\n.tp-diag-text { margin: 0; max-height: 220px; overflow: auto; padding: 9px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); color: var(--tp-ink); font: 11px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }\n/* Has its own colors: the panel with the tokens may be what broke. */\n.tp-crash { --tp-ink: #ffffff; --tp-cut: #1ed760; --tp-on-cut: #07170c; position: fixed; z-index: 99999; left: 50%; bottom: 110px; translate: -50% 0; box-sizing: border-box; width: min(400px, calc(100vw - 20px)); padding: 16px 18px; border-radius: 14px; background: #232325; color: #ffffff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 44px rgba(0, 0, 0, 0.6); font-family: var(--font-family, "Helvetica Neue", Helvetica, Arial, sans-serif); font-size: 13px; line-height: 1.45; }\n.tp-crash > b { font-size: 16px; }\n.tp-crash .tp-btn { border-radius: 9px; }\n.tp-crash p { margin: 6px 0 0; color: rgba(255, 255, 255, 0.75); }\n.tp-crash > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }\n.tp-feedback-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; }\n.tp-feedback-end .tp-btn { flex-shrink: 0; margin-inline-start: auto; }\n\n.tp-version .tp-setting svg { flex-shrink: 0; width: 15px; height: 15px; opacity: 0.8; }\n.tp-index .tp-setting svg { width: 15px; height: 15px; opacity: 0.8; }\n.tp-index-ask { gap: 6px; }\n.tp-index-ask > span { flex: 1; font-size: 12px; line-height: 1.4; }\n\n.tp-title-line { display: flex; align-items: center; gap: 5px; min-width: 0; }\n.tp-title-line > .tp-title { min-width: 0; }\n.tp-songs-more { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 21px; padding: 0 7px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--tp-ink) 15%, transparent); color: var(--tp-ink); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0; vertical-align: middle; cursor: pointer; }\n.tp-songs-more:hover, .tp-songs-more[aria-expanded="true"] { background: color-mix(in srgb, var(--tp-ink) 26%, transparent); }\n.tp-songs-more svg:last-child { width: 9px; height: 9px; transform: rotate(-90deg); }\n.tps-title .tp-songs-more { margin-inline-start: 7px; }\n.tp-songs { position: absolute; z-index: 8; box-sizing: border-box; overflow-y: auto; padding: 0 6px 6px; border-radius: 13px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; color: var(--tp-ink); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 1px color-mix(in srgb, var(--tp-ink) 12%, transparent); outline: 0; animation: tp-info-in 0.16s ease; }\n.tp-songs-count { position: sticky; top: 0; z-index: 1; padding: 10px 8px 7px; background: inherit; font-size: 12px; font-weight: 700; }\n.tp-songs ol { margin: 0; padding: 0; list-style: none; }\n.tp-songs li { display: flex; align-items: center; gap: 9px; padding: 4px 8px; border-radius: 8px; content-visibility: auto; contain-intrinsic-size: auto 42px; }\n.tp-songs li:hover { background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }\n.tp-songs-at { min-width: 18px; flex-shrink: 0; font-size: 11.5px; font-variant-numeric: tabular-nums; text-align: end; opacity: 0.6; }\n.tp-songs :is(img, .tp-songs-art) { width: 34px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; }\n.tp-songs-art { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tp-ink) 12%, transparent); }\n.tp-songs-name { min-width: 0; display: flex; flex-direction: column; }\n.tp-songs-name > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-songs-name b { font-size: 13px; font-weight: 600; }\n.tp-songs-name small { font-size: 11.5px; opacity: 0.7; }\n.tp-info { display: inline-flex; flex-shrink: 0; margin: -4px 0; padding: 5px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.5; cursor: help; vertical-align: middle; transition: opacity 0.15s ease; }\n.tp-info:hover, .tp-info:focus-visible { opacity: 1; }\n.tp-toggle-title:has(> .tp-info) { display: flex; align-items: center; }\n.tp-toggle-title > .tp-info { margin: -7px 0 -5px 1px; }\n.tp-result-text .tp-info { margin: -5px 0 -5px 2px; }\n.tps-note .tp-info { margin: -4px 0 -4px 2px; }\n.tp-info-bubble { position: absolute; z-index: 9; width: max-content; box-sizing: border-box; padding: 8px 11px; border-radius: 10px; background: #ffffff; color: #17181c; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); font-size: 12px; font-weight: 500; line-height: 1.45; letter-spacing: 0; text-align: start; pointer-events: none; animation: tp-info-in 0.16s ease; }\n@keyframes tp-info-in { from { opacity: 0; transform: translateY(3px); } }\n.tp-project { gap: 11px; padding: 8px 12px 8px 8px; }\n.tp-project > svg, .tp-project > span:last-child svg { flex-shrink: 0; opacity: 0.6; transition: translate 0.2s ease, opacity 0.2s ease; }\n.tp-project:hover > span:last-child svg { opacity: 1; translate: 2px -2px; }\n.tp-project-logo { width: 42px; height: 42px; border-radius: 23.4%; overflow: hidden; flex-shrink: 0; transition: scale 0.25s cubic-bezier(0.2, 1, 0.3, 1); }\n.tp-project-logo > svg { width: 100%; height: 100%; display: block; }\n.tp-project:hover .tp-project-logo { scale: 1.06; }\n.tp-project-text { flex: 1; min-width: 0; }\n.tp-about { display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: var(--tp-row); color: var(--tp-ink); }\n.tp-about-mark { width: 42px; height: 42px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-about-mark svg { width: 26px; height: 26px; }\n.tp-about b { font-size: 14px; }\n.tp-about small { margin-inline-start: 6px; font-size: 11.5px; font-weight: 500; color: var(--tp-dim); }\n.tp-about p { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; color: var(--tp-dim); }\n.tp-about-links { display: flex; flex-wrap: wrap; gap: 6px; }\n.tp-about-links .tp-btn { background: var(--tp-row-hover); color: var(--tp-ink); }\n.tp-about-links .tp-btn:hover { background: var(--tp-cut); color: var(--tp-on-cut); }\n\n.tp-new-row { flex-shrink: 0; }\n.tp-row-art.tp-new-art { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); color: var(--tp-ink); }\n.tp-new-row input { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; outline: 0; background: none; color: var(--tp-ink); font: inherit; font-size: 13.5px; font-weight: 600; }\n.tp-panel .tp-new-row input:focus-visible { outline: none; }\n.tp-new-row input::placeholder { color: var(--tp-dim); }\n.tp-new-asking { cursor: default; outline: 2px solid color-mix(in srgb, var(--tp-ink) 45%, transparent); outline-offset: -2px; }\n';
+  var shortcuts_and_crash_default = '/* The shortcut in the settings */\n.tp-keys { display: inline-flex; gap: 4px; flex-shrink: 0; }\n.tp-keys kbd {\n    min-width: 28px;\n    height: 26px;\n    box-sizing: border-box;\n    padding: 0 8px;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 7px;\n    background: color-mix(in srgb, var(--tp-ink) 13%, transparent);\n    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.28);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 700;\n}\n/* As bold as the letters, and at their height */\n.tp-keys kbd > span { transform: translateY(-1px); }\n.tp-keys kbd svg { display: block; stroke-width: 1.9; }\n.tp-keys-wait kbd { background: var(--tp-cut); color: var(--tp-on-cut); animation: tp-wait 0.9s ease-in-out infinite alternate; }\n@keyframes tp-wait { to { opacity: 0.45; } }\n\n.tp-setting-link > span:last-child svg, .tp-setting-link > svg { rotate: -90deg; opacity: 0.7; }\n.tp-ignored-row .tp-toggle-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-ignored-mark { display: inline-flex; flex-shrink: 0; opacity: 0.7; }\n.tp-ignored-row > b { font-variant-numeric: tabular-nums; }\n\n.tp-settings-body .tp-tiles { margin-bottom: 4px; }\n.tp-index-state { flex: 1; text-align: end; font-size: 12px; color: var(--tp-dim); }\n.tp-index .tp-setting:disabled { cursor: default; opacity: 0.6; }\n.tp-feedback { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: var(--tp-row); color: var(--tp-ink); }\n.tp-feedback-kinds { display: flex; gap: 6px; }\n.tp-feedback-kinds .tp-btn { flex: 1; justify-content: center; background: var(--tp-row-hover); color: var(--tp-ink); }\n.tp-feedback-kinds .tp-btn[aria-checked="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-feedback textarea {\n    box-sizing: border-box;\n    width: 100%;\n    height: 92px;\n    resize: none;\n    padding: 9px 11px;\n    border: 1px solid color-mix(in srgb, var(--tp-ink) 16%, transparent);\n    border-radius: 8px;\n    background: color-mix(in srgb, #000000 22%, transparent);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 13px;\n    line-height: 1.4;\n    user-select: text;\n}\n.tp-feedback textarea::placeholder { color: var(--tp-dim); opacity: 1; }\n.tp-panel .tp-feedback textarea:focus-visible { outline: none; border-color: color-mix(in srgb, var(--tp-ink) 45%, transparent); }\n.tp-feedback p { margin: 0 2px; font-size: 11.5px; line-height: 1.4; color: var(--tp-dim); overflow-wrap: anywhere; }\n.tp-feedback .tp-setting { margin: 0; background: var(--tp-row-hover); }\n.tp-diag, .tp-compat { margin-top: 8px; }\n.tp-diag > b, .tp-compat > b { margin: 0 2px; font-size: 13.5px; }\n.tp-compat { margin: 0 0 10px; box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tp-diag .tp-feedback-end > p { flex: 1; }\n.tp-diag .tp-feedback-end .tp-btn { margin-inline-start: 0; }\n.tp-diag-text { margin: 0; max-height: 220px; overflow: auto; padding: 9px 10px; border-radius: 8px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); color: var(--tp-ink); font: 11px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }\n/* Has its own colors: the panel with the tokens may be what broke. */\n.tp-crash { --tp-ink: #ffffff; --tp-cut: #1ed760; --tp-on-cut: #07170c; position: fixed; z-index: 99999; left: 50%; bottom: 110px; translate: -50% 0; box-sizing: border-box; width: min(400px, calc(100vw - 20px)); padding: 16px 18px; border-radius: 14px; background: #232325; color: #ffffff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 14px 44px rgba(0, 0, 0, 0.6); font-family: var(--font-family, "Helvetica Neue", Helvetica, Arial, sans-serif); font-size: 13px; line-height: 1.45; }\n.tp-crash > b { font-size: 16px; }\n.tp-crash .tp-btn { border-radius: 9px; }\n.tp-crash p { margin: 6px 0 0; color: rgba(255, 255, 255, 0.75); }\n.tp-crash > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }\n.tp-feedback-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; }\n.tp-feedback-end .tp-btn { flex-shrink: 0; margin-inline-start: auto; }\n\n.tp-version .tp-setting svg { flex-shrink: 0; width: 15px; height: 15px; opacity: 0.8; }\n.tp-index .tp-setting svg { width: 15px; height: 15px; opacity: 0.8; }\n.tp-index-ask { gap: 6px; }\n.tp-index-ask > span { flex: 1; font-size: 12px; line-height: 1.4; }\n\n.tp-title-line { display: flex; align-items: center; gap: 5px; min-width: 0; }\n.tp-title-line > .tp-title { min-width: 0; }\n.tp-songs-more { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 21px; padding: 0 7px; border: 0; border-radius: 7px; background: color-mix(in srgb, var(--tp-ink) 15%, transparent); color: var(--tp-ink); font: inherit; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0; vertical-align: middle; cursor: pointer; }\n.tp-songs-more:hover, .tp-songs-more[aria-expanded="true"] { background: color-mix(in srgb, var(--tp-ink) 26%, transparent); }\n.tp-songs-more svg:last-child { width: 9px; height: 9px; transform: rotate(-90deg); }\n.tps-title .tp-songs-more { margin-inline-start: 7px; }\n.tp-songs { position: absolute; z-index: 8; box-sizing: border-box; overflow-y: auto; padding: 0 6px 6px; border-radius: 13px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; color: var(--tp-ink); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 1px color-mix(in srgb, var(--tp-ink) 12%, transparent); outline: 0; animation: tp-info-in 0.16s ease; }\n.tp-songs-count { position: sticky; top: 0; z-index: 1; padding: 10px 8px 7px; background: inherit; font-size: 12px; font-weight: 700; }\n.tp-songs ol { margin: 0; padding: 0; list-style: none; }\n.tp-songs li { display: flex; align-items: center; gap: 9px; padding: 4px 8px; border-radius: 8px; content-visibility: auto; contain-intrinsic-size: auto 42px; }\n.tp-songs li:hover { background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }\n.tp-songs-at { min-width: 18px; flex-shrink: 0; font-size: 11.5px; font-variant-numeric: tabular-nums; text-align: end; opacity: 0.6; }\n.tp-songs :is(img, .tp-songs-art) { width: 34px; height: 34px; flex-shrink: 0; border-radius: 5px; object-fit: cover; }\n.tp-songs-art { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tp-ink) 12%, transparent); }\n.tp-songs-name { min-width: 0; display: flex; flex-direction: column; }\n.tp-songs-name > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-songs-name b { font-size: 13px; font-weight: 600; }\n.tp-songs-name small { font-size: 11.5px; opacity: 0.7; }\n.tp-info { display: inline-flex; flex-shrink: 0; margin: -4px 0; padding: 5px; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.5; cursor: help; vertical-align: middle; transition: opacity 0.15s ease; }\n.tp-info:hover, .tp-info:focus-visible { opacity: 1; }\n.tp-toggle-title:has(> .tp-info) { display: flex; align-items: center; }\n.tp-toggle-title > .tp-info { margin: -7px 0 -5px 1px; }\n.tp-result-text .tp-info { margin: -5px 0 -5px 2px; }\n.tps-note .tp-info { margin: -4px 0 -4px 2px; }\n.tp-info-bubble { position: absolute; z-index: 9; width: max-content; box-sizing: border-box; padding: 8px 11px; border-radius: 10px; background: #ffffff; color: #17181c; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); font-size: 12px; font-weight: 500; line-height: 1.45; letter-spacing: 0; text-align: start; pointer-events: none; animation: tp-info-in 0.16s ease; }\n@keyframes tp-info-in { from { opacity: 0; transform: translateY(3px); } }\n.tp-project { gap: 11px; padding: 8px 12px 8px 8px; }\n.tp-project > svg, .tp-project > span:last-child svg { flex-shrink: 0; opacity: 0.6; transition: translate 0.2s ease, opacity 0.2s ease; }\n.tp-project:hover > span:last-child svg { opacity: 1; translate: 2px -2px; }\n.tp-project-logo { width: 42px; height: 42px; border-radius: 23.4%; overflow: hidden; flex-shrink: 0; transition: scale 0.25s cubic-bezier(0.2, 1, 0.3, 1); }\n.tp-project-logo > svg { width: 100%; height: 100%; display: block; }\n.tp-project:hover .tp-project-logo { scale: 1.06; }\n.tp-project-text { flex: 1; min-width: 0; }\n.tp-about { display: flex; gap: 12px; padding: 12px; border-radius: 10px; background: var(--tp-row); color: var(--tp-ink); }\n.tp-about-mark { width: 42px; height: 42px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-about-mark svg { width: 26px; height: 26px; }\n.tp-about b { font-size: 14px; }\n.tp-about small { margin-inline-start: 6px; font-size: 11.5px; font-weight: 500; color: var(--tp-dim); }\n.tp-about p { margin: 2px 0 8px; font-size: 12px; line-height: 1.4; color: var(--tp-dim); }\n.tp-about-links { display: flex; flex-wrap: wrap; gap: 6px; }\n.tp-about-links .tp-btn { background: var(--tp-row-hover); color: var(--tp-ink); }\n.tp-about-links .tp-btn:hover { background: var(--tp-cut); color: var(--tp-on-cut); }\n\n.tp-new-row { flex-shrink: 0; }\n.tp-row-art.tp-new-art { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); color: var(--tp-ink); }\n.tp-new-row input { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; outline: 0; background: none; color: var(--tp-ink); font: inherit; font-size: 13.5px; font-weight: 600; }\n.tp-panel .tp-new-row input:focus-visible { outline: none; }\n.tp-new-row input::placeholder { color: var(--tp-dim); }\n.tp-new-asking { cursor: default; outline: 2px solid color-mix(in srgb, var(--tp-ink) 45%, transparent); outline-offset: -2px; }\n';
 
   // src/styles/power-bar.css
   var power_bar_default = '/* The search bar in the middle of the window */\n.tp-power {\n    position: fixed;\n    inset: 0;\n    z-index: 100000;\n    display: flex;\n    justify-content: center;\n    align-items: flex-start;\n    padding: min(17vh, 150px) 16px 16px;\n    background: rgba(0, 0, 0, 0.5);\n    color: var(--tp-ink);\n    font-family: var(--font-family, CircularSp, "Helvetica Neue", Helvetica, Arial, sans-serif);\n    user-select: none;\n    animation: tp-power-dim 0.14s ease;\n}\n@keyframes tp-power-dim { from { background: transparent; } }\n.tp-power-box {\n    width: min(620px, 100%);\n    max-height: min(520px, 100%);\n    box-sizing: border-box;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n    border-radius: 20px;\n    background: linear-gradient(var(--tp-bg), var(--tp-bg)), #17181c;\n    box-shadow: 0 0 0 1px var(--tp-edge), 0 28px 80px rgba(0, 0, 0, 0.65);\n    animation: tp-enter 0.18s cubic-bezier(0.16, 1, 0.3, 1);\n}\n.tp-skin-glass .tp-power-box { background: var(--tp-bg); backdrop-filter: blur(32px) saturate(180%); }\n.tp-power-top { display: flex; align-items: center; gap: 13px; height: 66px; padding: 0 16px; flex-shrink: 0; border-bottom: 1px solid var(--tp-line); }\n.tp-power-mark { width: 34px; height: 34px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-power-mark svg { width: 20px; height: 20px; }\n.tp-power input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--tp-ink); font: inherit; font-size: 19px; font-weight: 600; letter-spacing: -0.02em; user-select: text; }\n.tp-power input::placeholder { color: var(--tp-dim); opacity: 0.75; font-weight: 500; }\n.tp-power-song { max-width: 32%; min-width: 0; height: 34px; display: inline-flex; align-items: center; gap: 8px; padding-inline: 4px 10px; box-sizing: border-box; border-radius: 9px; background: var(--tp-row); font-size: 12px; }\n.tp-power-song img { width: 26px; height: 26px; flex-shrink: 0; border-radius: 6px; object-fit: cover; }\n.tp-power-song b { min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-power-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 8px 8px; }\n.tp-power-group { padding: 10px 10px 5px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }\n.tp-power-row { display: flex; align-items: center; gap: 11px; height: 42px; box-sizing: border-box; padding: 0 8px; border-radius: 11px; cursor: pointer; }\n.tp-power-row[aria-selected="true"] { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); }\n.tp-power-row > img, .tp-power-icon { width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; object-fit: cover; }\n.tp-power-icon { display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }\n.tp-power-row[aria-selected="true"] .tp-power-icon { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-power-icon svg { width: 16px; height: 16px; }\n.tp-power-label { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }\n.tp-power-label > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-power-label b { font-size: 14px; font-weight: 600; }\n.tp-power-label small { flex: 1 1 0; font-size: 12.5px; color: var(--tp-dim); }\n.tp-power-count { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tp-dim); }\n.tp-power-in, .tp-power-also { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }\n.tp-power-in { color: var(--tp-dim); }\n.tp-power-also { height: 28px; padding: 0 10px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--tp-ink) 12%, transparent); color: var(--tp-ink); font-family: inherit; cursor: pointer; }\n.tp-power-also:hover:not(:disabled) { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-power-in svg, .tp-power-also svg { width: 12px; height: 12px; }\n.tp-power-none { padding: 34px 16px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--tp-dim); }\n.tp-power-foot { display: flex; align-items: center; gap: 16px; height: 42px; padding: 0 14px; flex-shrink: 0; border-top: 1px solid var(--tp-line); font-size: 12px; color: var(--tp-dim); white-space: nowrap; overflow: hidden; }\n.tp-power-foot > span:not(.tp-keys) { display: inline-flex; align-items: center; gap: 7px; }\n.tp-power-foot .tp-power-esc { margin-inline-start: auto; }\n.tp-power-foot kbd { min-width: 22px; height: 21px; padding-inline: 6px; font-size: 11px; }\n@media (max-width: 560px) { .tp-power-song, .tp-power-esc { display: none !important; } }\n@media (max-height: 480px) { .tp-power { padding-top: 16px; } }\n';
 
   // src/styles/guide-and-news.css
-  var guide_and_news_default = '/* The shortcuts, over the whole panel */\n.tp-guide {\n    position: absolute;\n    inset: 0;\n    z-index: 5;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n    border-radius: inherit;\n    background: var(--tp-bg);\n    color: var(--tp-ink);\n    user-select: none;\n    isolation: isolate;\n    container-type: size;\n    animation: tp-guide-in 0.25s ease;\n}\n.tp-guide::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--tp-bg), #17181c; }\n@keyframes tp-guide-in { from { opacity: 0; } }\n.tp-guide-body { flex: 1; min-height: 0; overflow-y: auto; padding: 30px 13px 12px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; }\n.tp-guide-mark {\n    width: 76px;\n    height: 76px;\n    flex-shrink: 0;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 22px;\n    background: var(--tp-cut);\n    color: var(--tp-on-cut);\n    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.14);\n    animation: tp-guide-mark 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;\n}\n.tp-guide-mark svg { width: 46px; height: 46px; }\n@keyframes tp-guide-mark { from { opacity: 0; transform: scale(0.5) rotate(-24deg); } }\n.tp-guide-title { margin-top: 16px; font-size: 27px; font-weight: 700; line-height: 1.1; letter-spacing: -0.04em; }\n.tp-guide-text { margin-top: 6px; max-width: 320px; font-size: 13.5px; line-height: 1.4; color: var(--tp-dim); }\n.tp-guide-rows { width: 100%; margin-top: 20px; display: flex; flex-direction: column; gap: 4px; }\n.tp-guide-rows > div {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 14px;\n    min-height: 42px;\n    box-sizing: border-box;\n    padding: 7px 8px 7px 13px;\n    border-radius: 11px;\n    background: var(--tp-card, var(--tp-row));\n    font-size: 13px;\n    font-weight: 600;\n    line-height: 1.3;\n    text-align: start;\n    animation: tp-guide-row 0.35s cubic-bezier(0.2, 1, 0.3, 1) backwards;\n    animation-delay: calc(var(--n) * 45ms + 140ms);\n}\n@keyframes tp-guide-row { from { opacity: 0; transform: translateY(8px); } }\n.tp-guide-again .tp-guide-mark { display: none; }\n.tp-guide-again .tp-guide-body { padding: 18px 14px 10px; align-items: stretch; text-align: start; }\n.tp-guide-again .tp-guide-title { margin: 0 4px; font-size: 21px; }\n.tp-guide-again .tp-guide-rows { margin-top: 12px; gap: 3px; }\n.tp-guide-again .tp-guide-rows > div { min-height: 36px; padding-block: 4px; font-size: 12.5px; flex-shrink: 0; animation: none; }\n.tp-guide-note { margin-top: 12px; font-size: 12px; color: var(--tp-dim); }\n.tp-guide-end { padding: 8px 14px 19px; flex-shrink: 0; }\n.tp-guide-end .tp-btn { position: relative; width: 100%; height: 46px; justify-content: center; border-radius: 12px; font-size: 15px; font-weight: 700; }\n.tp-guide-end .tp-btn:active:not(:disabled) { transform: none; scale: none; }\n.tp-guide-end .tp-btn:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 2px; }\n@container (max-height: 540px) {\n    .tp-guide-body { padding-top: 18px; }\n    .tp-guide-mark { width: 52px; height: 52px; border-radius: 15px; }\n    .tp-guide-mark svg { width: 32px; height: 32px; }\n    .tp-guide-title { margin-top: 10px; font-size: 21px; }\n    .tp-guide-rows { margin-top: 13px; }\n}\n\n/* What is new: a small head, then one block for each version */\n.tp-news-head { display: flex; align-items: center; gap: 13px; padding: 20px 20px 14px; flex-shrink: 0; }\n.tp-news-head .tp-guide-mark { width: 48px; height: 48px; border-radius: 14px; }\n.tp-news-head .tp-guide-mark svg { width: 30px; height: 30px; }\n.tp-news-head > div { min-width: 0; }\n.tp-news-head .tp-guide-title { margin: 0; font-size: 24px; }\n.tp-news-head .tp-guide-text { margin-top: 3px; font-size: 13px; }\n.tp-news-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 9px 18px 14px; outline: none; }\n.tp-news-body:focus-visible { box-shadow: inset 0 0 0 2px var(--tp-ink); }\n.tp-news-body section + section { margin-top: 18px; }\n.tp-news-body h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 6px 7px; font-size: 15px; font-weight: 700; }\n.tp-news-body h3 small { font-size: 12px; font-weight: 500; color: var(--tp-dim); }\n.tp-news-body ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }\n.tp-news-body li { display: flex; gap: 12px; padding: 11px 13px; border-radius: 11px; background: var(--tp-card, var(--tp-row)); }\n.tp-news-body li > span { flex-shrink: 0; margin-top: 1px; }\n.tp-news-body li svg { width: 17px; height: 17px; }\n.tp-news-body li > div { min-width: 0; }\n.tp-news-body b { display: block; font-size: 13.5px; font-weight: 700; line-height: 18px; }\n.tp-news-body p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--tp-dim); }\n@container (max-height: 420px) {\n    .tp-news-head { padding: 13px 16px 9px; }\n    .tp-news-head .tp-guide-mark { width: 38px; height: 38px; border-radius: 11px; }\n    .tp-news-head .tp-guide-mark svg { width: 24px; height: 24px; }\n    .tp-news-head .tp-guide-title { font-size: 19px; }\n}\n';
+  var guide_and_news_default = '/* The shortcuts, over the whole panel */\n.tp-guide {\n    position: absolute;\n    inset: 0;\n    z-index: 5;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n    border-radius: inherit;\n    background: var(--tp-bg);\n    color: var(--tp-ink);\n    user-select: none;\n    isolation: isolate;\n    container-type: size;\n    animation: tp-guide-in 0.25s ease;\n}\n.tp-guide::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--tp-bg), #17181c; }\n@keyframes tp-guide-in { from { opacity: 0; } }\n.tp-guide-body { flex: 1; min-height: 0; overflow-y: auto; padding: 30px 13px 12px 18px; display: flex; flex-direction: column; align-items: center; text-align: center; }\n.tp-guide-mark {\n    width: 76px;\n    height: 76px;\n    flex-shrink: 0;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 22px;\n    background: var(--tp-cut);\n    color: var(--tp-on-cut);\n    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.14);\n    animation: tp-guide-mark 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;\n}\n.tp-guide-mark svg { width: 46px; height: 46px; }\n@keyframes tp-guide-mark { from { opacity: 0; transform: scale(0.5) rotate(-24deg); } }\n.tp-guide-title { margin-top: 16px; font-size: 27px; font-weight: 700; line-height: 1.1; letter-spacing: -0.04em; }\n.tp-guide-text { margin-top: 6px; max-width: 320px; font-size: 13.5px; line-height: 1.4; color: var(--tp-dim); }\n.tp-guide-rows { width: 100%; margin-top: 20px; display: flex; flex-direction: column; gap: 4px; }\n.tp-guide-rows > div {\n    display: flex;\n    align-items: center;\n    justify-content: space-between;\n    gap: 14px;\n    min-height: 42px;\n    box-sizing: border-box;\n    padding: 7px 8px 7px 13px;\n    border-radius: 11px;\n    background: var(--tp-card, var(--tp-row));\n    font-size: 13px;\n    font-weight: 600;\n    line-height: 1.3;\n    text-align: start;\n    animation: tp-guide-row 0.35s cubic-bezier(0.2, 1, 0.3, 1) backwards;\n    animation-delay: calc(var(--n) * 45ms + 140ms);\n}\n@keyframes tp-guide-row { from { opacity: 0; transform: translateY(8px); } }\n.tp-guide-again .tp-guide-mark { display: none; }\n.tp-guide-again .tp-guide-body { padding: 18px 14px 10px; align-items: stretch; text-align: start; }\n.tp-guide-again .tp-guide-title { margin: 0 4px; font-size: 21px; }\n.tp-guide-again .tp-guide-rows { margin-top: 12px; gap: 3px; }\n.tp-guide-again .tp-guide-rows > div { min-height: 36px; padding-block: 4px; font-size: 12.5px; flex-shrink: 0; animation: none; }\n.tp-guide-note { margin-top: 12px; font-size: 12px; color: var(--tp-dim); }\n.tp-guide-end { padding: 8px 14px 19px; flex-shrink: 0; }\n.tp-guide-end .tp-btn { position: relative; width: 100%; height: 46px; justify-content: center; border-radius: 12px; font-size: 15px; font-weight: 700; }\n.tp-guide-end .tp-btn:active:not(:disabled) { transform: none; scale: none; }\n.tp-guide-end .tp-btn:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 2px; }\n@container (max-height: 540px) {\n    .tp-guide-body { padding-top: 18px; }\n    .tp-guide-mark { width: 52px; height: 52px; border-radius: 15px; }\n    .tp-guide-mark svg { width: 32px; height: 32px; }\n    .tp-guide-title { margin-top: 10px; font-size: 21px; }\n    .tp-guide-rows { margin-top: 13px; }\n}\n\n/* What is new: a small head, then one block for each version */\n.tp-news-head { display: flex; align-items: center; gap: 13px; padding: 20px 20px 14px; flex-shrink: 0; }\n.tp-news-head .tp-guide-mark { width: 48px; height: 48px; border-radius: 14px; }\n.tp-news-head .tp-guide-mark svg { width: 30px; height: 30px; }\n.tp-news-head > div { min-width: 0; }\n.tp-news-head .tp-guide-title { margin: 0; font-size: 24px; }\n.tp-news-head .tp-guide-text { margin-top: 3px; font-size: 13px; }\n.tp-news-body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 9px 18px 14px; outline: none; }\n.tp-news-body:focus-visible { box-shadow: inset 0 0 0 2px var(--tp-ink); }\n.tp-news-body section + section { margin-top: 18px; }\n.tp-news-body h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 6px 7px; font-size: 15px; font-weight: 700; }\n.tp-news-body h3 small { font-size: 12px; font-weight: 500; color: var(--tp-dim); }\n.tp-news-body ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }\n.tp-news-body li { display: flex; gap: 12px; padding: 11px 13px; border-radius: 11px; background: var(--tp-card, var(--tp-row)); }\n.tp-news-body li > span { flex-shrink: 0; margin-top: 1px; }\n.tp-news-body li svg { width: 17px; height: 17px; }\n.tp-news-body li > div { min-width: 0; }\n.tp-news-body b { display: block; font-size: 13.5px; font-weight: 700; line-height: 18px; }\n.tp-news-body p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--tp-dim); }\n@container (max-height: 420px) {\n    .tp-news-head { padding: 13px 16px 9px; }\n    .tp-news-head .tp-guide-mark { width: 38px; height: 38px; border-radius: 11px; }\n    .tp-news-head .tp-guide-mark svg { width: 24px; height: 24px; }\n    .tp-news-head .tp-guide-title { font-size: 19px; }\n}\n\n/* What it means to ignore a playlist, after the first one */\n.tp-ignored-note .tp-guide-body { justify-content: safe center; }\n.tp-ignored-cover { position: relative; flex-shrink: 0; width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--tp-field); color: var(--tp-dim); animation: tp-guide-mark 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }\n.tp-ignored-cover img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; filter: grayscale(1); opacity: 0.45; }\n.tp-ignored-cover > span svg { width: 32px; height: 32px; }\n.tp-ignored-cover i { position: absolute; inset-inline-end: -10px; bottom: -8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 11px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-ignored-cover i svg { width: 20px; height: 20px; }\n.tp-ignored-name { flex-shrink: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-ignored-note .tp-guide-rows > div { justify-content: flex-start; text-align: start; }\n.tp-ignored-note .tp-guide-rows > div > span:nth-child(2) { flex: 1; min-width: 0; }\n.tp-ignored-note .tp-guide-rows > div > span:first-child { flex-shrink: 0; opacity: 0.7; }\n.tp-ignored-note .tp-guide-rows > div > span:first-child svg { width: 15px; height: 15px; }\n.tp-ignored-note .tp-title-tabs { margin: 0; }\n.tp-ignored-note .tp-title-tabs i { width: 24px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 7px; color: var(--tp-dim); }\n.tp-ignored-note .tp-title-tabs i[data-on] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-ignored-note .tp-title-tabs svg { width: 13px; height: 13px; }\n@container tp-panel (max-height: 440px) {\n    .tp-ignored-note .tp-guide-body { padding-block: 12px 4px; }\n    .tp-ignored-note .tp-guide-rows { margin-top: 8px; }\n    .tp-ignored-cover { width: 52px; height: 52px; border-radius: 10px; }\n    .tp-ignored-cover i { width: 26px; height: 26px; border-radius: 8px; }\n    .tp-ignored-cover i svg { width: 15px; height: 15px; }\n    .tp-ignored-note .tp-guide-rows > div { min-height: 34px; padding-block: 3px; flex-shrink: 0; }\n}\n';
 
   // src/styles/duplicates.css
   var duplicates_default = '/* Tracks that are in a playlist more than once */\n.tp-copies .tps-strip { content-visibility: auto; contain-intrinsic-size: auto 54px; background: var(--tp-card, var(--tp-row)); }\n.tp-copies .tps-strip:hover:not([aria-disabled="true"]) { background: var(--tp-card-hover, var(--tp-row-hover)); }\n.tp-copies > .tp-setting-desc { margin: 0; padding: 2px 18px 8px; flex-shrink: 0; }\n.tp-panel:not(.tps) .tp-copies > .tp-setting-desc { padding-top: 9px; }\n/* One playlist on its own */\n.tp-back {\n    width: 30px;\n    height: 30px;\n    padding: 0;\n    flex-shrink: 0;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border: 0;\n    border-radius: 9px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    cursor: pointer;\n}\n.tp-back:hover { background: var(--tp-row-hover); }\n.tp-back svg { rotate: 90deg; }\n.tp-copies-more svg { rotate: -90deg; }\n.tps .tp-copies-one .tp-header { display: flex; align-items: center; gap: 12px; }\n.tps .tp-copies-one .tp-header .tp-title { font-size: 21px; }\n.tp-copies-one .tp-title-wrap { flex: 1; min-width: 0; }\n.tp-copies-more { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; color: var(--tp-dim); }\n.tp-copies-more > :first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-copies-tick { margin: -8px; padding: 8px; border: 0; background: none; color: inherit; display: inline-flex; cursor: pointer; }\n.tp-copies-tick:disabled { cursor: default; }\n\n.tp-copies-locked { display: inline-flex; opacity: 0.8; }\n.tp-copies-closed { display: flex; align-items: center; gap: 7px; padding: 14px 4px 5px; font-size: 13px; font-weight: 700; }\n/* Others use these too: without color until it is allowed */\n.tp-crowd { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 7px 4px; border: 0; background: none; color: var(--tp-ink); font: inherit; text-align: start; cursor: pointer; }\n.tp-crowd:first-child { margin-top: 0; }\n.tp-crowd:disabled { cursor: default; }\n.tp-crowd:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; border-radius: 9px; }\n.tp-crowd > span:first-child { min-width: 0; }\n.tp-crowd b { display: block; font-size: 13px; font-weight: 700; line-height: 1.3; }\n.tp-crowd small { display: block; margin-top: 1px; font-size: 11.5px; line-height: 1.3; color: var(--tp-dim); }\n.tp-copies .tp-held { filter: grayscale(1); opacity: 0.55; }\n.tp-copies-closed svg { width: 14px; height: 14px; }\n';
 
   // src/styles/playlists.css
-  var playlists_default = '/* All playlists */\n.tp-lists-tools { position: relative; z-index: 6; display: flex; gap: 6px; padding: 2px 14px 8px; flex-shrink: 0; }\n.tp-panel:not(.tps) .tp-lists-tools { padding: 9px 8px 7px; }\n.tp-lists-tools .tp-search-box { flex: 1; min-width: 0; }\n.tp-tool {\n    height: 34px;\n    min-width: 36px;\n    box-sizing: border-box;\n    padding: 0 10px;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    gap: 6px;\n    border: 0;\n    border-radius: 9px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 700;\n    cursor: pointer;\n}\n.tp-tool:hover { background: var(--tp-row-hover); }\n.tp-tool[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-pl {\n    position: relative;\n    border-radius: 13px;\n    background: var(--tp-card, var(--tp-row));\n    cursor: pointer;\n    user-select: none;\n    transition: background 0.15s ease;\n    /* Only the cards in sight are drawn, the others keep their room. */\n    content-visibility: auto;\n    contain-intrinsic-height: var(--tp-pl-high, 167px);\n}\n.tp-pl:hover { background: var(--tp-card-hover, var(--tp-row-hover)); }\n.tp-pl-art { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--tp-field); color: var(--tp-dim); }\n.tp-pl-liked { background: linear-gradient(135deg, #4b12ff, #8e8ee5); color: #ffffff; }\n.tp-pl-art > span:first-child svg { width: 38%; height: 38%; min-width: 16px; min-height: 16px; }\n.tp-pl-art > span:first-child { width: 100%; height: 100%; }\n.tp-pl-info:empty { display: none; }\n.tp-pl-list .tp-pl-liked ~ .tp-pl-name { grid-row: span 2; align-self: center; }\n.tp-pl-art img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.tp-pl-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-pl-info { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--tp-dim); }\n.tp-pl-info > span { display: inline-flex; align-items: center; gap: 4px; }\n.tp-pl-info svg { width: 11px; height: 11px; }\n.tp-panel .tp-pl-info { min-width: 0; overflow: hidden; white-space: nowrap; }\n.tp-pl-info > :not(.tp-pl-fact) { flex-shrink: 0; }\n.tp-pl-fact { min-width: 0; }\n.tp-pl-fact:last-child { flex-shrink: 4; }\n.tp-pl-fact > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-row-fact { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 500; opacity: 0.68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-menu-more { margin-top: 6px; }\n.tp-pl-info button { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border: 0; border-radius: 6px; background: color-mix(in srgb, var(--tp-ink) 14%, transparent); color: var(--tp-ink); font: inherit; font-weight: 700; cursor: pointer; }\n.tp-pl-info button:hover { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-pl .tp-lock { margin: 0; width: 28px; height: 26px; }\n.tp-pl .tp-lock-on, .tp-pl .tp-lock-on:hover { background: var(--tp-cut); color: var(--tp-on-cut); }\n\n.tp-pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }\n.tp-panel:not(.tps) .tp-pl-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }\n.tp-pl-grid .tp-pl { display: flex; flex-direction: column; min-width: 0; padding: 7px 7px 8px; }\n.tp-pl-grid .tp-pl-art { aspect-ratio: 1; border-radius: 8px; }\n.tp-pl-grid .tp-pl-name { margin: 7px 2px 1px; font-size: 12.5px; }\n.tp-pl-grid .tp-pl-info { margin: 0 2px; }\n/* On the cover, so it needs a ground of its own. */\n.tp-pl-grid .tp-lock { position: absolute; z-index: 2; top: 12px; inset-inline-end: 12px; }\n.tp-pl-grid .tp-lock:not(.tp-lock-on) { background: rgba(0, 0, 0, 0.62); color: #ffffff; opacity: 0; transition: opacity 0.15s ease; }\n.tp-pl-grid .tp-pl:hover .tp-lock, .tp-pl-grid .tp-pl:focus-visible .tp-lock { opacity: 1; }\n.tp-pl-grid .tp-lock:not(.tp-lock-on) svg { opacity: 1; }\n\n.tp-pl-list { display: flex; flex-direction: column; gap: 4px; }\n.tp-pl-list .tp-pl { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 6px 9px 6px 6px; }\n.tp-pl-list .tp-pl-art { grid-row: span 2; width: 38px; height: 38px; border-radius: 8px; }\n.tp-pl-list .tp-pl-name { align-self: end; font-size: 13px; }\n.tp-pl-list .tp-pl-info { grid-area: 2 / 2; align-self: start; }\n.tp-pl-list .tp-lock { grid-area: 1 / 3 / span 2; }\n\n/* What happens to each copy */\n.tp-fates { display: flex; gap: 5px; min-width: 0; }\n.tp-fate {\n    display: inline-flex;\n    align-items: center;\n    gap: 5px;\n    min-width: 0;\n    height: 20px;\n    box-sizing: border-box;\n    padding: 0 8px 0 6px;\n    border-radius: 6px;\n    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tp-ink) 34%, transparent);\n    font-size: 11.5px;\n    font-weight: 700;\n    white-space: nowrap;\n}\n.tp-fate:first-child { flex-shrink: 0; }\n.tp-fate svg { width: 11px; height: 11px; }\n.tp-fate bdi { overflow: hidden; text-overflow: ellipsis; font-weight: 500; font-variant-numeric: tabular-nums; }\n.tp-fate-goes { background: var(--tp-cut); box-shadow: none; color: var(--tp-on-cut); }\n.tp-copy-artist { margin-inline: 6px; font-weight: 500; opacity: 0.72; }\n.tp-copies-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px 2px; flex-shrink: 0; font-size: 13.5px; }\n';
+  var playlists_default = '/* All playlists */\n.tp-lists-tools { position: relative; z-index: 6; display: flex; gap: 6px; padding: 2px 14px 8px; flex-shrink: 0; }\n.tp-panel:not(.tps) .tp-lists-tools { padding: 9px 8px 7px; }\n.tp-lists-tools .tp-search-box { flex: 1; min-width: 0; }\n.tp-tool {\n    height: 34px;\n    min-width: 36px;\n    box-sizing: border-box;\n    padding: 0 10px;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    gap: 6px;\n    border: 0;\n    border-radius: 9px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 700;\n    cursor: pointer;\n}\n.tp-tool:hover { background: var(--tp-row-hover); }\n.tp-tool[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-pl {\n    position: relative;\n    border-radius: 13px;\n    background: var(--tp-card, var(--tp-row));\n    cursor: pointer;\n    user-select: none;\n    transition: background 0.15s ease;\n    /* Only the cards in sight are drawn, the others keep their room. */\n    content-visibility: auto;\n    contain-intrinsic-height: var(--tp-pl-high, 167px);\n}\n.tp-pl:hover { background: var(--tp-card-hover, var(--tp-row-hover)); }\n.tp-pl-art { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--tp-field); color: var(--tp-dim); }\n.tp-pl-liked { background: linear-gradient(135deg, #4b12ff, #8e8ee5); color: #ffffff; }\n.tp-pl-art > span:first-child svg { width: 38%; height: 38%; min-width: 16px; min-height: 16px; }\n.tp-pl-art > span:first-child { width: 100%; height: 100%; }\n.tp-pl-info:empty { display: none; }\n.tp-pl-list .tp-pl-liked ~ .tp-pl-name { grid-row: span 2; align-self: center; }\n.tp-pl-art img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.tp-pl-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-pl-info { display: flex; align-items: center; gap: 8px; min-height: 18px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--tp-dim); }\n.tp-pl-info > span { display: inline-flex; align-items: center; gap: 4px; }\n.tp-pl-info svg { width: 11px; height: 11px; }\n.tp-panel .tp-pl-info { min-width: 0; overflow: hidden; white-space: nowrap; }\n.tp-pl-info > :not(.tp-pl-fact) { flex-shrink: 0; }\n.tp-pl-fact { min-width: 0; }\n.tp-pl-fact:last-child { flex-shrink: 4; }\n.tp-pl-fact > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-row-fact { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 500; opacity: 0.68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-menu-more { margin-top: 6px; }\n.tp-pl-info button { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px; border: 0; border-radius: 6px; background: color-mix(in srgb, var(--tp-ink) 14%, transparent); color: var(--tp-ink); font: inherit; font-weight: 700; cursor: pointer; }\n.tp-pl-info button:hover { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-pl .tp-lock { margin: 0; width: 28px; height: 26px; }\n.tp-pl .tp-lock-on, .tp-pl .tp-lock-on:hover { background: var(--tp-cut); color: var(--tp-on-cut); }\n\n.tp-pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }\n.tp-panel:not(.tps) .tp-pl-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }\n.tp-pl-grid .tp-pl { display: flex; flex-direction: column; min-width: 0; padding: 7px 7px 8px; }\n.tp-pl-grid .tp-pl-art { aspect-ratio: 1; border-radius: 8px; }\n.tp-pl-grid .tp-pl-name { margin: 7px 2px 1px; font-size: 12.5px; }\n.tp-pl-grid .tp-pl-info { margin: 0 2px; }\n/* On the cover, so it needs a ground of its own. */\n.tp-pl-grid .tp-lock { position: absolute; z-index: 2; top: 12px; inset-inline-end: 12px; }\n.tp-pl-grid .tp-ignore:not(.tp-ignore-on) { top: 42px; }\n.tp-pl-grid .tp-lock:not(.tp-lock-on) { background: rgba(0, 0, 0, 0.62); color: #ffffff; opacity: 0; transition: opacity 0.15s ease; }\n.tp-pl-grid .tp-pl:hover .tp-lock, .tp-pl-grid .tp-pl:focus-visible .tp-lock { opacity: 1; }\n.tp-pl-grid .tp-lock:not(.tp-lock-on) svg { opacity: 1; }\n\n.tp-pl-list { display: flex; flex-direction: column; gap: 4px; }\n.tp-pl-list .tp-pl { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; column-gap: 10px; align-items: center; padding: 6px 9px 6px 6px; }\n.tp-pl-list .tp-pl-art { grid-row: span 2; width: 38px; height: 38px; border-radius: 8px; }\n.tp-pl-list .tp-pl-name { align-self: end; font-size: 13px; }\n.tp-pl-list .tp-pl-info { grid-area: 2 / 2; align-self: start; }\n.tp-pl-list .tp-lock { grid-area: 1 / 4 / span 2; }\n.tp-pl-list .tp-ignore { grid-column: 3; margin-inline-end: -8px; opacity: 0; }\n.tp-pl-list .tp-pl:hover .tp-ignore, .tp-pl-list .tp-pl:focus-visible .tp-ignore { opacity: 1; }\n\n/* Ignored: quiet, and only the way back stands out */\n.tp-pl-ignored .tp-pl-art img, .tp-pl-ignored .tp-pl-art > span { filter: grayscale(1); opacity: 0.45; }\n.tp-pl-ignored .tp-pl-name { opacity: 0.7; }\n.tp-pl-list .tp-pl-ignored .tp-pl-name { grid-row: span 2; align-self: center; }\n.tp-pl .tp-ignore-on, .tp-pl-grid .tp-pl .tp-ignore-on { background: var(--tp-cut); color: var(--tp-on-cut); opacity: 1; }\n.tp-pl-list .tp-pl .tp-ignore-on { grid-column: 4; margin: 0; opacity: 1; }\n.tp-lock.tp-ignore-on svg { opacity: 1; }\n\n/* What happens to each copy */\n.tp-fates { display: flex; gap: 5px; min-width: 0; }\n.tp-fate {\n    display: inline-flex;\n    align-items: center;\n    gap: 5px;\n    min-width: 0;\n    height: 20px;\n    box-sizing: border-box;\n    padding: 0 8px 0 6px;\n    border-radius: 6px;\n    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tp-ink) 34%, transparent);\n    font-size: 11.5px;\n    font-weight: 700;\n    white-space: nowrap;\n}\n.tp-fate:first-child { flex-shrink: 0; }\n.tp-fate svg { width: 11px; height: 11px; }\n.tp-fate bdi { overflow: hidden; text-overflow: ellipsis; font-weight: 500; font-variant-numeric: tabular-nums; }\n.tp-fate-goes { background: var(--tp-cut); box-shadow: none; color: var(--tp-on-cut); }\n.tp-copy-artist { margin-inline: 6px; font-weight: 500; opacity: 0.72; }\n.tp-copies-done { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px 2px; flex-shrink: 0; font-size: 13.5px; }\n';
 
   // src/styles/covers.css
   var covers_default = '/* Playlists as covers, one over the other */\n.tp-covers { display: flex; align-items: center; margin-top: 5px; min-height: 24px; }\n.tp-covers button { position: relative; width: 24px; height: 24px; flex-shrink: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border: 0; border-radius: 6px; background: color-mix(in srgb, var(--tp-ink) 22%, var(--tp-solid, #1b1b1d)); color: var(--tp-ink); box-shadow: 0 0 0 1.5px var(--tp-solid, #1b1b1d); cursor: pointer; transition: transform 0.14s ease; }\n.tp-covers button + button { margin-inline-start: var(--overlap); }\n.tp-covers button:hover { z-index: 1; transform: scale(1.17); box-shadow: 0 0 0 1.5px var(--tp-ink), 0 3px 9px rgba(0, 0, 0, 0.5); }\n.tp-covers img { width: 100%; height: 100%; object-fit: cover; display: block; }\n.tp-covers svg { width: 11px; height: 11px; }\n.tp-covers small { margin-inline-start: 6px; font-size: 11.5px; font-weight: 600; color: var(--tp-dim); }\n.tp-covers .tp-covers-hit { z-index: 1; box-shadow: 0 0 0 1.5px var(--tp-solid, #1b1b1d), 0 0 0 3px var(--tp-ink); }\n.tp-covers button.tp-covers-more { width: auto; margin-inline-start: 5px; padding: 0 7px; background: color-mix(in srgb, var(--tp-ink) 10%, transparent); box-shadow: none; color: var(--tp-dim); font: inherit; font-size: 11.5px; font-weight: 700; }\n.tp-covers button.tp-covers-more:hover { transform: none; box-shadow: none; color: var(--tp-ink); }\n/* Where it went instead */\n.tp-covers-tail { display: inline-flex; align-items: center; flex-shrink: 0; }\n.tp-covers-tail > i { width: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--tp-dim); }\n.tp-covers-tail:first-child > i { width: 20px; justify-content: flex-start; }\n.tp-covers .tp-covers-tail button + button { margin-inline-start: var(--step); }\n@media (prefers-reduced-motion: reduce) { .tp-covers button { transition: none; } }\n\n/* A playlist, large. It points at its small cover and slides from one to the next. */\n.tp-peek { --peek: var(--tp-pop, #232325); position: absolute; z-index: 9; box-sizing: border-box; padding: 8px; display: flex; align-items: center; gap: 12px; border-radius: 14px; background: linear-gradient(var(--peek), var(--peek)), #232325; color: var(--tp-ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tp-ink) 16%, transparent), 0 14px 34px rgba(0, 0, 0, 0.6); pointer-events: none; transform-origin: var(--at) 0; transition: left 0.18s cubic-bezier(0.2, 1, 0.3, 1); animation: tp-peek-in 0.18s cubic-bezier(0.2, 1.2, 0.4, 1); }\n.tp-peek-above { transform-origin: var(--at) 100%; }\n.tp-peek::before { content: ""; position: absolute; top: -5px; left: calc(var(--at) - 5px); width: 10px; height: 10px; rotate: 45deg; border-radius: 3px 0 0 0; background: linear-gradient(var(--peek), var(--peek)), #232325; box-shadow: -1px -1px 0 color-mix(in srgb, var(--tp-ink) 16%, transparent); transition: left 0.18s cubic-bezier(0.2, 1, 0.3, 1); }\n.tp-peek-above::before { top: auto; bottom: -5px; rotate: 225deg; }\n.tp-peek-art { position: relative; width: 84px; height: 84px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px; background: var(--tp-field); color: var(--tp-dim); }\n.tp-peek-art::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }\n.tp-peek-art img { width: 100%; height: 100%; object-fit: cover; }\n.tp-peek-art svg { width: 32px; height: 32px; }\n.tp-peek-text { flex: 1; min-width: 0; padding-inline-end: 6px; display: flex; flex-direction: column; gap: 2px; }\n.tp-peek b { margin-bottom: 3px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 700; line-height: 17px; }\n.tp-peek small { font-size: 12px; line-height: 16px; color: var(--tp-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n@keyframes tp-peek-in { from { opacity: 0; transform: scale(0.94); } }\n@media (prefers-reduced-motion: reduce) { .tp-peek, .tp-peek::before { animation: none; transition: none; } }\n';
@@ -19159,7 +19660,7 @@ button.tp-pill { cursor: pointer; color: var(--tp-ink); }
   var stats_default = '/* Statistics */\n.tp-stats .tp-section-label { margin: 16px 4px 2px; }\n.tp-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; padding: 2px 4px 4px; }\n.tp-hero-total { flex-shrink: 0; font-size: 13.5px; font-weight: 700; }\n.tp-hero-total b { display: block; margin-inline-start: -0.04em; font-size: 76px; line-height: 0.92; letter-spacing: -0.065em; padding-inline-end: 0.06em; padding-bottom: 5px; font-variant-numeric: tabular-nums; }\n.tp-hero-long b { font-size: 52px; }\n.tp-hero-parts { flex: 1; min-width: 0; max-width: 190px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; line-height: 1.25; }\n.tp-hero-parts span { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; animation: tp-guide-row 0.4s cubic-bezier(0.2, 1, 0.3, 1) calc(var(--n) * 70ms + 200ms) backwards; }\n.tp-hero-parts b { font-size: 15px; font-variant-numeric: tabular-nums; }\n.tp-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }\n.tp-tiles > div { min-width: 0; padding: 10px 11px; border-radius: 10px; background: var(--tp-row); font-size: 11.5px; line-height: 1.3; color: var(--tp-dim); text-align: start; overflow-wrap: anywhere; }\n.tp-tiles b { white-space: nowrap; display: block; font-size: 21px; line-height: 1.2; letter-spacing: -0.02em; color: var(--tp-ink); font-variant-numeric: tabular-nums; }\n.tp-tiles.tp-tiles-long b { font-size: 16.5px; line-height: 25px; }\n.tp-index { container-type: inline-size; }\n@container (max-width: 280px) {\n    .tp-tiles > div { padding-inline: 6px; font-size: 10.5px; letter-spacing: -0.02em; }\n    .tp-tiles b { font-size: 17px; }\n}\n.tp-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }\n.tp-days > * { height: 15px; padding: 0; border: 0; border-radius: 4px; background: var(--tp-deep); box-shadow: var(--tp-groove); }\n.tp-days button { cursor: pointer; transition: scale 0.16s cubic-bezier(0.2, 1.6, 0.4, 1), filter 0.15s ease; }\n.tp-days button:hover { scale: 1.08 1.2; filter: brightness(1.25); }\n.tp-days button:active { scale: 0.95; }\n.tp-days .tp-day-on { background: color-mix(in srgb, var(--tp-cut) var(--much), transparent); box-shadow: none; animation: tp-day-in 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) calc(var(--n) * 14ms) backwards; }\n.tp-days button:last-child { outline: 1.5px solid color-mix(in srgb, var(--tp-ink) 45%, transparent); outline-offset: 1.5px; }\n.tp-days button[aria-pressed="true"], .tp-days button:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 1.5px; }\n.tp-stats .tp-top-label { display: flex; align-items: center; gap: 8px; min-height: 26px; }\n.tp-top-label b { margin-inline-start: auto; font-size: 15px; font-variant-numeric: tabular-nums; }\n.tp-top-label .tp-icon-btn { width: 26px; height: 26px; margin-inline-end: -4px; }\n.tp-top-list { min-height: 200px; }\n.tp-top-list .tp-rank { animation: tp-guide-row 0.3s cubic-bezier(0.2, 1, 0.3, 1) calc(min(var(--row), 6) * 35ms) backwards; }\n.tp-top-note { padding: 8px 4px; font-size: 12.5px; line-height: 1.4; color: var(--tp-dim); }\n@keyframes tp-day-in { from { opacity: 0; transform: scale(0.4); } }\n.tp-panel .tp-rank { background: var(--tp-card, var(--tp-row)); }\n.tp-rank .tps-lit::after { animation: tp-lit-in 0.36s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--n) * 24ms + var(--late, 80ms)) backwards; }\n@keyframes tp-lit-in { from { opacity: 0; transform: scale(0.3); } }\n.tp-top-liked .tps-pic { background: linear-gradient(135deg, #4b12ff, #8e8ee5); color: #ffffff; }\n/* The list looks have no grooves. */\n.tp-panel:not(.tps) .tp-stats, .tp-panel:not(.tps) .tp-give { --tp-deep: color-mix(in srgb, var(--tp-ink) 9%, transparent); --tp-groove: none; }\n.tp-skin-native { --tp-card: color-mix(in srgb, var(--tp-ink) 6%, transparent); --tp-card-hover: color-mix(in srgb, var(--tp-ink) 11%, transparent); }\n.tp-skin-native :is(.tp-setting, .tp-select-button, .tp-about, .tp-feedback, .tp-tool:not([aria-pressed="true"]), .tp-tiles > div) { background: var(--tp-card); }\n.tp-skin-native :is(button.tp-setting, .tp-select-button, .tp-tool:not([aria-pressed="true"])):hover { background: var(--tp-card-hover); }\n.tp-panel:not(.tps) .tp-hero-total b { font-size: 54px; }\n.tp-panel:not(.tps) .tp-hero-long b { font-size: 40px; }\n.tp-panel:not(.tps) .tp-stats .tp-scroll { padding-top: 12px; padding-bottom: 18px; }\n\n.tp-ask-support { margin-inline-start: auto; }\n\n/* Duplicates: all done */\n.tp-cleared { margin: auto; padding: 18px 12px; display: flex; flex-direction: column; align-items: center; text-align: center; }\n.tp-cleared-mark { position: relative; width: 76px; height: 76px; margin-bottom: 20px; }\n.tp-cleared-mark > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 22px; background: var(--tp-cut); color: var(--tp-on-cut); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.14); animation: tp-cleared-pop 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) backwards; }\n.tp-cleared-mark svg { width: 44px; height: 44px; }\n.tp-cleared-mark path { stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: tp-cleared-draw 0.4s cubic-bezier(0.5, 0, 0.2, 1) 0.22s backwards; }\n.tp-cleared-mark i { position: absolute; left: calc(50% - 7px); top: calc(50% - 4px); width: 14px; height: 8px; border-radius: 3px; background: var(--tp-cut); opacity: 0; rotate: var(--turn); animation: tp-cleared-burst 0.75s cubic-bezier(0.1, 0.8, 0.3, 1) 0.12s; }\n@keyframes tp-cleared-pop { from { opacity: 0; transform: scale(0.4) rotate(-14deg); } }\n@keyframes tp-cleared-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }\n@keyframes tp-cleared-burst { from { opacity: 1; transform: translateX(26px); } 55% { opacity: 1; } to { opacity: 0; transform: translateX(calc(54px + 12px * var(--far))) scale(0.4); } }\n.tp-cleared-count { font-size: 64px; line-height: 0.95; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }\n.tp-cleared-text { margin-top: 6px; font-size: 16px; font-weight: 700; }\n.tp-cleared-note { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--tp-dim); overflow-wrap: anywhere; }\n.tp-cleared-end { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; }\n.tp-cleared-count, .tp-cleared-text, .tp-cleared-note, .tp-cleared-end { animation: tp-guide-row 0.45s cubic-bezier(0.2, 1, 0.3, 1) 0.25s backwards; }\n.tp-panel:not(.tps) .tp-cleared { padding: 8px; }\n.tp-panel:not(.tps) .tp-cleared-mark { width: 56px; height: 56px; margin-bottom: 14px; }\n.tp-panel:not(.tps) .tp-cleared-mark > span { border-radius: 16px; }\n.tp-panel:not(.tps) .tp-cleared-mark svg { width: 32px; height: 32px; }\n.tp-panel:not(.tps) .tp-cleared-count { font-size: 46px; }\n.tp-panel:not(.tps) .tp-cleared-end { margin-top: 14px; }\n.tp-sure > span { flex: 1; font-size: 13px; font-weight: 700; line-height: 1.3; }\n.tp-sure { width: 100%; animation: tp-info-in 0.18s ease; }\n';
 
   // src/styles/most-saved.css
-  var most_saved_default = "/* The songs in the most playlists */\n.tp-most-row { cursor: pointer; }\n.tp-most-row .tps-frame { flex-shrink: 0; }\n.tp-most-rank { font-weight: 700; font-variant-numeric: tabular-nums; }\n.tp-most-count { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }\n.tp-most-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }\n.tp-most-text > * { min-width: 0; }\n\n.tp-long:has(> .tp-most-grid) { gap: 6px; }\n.tp-most-list .tp-most-row { display: flex; align-items: center; gap: 10px; margin-top: 0; padding-block: 8px; background: var(--tp-card, var(--tp-row)); }\n.tp-most-list .tp-most-row:hover { background: var(--tp-card-hover, var(--tp-row-hover)); }\n.tp-most-list .tps-art { width: 54px; height: 54px; }\n.tp-most-list .tp-most-rank { flex-shrink: 0; min-width: 22px; text-align: center; font-size: 13px; color: var(--tp-dim); }\n.tp-most-list .tp-most-count { flex-shrink: 0; min-width: 56px; height: 30px; box-sizing: border-box; justify-content: center; gap: 6px; padding: 0 9px; border-radius: 10px; background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }\n.tp-most-count svg { width: 12px; height: 12px; }\n.tp-most-list .tp-most-count svg { width: 15px; height: 15px; opacity: 0.75; }\n.tp-most-list .tp-most-count b { font-size: 16px; line-height: 1; }\n\n.tp-most-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }\n.tp-most-grid .tp-most-row { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 7px; margin-top: 0; padding: 7px 7px 9px; background: var(--tp-card, var(--tp-row)); }\n.tp-most-grid .tp-most-row:hover { background: var(--tp-card-hover, var(--tp-row-hover)); }\n.tp-most-grid .tps-art { width: 100%; height: auto; aspect-ratio: 1; align-self: stretch; }\n.tp-most-grid .tp-most-text { padding-inline: 2px; }\n/* On the cover, so they need a ground of their own. */\n.tp-most-grid :is(.tp-most-rank, .tp-most-count) { position: absolute; z-index: 2; top: 13px; height: 22px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 7px; background: rgba(0, 0, 0, 0.72); color: #ffffff; font-size: 12px; pointer-events: none; }\n.tp-most-grid .tp-most-rank { inset-inline-start: 13px; }\n.tp-most-grid .tp-most-count { inset-inline-end: 13px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-covers .tp-pl-liked, .tp-most-heart, .tp-peek .tp-pl-liked { background: linear-gradient(135deg, #4b12ff, #8e8ee5); color: #ffffff; }\n\n/* The song that plays now keeps its button */\n.tp-most-row .tp-open-hint > span { width: 30px; height: 30px; }\n.tp-most-row .tp-open-hint svg { width: 14px; height: 14px; }\n.tp-most-grid .tp-open-hint > span { width: 42px; height: 42px; }\n.tp-most-grid .tp-open-hint svg { width: 18px; height: 18px; }\n.tp-most-playing .tp-open-hint { opacity: 1; }\n.tp-most-playing .tp-open-hint > span { transform: none; }\n\n/* Does Liked Songs count? */\n.tp-most-liked { flex-shrink: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 5px 9px 5px 8px; border: 0; border-radius: 11px; background: none; color: var(--tp-ink); font: inherit; font-size: 12.5px; text-align: start; cursor: pointer; }\n.tp-most-liked:hover { background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }\n.tp-most-liked > b { flex: 1; min-width: 0; font-weight: 600; line-height: 1.25; }\n.tp-most-heart { width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }\n.tp-most-heart svg { width: 12px; height: 12px; }\n/* The narrowest panels: the room goes to the covers. */\n@container tp-panel (max-width: 345px) {\n    .tp-most-list .tp-most-row { gap: 8px; }\n    .tp-most-list .tp-most-rank { min-width: 16px; }\n    .tp-most-list .tp-most-count { min-width: 34px; padding: 0 6px; }\n    .tp-most-list .tp-most-count > span { display: none !important; }\n}\n";
+  var most_saved_default = "/* The songs in the most playlists */\n.tp-most-row { cursor: pointer; }\n.tp-most-row .tps-frame { flex-shrink: 0; }\n.tp-most-rank { font-weight: 700; font-variant-numeric: tabular-nums; }\n.tp-most-count { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }\n.tp-most-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }\n.tp-most-text > * { min-width: 0; }\n\n.tp-long:has(> .tp-most-grid) { gap: 6px; }\n.tp-most-list .tp-most-row { display: flex; align-items: center; gap: 10px; margin-top: 0; padding-block: 8px; background: var(--tp-card, var(--tp-row)); }\n.tp-most-list .tp-most-row:hover { background: var(--tp-card-hover, var(--tp-row-hover)); }\n.tp-most-list .tps-art { width: 54px; height: 54px; }\n.tp-most-list .tp-most-rank { flex-shrink: 0; min-width: 22px; text-align: center; font-size: 13px; color: var(--tp-dim); }\n.tp-most-list .tp-most-count { flex-shrink: 0; min-width: 56px; height: 30px; box-sizing: border-box; justify-content: center; gap: 6px; padding: 0 9px; border-radius: 10px; background: color-mix(in srgb, var(--tp-ink) 9%, transparent); }\n.tp-most-count svg { width: 12px; height: 12px; }\n.tp-most-list .tp-most-count svg { width: 15px; height: 15px; opacity: 0.75; }\n.tp-most-list .tp-most-count b { font-size: 16px; line-height: 1; }\n\n.tp-most-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }\n.tp-most-grid .tp-most-row { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 7px; margin-top: 0; padding: 7px 7px 9px; background: var(--tp-card, var(--tp-row)); }\n.tp-most-grid .tp-most-row:hover { background: var(--tp-card-hover, var(--tp-row-hover)); }\n.tp-most-grid .tps-art { width: 100%; height: auto; aspect-ratio: 1; align-self: stretch; }\n.tp-most-grid .tp-most-text { padding-inline: 2px; }\n/* On the cover, so they need a ground of their own. */\n.tp-most-grid :is(.tp-most-rank, .tp-most-count) { position: absolute; z-index: 2; top: 13px; height: 22px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 7px; background: rgba(0, 0, 0, 0.72); color: #ffffff; font-size: 12px; pointer-events: none; }\n.tp-most-grid .tp-most-rank { inset-inline-start: 13px; }\n.tp-most-grid .tp-most-count { inset-inline-end: 13px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-covers .tp-pl-liked, .tp-most-mark, .tp-peek .tp-pl-liked { background: linear-gradient(135deg, #4b12ff, #8e8ee5); color: #ffffff; }\n\n/* The song that plays now keeps its button */\n.tp-most-row .tp-open-hint > span { width: 30px; height: 30px; }\n.tp-most-row .tp-open-hint svg { width: 14px; height: 14px; }\n.tp-most-grid .tp-open-hint > span { width: 42px; height: 42px; }\n.tp-most-grid .tp-open-hint svg { width: 18px; height: 18px; }\n.tp-most-playing .tp-open-hint { opacity: 1; }\n.tp-most-playing .tp-open-hint > span { transform: none; }\n\n/* What counts: Liked Songs, locked playlists */\n.tp-most-switch { flex-shrink: 0; width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 5px 9px 5px 8px; border: 0; border-radius: 11px; background: none; color: var(--tp-ink); font: inherit; font-size: 12.5px; text-align: start; cursor: pointer; }\n.tp-most-switch:hover { background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }\n.tp-most-switch > b { flex: 1; min-width: 0; font-weight: 600; line-height: 1.25; }\n.tp-most-mark { width: 24px; height: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }\n.tp-most-locked { background: color-mix(in srgb, var(--tp-ink) 14%, transparent); }\n.tp-most-mark svg { width: 12px; height: 12px; }\n/* The narrowest panels: the room goes to the covers. */\n@container tp-panel (max-width: 345px) {\n    .tp-most-list .tp-most-row { gap: 8px; }\n    .tp-most-list .tp-most-rank { min-width: 16px; }\n    .tp-most-list .tp-most-count { min-width: 34px; padding: 0 6px; }\n    .tp-most-list .tp-most-count > span { display: none !important; }\n}\n";
 
   // src/styles/support.css
   var support_default = `/* Support screen: the panel's own parts, lit up one after another */
@@ -19627,7 +20128,7 @@ button.tp-setting:hover { background: var(--tp-row-hover); }
   var slice_default = '/* =================================================================\n   Slice: every playlist is a strip, the track is the lit piece, and\n   the handle fades them out as it moves across.\n   ================================================================= */\n.tp-skin-slice {\n    --tp-ink: var(--tpa-ink, #f8e9d8);\n    --tp-dim: var(--tpa-dim, color-mix(in srgb, var(--tp-ink) 90%, var(--tp-bg)));\n    --tp-bg: var(--tpa-bg);\n    --tp-deep: var(--tpa-deep);\n    --tp-rail: transparent;\n    --tp-foot: transparent;\n    --tp-mid: color-mix(in srgb, var(--tp-bg) 45%, var(--tp-deep));\n    --tp-row: var(--tp-mid);\n    --tp-card: color-mix(in srgb, var(--tp-bg) 93%, #ffffff);\n    --tp-card-hover: color-mix(in srgb, var(--tp-bg) 88%, #ffffff);\n    --tp-pop: color-mix(in srgb, var(--tp-bg) 86%, #ffffff);\n    --tp-row-hover: color-mix(in srgb, var(--tp-bg) 18%, var(--tp-deep));\n    --tp-row-line: transparent;\n    --tp-line: color-mix(in srgb, var(--tp-ink) 20%, transparent);\n    --tp-hover: color-mix(in srgb, var(--tp-deep) 60%, transparent);\n    --tp-field: var(--tp-mid);\n    --tp-edge: color-mix(in srgb, var(--tp-bg) 88%, var(--tp-ink));\n    --tp-radius: 22px;\n    --tp-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);\n    --tp-groove: var(--tpa-groove, inset 0 1px 3px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 236, 220, 0.13));\n    --tp-well: var(--tpa-well, inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 236, 220, 0.16));\n    --tp-cut: var(--tpa-lit, var(--tp-ink));\n    --tp-cut-hover: var(--tpa-lit-hover, color-mix(in srgb, var(--tp-cut) 82%, #ffffff));\n    --tp-on-cut: var(--tpa-on-lit, var(--tp-mid));\n    --tp-lit: var(--tp-cut);\n    --tp-trail: var(--tpa-trail, color-mix(in srgb, var(--tp-cut) 87%, #000000));\n    --tp-switch: var(--tp-cut);\n    --tp-keep: var(--tp-cut);\n    --tp-on-keep: var(--tp-on-cut);\n    --tp-btn-radius: 10px;\n}\n.tps { flex-direction: column; overflow: hidden; container-type: size; }\n.tps ::selection { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tps-bar {\n    display: flex;\n    align-items: center;\n    gap: 2px;\n    padding: 12px 12px 0 18px;\n    flex-shrink: 0;\n    cursor: grab;\n    user-select: none;\n}\n.tps-bar:active { cursor: grabbing; }\n.tps-mark { display: inline-flex; padding: 0; border: 0; background: none; color: inherit; }\n.tps-bar .tp-icon-btn { width: 32px; height: 30px; color: var(--tp-ink); }\n.tps-bar .tp-icon-btn[aria-current] { background: var(--tp-deep); box-shadow: var(--tp-groove); }\n.tps-bar .tp-icon-btn:last-child { margin-inline-start: 6px; }\n\n.tps-head {\n    display: flex;\n    align-items: flex-start;\n    gap: 14px;\n    padding: 12px 18px 14px;\n    flex-shrink: 0;\n    cursor: grab;\n    user-select: none;\n}\n/* Artwork sits in a socket, which stays behind when it leaves. */\n.tps-frame {\n    --pad: 3px;\n    --round: 7px;\n    position: relative;\n    box-sizing: border-box;\n    flex-shrink: 0;\n    padding: var(--pad);\n    border-radius: calc(var(--round) + var(--pad));\n    background: var(--tp-deep);\n    box-shadow: var(--tp-groove);\n}\n.tps-frame::after {\n    content: "";\n    position: absolute;\n    inset: var(--pad);\n    border-radius: var(--round);\n    box-shadow: inset 0 0 0 1px rgba(255, 236, 218, 0.14), inset 0 1px 0 rgba(255, 236, 218, 0.22);\n    transition: opacity 0.15s ease;\n}\n.tps-pic {\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    width: 100%;\n    height: 100%;\n    border-radius: var(--round);\n    object-fit: cover;\n    background: var(--tp-cut);\n    color: var(--tp-on-cut);\n}\n.tps-away > .tps-pic, .tps-away::after { opacity: 0; }\n.tps-cover { --pad: 4px; --round: 11px; width: 66px; height: 66px; }\n.tps-cover-icon { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--tp-dim); }\n.tps-names { flex: 1; min-width: 0; min-height: 62px; display: flex; flex-direction: column; justify-content: center; }\n.tps-title {\n    display: -webkit-box;\n    -webkit-box-orient: vertical;\n    -webkit-line-clamp: 2;\n    overflow: hidden;\n    font-size: 22px;\n    font-weight: 700;\n    line-height: 1.08;\n    letter-spacing: -0.03em;\n    overflow-wrap: anywhere;\n    padding-bottom: 2px;\n}\n.tps-title-long { font-size: 18px; letter-spacing: -0.02em; }\n.tps-artist { margin-top: 3px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tps-count {\n    flex-shrink: 0;\n    font-size: 50px;\n    font-weight: 700;\n    line-height: 62px;\n    letter-spacing: -0.06em;\n    font-variant-numeric: tabular-nums;\n}\n.tps-count span { display: inline-block; animation: tps-tick 0.24s cubic-bezier(0.2, 1.2, 0.4, 1); }\n@keyframes tps-tick { from { transform: translateY(-9px); } }\n\n.tps-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }\n.tps-list {\n    flex: 1;\n    min-height: 0;\n    overflow-y: auto;\n    scrollbar-gutter: stable;\n    padding: 0 0 18px 12px;\n}\n.tps-list::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--tp-ink) 35%, transparent); }\n.tps-strip {\n    display: grid;\n    grid-template-columns: 40px minmax(0, 1fr);\n    gap: 5px 10px;\n    padding: 7px 9px 7px 7px;\n    border-radius: 13px;\n    background: var(--tp-card);\n    cursor: pointer;\n    user-select: none;\n}\n.tps-strip + .tps-strip { margin-top: 4px; }\n/* A song can be in hundreds of playlists. Only the strips in sight are drawn. */\n.tps-list > .tps-strip { content-visibility: auto; contain-intrinsic-height: auto 40px; }\n.tps-strip:hover:not([aria-disabled="true"]) { background: var(--tp-card-hover); }\n.tps-strip[aria-disabled="true"] { cursor: default; }\n.tps-art { grid-row: span 2; align-self: center; width: 40px; height: 40px; }\n.tps-line { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13.5px; font-weight: 700; line-height: 17px; }\n.tps-line > :first-child { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tps-spot { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }\n.tps-tick {\n    width: 15px;\n    height: 15px;\n    flex-shrink: 0;\n    display: inline-flex;\n    align-items: center;\n    justify-content: center;\n    border-radius: 4px;\n    border: 1.5px solid var(--tp-ink);\n    color: var(--tp-on-cut);\n}\n.tps-tick-on { background: var(--tp-cut); border-color: var(--tp-cut); }\n.tps-blocks { display: flex; height: 15px; }\n.tps-block {\n    flex: var(--w, 1) 1 0;\n    min-width: 0;\n    margin-inline-end: 3px;\n    border-radius: 4px;\n    background: var(--tp-deep);\n    box-shadow: var(--tp-groove);\n    transition: flex-grow 0.34s cubic-bezier(0.6, 0, 0.2, 1), margin 0.34s ease;\n}\n.tps-lit { position: relative; }\n.tps-lit::after {\n    content: "";\n    position: absolute;\n    inset: 0;\n    border-radius: 4px;\n    background: var(--tp-cut);\n    transition: opacity 0.2s ease, background 0.15s ease;\n    animation: tps-land 0.3s ease backwards;\n    animation-delay: calc(var(--n) * 35ms + 40ms);\n}\n@keyframes tps-land { from { opacity: 0; } }\n.tps-kept .tps-lit::after { background: transparent; box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tps-kept .tps-pic { opacity: 0.5; }\n/* The handle wipes the color out of every selected playlist. */\n@property --tps-cut { syntax: "<length>"; inherits: true; initial-value: -60px; }\n.tps-list.tps-settle { transition: --tps-cut 0.32s cubic-bezier(0.2, 1, 0.3, 1); }\n.tps-wipe .tps-strip:not(.tps-kept), .tps-unwipe .tps-gone {\n    mask-image: linear-gradient(to right, rgba(0, 0, 0, var(--tps-dim, 0.28)) calc(var(--tps-cut) - 55px), #000 calc(var(--tps-cut) + 55px));\n}\n.tps-strip { transition: opacity 0.25s ease, background 0.15s ease; }\n/* Takes over from the wipe at the same strength, so no transition. */\n.tps-faded, .tps-working { opacity: 0.28; transition: none; }\n.tps-working { animation: tps-pulse 0.6s ease-in-out infinite alternate; }\n@keyframes tps-pulse { from { opacity: 0.28; } to { opacity: 0.5; } }\n.tps-gone { opacity: 0.42; }\n/* Undo brings the color back as its handle moves. */\n.tps-unwipe { --tps-dim: 0.42; }\n.tps-unwipe .tps-gone { opacity: 1; transition: none; }\n.tps-returning .tps-gone { opacity: 1; }\n.tps-gone .tps-tick, .tps-gone .tps-spot { visibility: hidden; }\n.tps-gone .tps-lit { flex-grow: 0; margin-inline-end: 0; box-shadow: none; }\n.tps-gone .tps-lit::after { opacity: 0; animation: none; }\n';
 
   // src/styles/cleanup.css
-  var cleanup_default = '/* What there is to clean up, by kind. Fixed cells: the row never moves. */\n.tp-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 6px 14px 8px; flex-shrink: 0; }\n.tps .tp-kinds { padding-top: 0; }\n.tp-kind {\n    height: 27px;\n    min-width: 0;\n    padding: 0 8px;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    gap: 5px;\n    border: 0;\n    border-radius: 14px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12px;\n    font-weight: 600;\n    white-space: nowrap;\n    cursor: pointer;\n}\n.tp-kind:hover { background: var(--tp-row-hover); }\n.tp-kind-none:not([aria-pressed="true"]) { color: var(--tp-dim); }\n.tp-kind[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-kind svg { width: 13px; height: 13px; flex-shrink: 0; }\n.tp-kind > span:nth-of-type(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-kind b { font-variant-numeric: tabular-nums; }\n.tp-panel:not(.tps) .tp-kind { padding: 0 5px; font-size: 11.5px; gap: 4px; }\n/* Each as wide as its name, so long ones fit. */\n.tp-panel:not(.tps) .tp-kinds { display: flex; flex-wrap: wrap; }\n.tp-panel:not(.tps) .tp-kind { flex: 1 1 auto; }\n.tp-panel { container-name: tp-panel; container-type: size; }\n/* A low panel: one line, the names are in the tooltips. */\n@container tp-panel (max-height: 360px) {\n    .tp-kinds { grid-template-columns: repeat(var(--kinds), minmax(0, 1fr)); }\n    .tp-kind > span:nth-of-type(2) { display: none; }\n}\n\n/* Someone else added it: who, and when */\n.tp-adder { grid-column: 2; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }\n.tp-adder b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }\n.tp-adder-date { flex-shrink: 0; color: var(--tp-dim); }\n.tp-face { width: 18px; height: 18px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, var(--tp-ink) 20%, transparent); color: var(--tp-ink); font-size: 10px; font-weight: 700; }\n.tp-face svg { width: 11px; height: 11px; }\n.tps-strip:has(> .tp-adder) > .tps-art { grid-row: span 3; }\n.tp-row-label > .tp-adder { margin-top: 2px; }\n.tps-shared { display: inline-flex; flex-shrink: 0; }\n.tps-shared svg { width: 14px; height: 14px; }\n/* Above the slider: where it goes, and who else loses it */\n.tp-options { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 33px; padding: 6px 14px 0; flex-shrink: 0; }\n.tp-options + .tps-dock { padding-top: 6px; }\n/* Above the line of the footer, with as much room below as above, in line with the rows. */\n.tp-main:not(.tp-copies) > .tp-options:has(+ .tp-footer) { height: auto; padding: 9px 10px 9px 8px; }\n.tp-option {\n    min-width: 0;\n    height: 26px;\n    padding: 0 9px;\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    border: 0;\n    border-radius: 8px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12px;\n    font-weight: 600;\n    cursor: pointer;\n}\n.tp-option:hover:not(:disabled) { background: var(--tp-row-hover); }\n.tp-option:disabled { opacity: 0.5; cursor: default; }\n.tp-option svg { width: 14px; height: 14px; flex-shrink: 0; }\n.tp-option > b, .tp-shared-note > b { font-weight: inherit; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-option-on { background: var(--tp-ink); color: var(--tp-solid, #1b1b1d); }\n.tp-option-on:hover:not(:disabled) { background: var(--tp-ink); opacity: 0.9; }\n.tp-shared-note { flex-shrink: 0; max-width: calc(100% - 104px); margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }\n.tp-shared-note svg { width: 15px; height: 15px; flex-shrink: 0; }\n\n/* The list of one kind */\n.tp-tidy .tps-strip { display: flex; align-items: center; gap: 10px; min-height: 54px; flex-shrink: 0; }\n.tp-tidy .tps-strip + .tps-strip { margin-top: 0; }\n.tp-tidy .tps-kept .tps-pic { opacity: 1; }\n.tp-item { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }\n.tp-item > * { min-width: 0; }\n.tp-item-name, .tp-item-fact { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-item-name { font-size: 13.5px; font-weight: 700; line-height: 18px; }\n.tp-item-fact { font-size: 12px; line-height: 16px; color: var(--tp-dim); }\n.tp-item-action { flex-shrink: 0; background: color-mix(in srgb, var(--tp-ink) 11%, transparent); }\n.tp-item-action:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 20%, transparent); }\n.tp-kept-list { display: flex; flex-direction: column; flex: 1; }\n.tp-kept-list :is(.tp-long, .tp-block) { gap: 6px; }\n.tp-kept-list .tps-strip { background: var(--tp-card, var(--tp-row)); }\n\n.tp-tidy-list { display: flex; align-items: center; gap: 7px; padding: 10px 4px 3px; font-size: 13px; font-weight: 700; }\n.tp-tidy-list > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-tidy-list:first-child { padding-top: 2px; }\n.tp-block:not(:first-child) > .tp-tidy-list:first-child { padding-top: 10px; }\n.tp-tidy-list small { font-size: 12px; color: var(--tp-dim); }\n.tp-song { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--tp-ink) 38%, transparent); }\n.tp-song-mark { display: flex; align-items: center; gap: 6px; padding: 3px 6px 2px; font-size: 12px; font-weight: 700; }\n.tp-song-mark svg { width: 14px; height: 14px; }\n/* Between the kinds and the list, as high for every kind */\n.tp-tidy-bar { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px 8px; flex-shrink: 0; }\n.tp-bar-hint { flex: 1; min-width: 0; font-size: 12px; line-height: 1.3; color: var(--tp-dim); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }\n.tp-tidy-bar .tp-option { height: 32px; }\n.tp-menu { min-width: 0; }\n.tp-menu-bare { flex-shrink: 0; }\n.tp-menu > .tp-option { max-width: 100%; }\n.tp-menu > .tp-option .tp-face { margin-inline-start: -2px; background-color: color-mix(in srgb, currentColor 20%, transparent); color: inherit; }\n.tp-menu > .tp-option > span:last-child svg { width: 11px; height: 11px; opacity: 0.7; }\n.tp-kept-toggle { flex-shrink: 0; }\n.tp-master { margin-inline-start: auto; padding: 9px; border: 0; background: none; color: inherit; display: inline-flex; flex-shrink: 0; cursor: pointer; }\n.tp-master:disabled { opacity: 0.4; cursor: default; }\n.tp-menu-panel {\n    position: absolute;\n    top: 38px;\n    inset-inline: 14px;\n    max-height: min(280px, calc(100cqh - 190px));\n    overflow-y: auto;\n    padding: 10px;\n    border-radius: 13px;\n    background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325;\n    box-shadow: 0 0 0 1px color-mix(in srgb, var(--tp-ink) 14%, transparent), 0 14px 34px rgba(0, 0, 0, 0.5);\n}\n.tp-menu-title { margin: 2px 2px 7px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }\n.tp-chips { display: flex; flex-wrap: wrap; gap: 5px; }\n.tp-chips + .tp-menu-title { margin-top: 13px; }\n.tp-chips button, .tp-stepper {\n    height: 30px;\n    padding: 0 11px;\n    display: inline-flex;\n    align-items: center;\n    border: 0;\n    border-radius: 9px;\n    background: color-mix(in srgb, var(--tp-ink) 10%, transparent);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 600;\n    font-variant-numeric: tabular-nums;\n    cursor: pointer;\n}\n.tp-chips button:hover:not(:disabled, [aria-pressed="true"]) { background: color-mix(in srgb, var(--tp-ink) 19%, transparent); }\n.tp-chips button[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-stepper { padding: 0; cursor: default; }\n.tp-chips .tp-stepper button { width: 30px; padding: 0; justify-content: center; background: none; }\n.tp-stepper button:disabled { opacity: 0.35; cursor: default; }\n.tp-stepper svg { width: 12px; height: 12px; }\n.tp-stepper input { width: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; }\n/* Whose playlists: two sides, each with what it means */\n.tp-scope { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 3px; display: flex; gap: 3px; border-radius: 12px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }\n.tp-scope button { flex: 1 1 auto; min-width: 0; padding: 0 9px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 9px; background: none; color: var(--tp-dim); font: inherit; text-align: start; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }\n.tp-scope button:hover:not(:disabled) { color: var(--tp-ink); }\n.tp-scope button:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-scope button[aria-pressed="true"] { background: color-mix(in srgb, var(--tp-ink) 15%, transparent); color: var(--tp-ink); cursor: default; }\n.tp-scope button > span:first-child { flex-shrink: 0; }\n.tp-scope svg { display: block; width: 16px; height: 16px; }\n.tp-scope button > span:last-child { min-width: 0; }\n.tp-scope :is(b, small) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-scope b { font-size: 12.5px; font-weight: 700; line-height: 16px; }\n.tp-scope small { font-size: 11px; line-height: 14px; color: var(--tp-dim); }\n.tp-menu-panel .tp-scope { margin-bottom: 12px; }\n@media (prefers-reduced-motion: reduce) { .tp-scope button { transition: none; } }\n.tp-joined-ask { padding: 2px; font-size: 13px; line-height: 1.4; }\n.tp-joined-ask p { display: flex; gap: 9px; margin: 0 0 12px; font-weight: 600; }\n.tp-joined-ask p > span:first-child { flex-shrink: 0; margin-top: 2px; }\n.tp-joined-ask > div { display: flex; justify-content: flex-end; gap: 8px; }\n.tp-menu-row { width: 100%; min-height: 34px; padding: 0 8px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 9px; background: none; color: var(--tp-ink); font: inherit; font-size: 13px; font-weight: 600; text-align: start; cursor: pointer; }\n.tp-menu-row:hover { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); }\n.tp-menu-row > span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-menu-row .tp-face { width: 22px; height: 22px; }\n.tp-menu-row > span:nth-child(3) svg { display: block; width: 13px; height: 13px; }\n/* Who made the playlist: their songs are not to be picked */\n.tp-menu-safe { box-sizing: border-box; margin-top: 5px; color: var(--tp-dim); cursor: default; }\n.tp-menu-safe:hover { background: none; }\n/* The playlist that is open */\n.tp-place { flex-shrink: 0; padding: 0 0 5px; }\n.tp-place .tp-crew-head { padding-inline-start: 2px; }\n\n/* A word above the list: whose songs are not in it, or who loses them */\n.tp-creator-note { flex-shrink: 0; display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 11px; background: color-mix(in srgb, var(--tp-ink) 6%, transparent); font-size: 12.5px; line-height: 1.35; }\n.tp-creator-note > span:first-child { flex-shrink: 0; }\n.tp-creator-note svg { width: 14px; height: 14px; display: block; }\n.tp-loss-note { background: color-mix(in srgb, #ff5c50 17%, transparent); font-size: 13px; font-weight: 700; }\n.tp-loss-note > span:first-child { color: #ff7a70; }\n.tp-loss-note svg { width: 18px; height: 18px; }\n/* Two words side by side */\n.tp-notes { flex-shrink: 0; display: flex; gap: 6px; }\n.tp-notes > div { flex: 1 1 0; min-width: 0; box-sizing: border-box; }\n.tp-notes > div > span:last-child { min-width: 0; overflow-wrap: anywhere; }\n.tp-notes .tp-creator-note { gap: 8px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.3; }\n.tp-notes svg { width: 16px; height: 16px; }\n.tp-crew-title { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0 5px 4px; font-size: 13.5px; font-weight: 700; line-height: 1.25; }\n.tp-crew-title > span { min-width: 0; margin-inline-end: auto; display: flex; flex-direction: column; gap: 2px; }\n.tp-crew-title small { font-size: 12px; font-weight: 500; color: var(--tp-dim); }\n.tp-crew-title small > span { display: inline-block; white-space: nowrap; }\n.tp-crew-title small > span:not(:last-child)::after { content: "•"; margin-inline: 4px; }\n.tp-crew-quiet { padding: 8px 4px 7px; font-size: 13px; font-weight: 700; color: var(--tp-dim); }\n.tp-crew-title .tp-option { flex-shrink: 0; height: 28px; }\n/* By others opens with the playlists: who made each, and the people who added songs,\n   with their face and those songs */\n.tp-crew { display: flex; flex-direction: column; gap: 3px; padding: 4px; margin-bottom: 4px; border-radius: 16px; background: color-mix(in srgb, var(--tp-ink) 5%, transparent); }\n.tp-crew-head { display: flex; align-items: center; gap: 10px; padding: 5px 8px 6px 5px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }\ndiv.tp-crew-head { cursor: default; }\nbutton.tp-crew-head:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 8%, transparent); }\n.tp-crew-head:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-crew-art { --round: 9px; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; overflow: hidden; border: 0; border-radius: var(--round); color: inherit; background: color-mix(in srgb, var(--tp-ink) 14%, transparent); }\n.tp-crew-art img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }\n.tp-crew-art:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 2px; }\n.tp-crew-head .tp-item-name { font-size: 14.5px; }\n.tp-crew-maker { display: flex; align-items: center; gap: 6px; }\n.tp-crew-maker > .tp-face + span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-crew-maker .tp-face { width: 16px; height: 16px; font-size: 9px; }\n.tp-crew-maker svg { display: block; width: 12px; height: 12px; }\n.tp-tidy .tp-person { width: 100%; margin: 0; padding-inline-end: 12px; border: 0; color: inherit; font: inherit; text-align: start; }\n.tp-person:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-person > .tp-face { width: 40px; height: 40px; font-size: 16px; }\n.tp-person > .tp-face svg { width: 18px; height: 18px; }\n.tp-person-songs { flex-shrink: 0; display: flex; }\n.tp-person-songs img { width: 34px; height: 34px; box-sizing: border-box; border-radius: 8px; object-fit: cover; box-shadow: 0 0 0 2px var(--tp-bg-solid, #1f1f1f); transition: margin 0.25s cubic-bezier(0.2, 1, 0.3, 1); }\n.tp-person-songs img + img { margin-inline-start: -14px; }\n.tp-person:hover .tp-person-songs img + img { margin-inline-start: -7px; }\n.tp-person > span:last-child svg, button.tp-crew-head > span:last-child svg { display: block; rotate: -90deg; opacity: 0.7; }\n[dir="rtl"] :is(.tp-person, .tp-crew-head) > span:last-child svg { rotate: 90deg; }\n@container (max-width: 345px) {\n    .tp-person-songs img:nth-child(n + 4) { display: none; }\n    .tp-scope button { padding-inline: 7px; gap: 0; }\n    .tp-scope svg { display: none; }\n    .tp-scope b { font-size: 11.5px; }\n    .tp-notes .tp-creator-note { padding: 6px 8px; font-size: 11.5px; line-height: 1.25; }\n}\n/* Low panels: the buttons above the list say it already. */\n@container (max-height: 440px) {\n    .tp-tidy-bar > .tp-scope { height: 32px; }\n    .tp-tidy-bar > .tp-scope :is(small, svg) { display: none; }\n    .tp-tidy-bar > .tp-scope button { justify-content: center; gap: 0; }\n    .tp-crew-title { padding-block: 0; }\n    .tp-crew-title b:not(.tp-option b) { display: none; }\n}\n\n/* Two playlists: the shield keeps its tracks, the bin loses them */\n.tp-pair .tp-tool { height: 40px; min-width: 30px; padding: 0 7px; flex-shrink: 0; }\n.tp-pair .tp-tool svg { rotate: 90deg; }\n.tp-side { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 8px 0 5px; display: flex; align-items: center; gap: 7px; border: 0; border-radius: 11px; background: var(--tp-row); color: var(--tp-ink); font: inherit; text-align: start; cursor: pointer; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tp-ink) 22%, transparent); }\n.tp-side:hover { background: var(--tp-row-hover); }\n.tp-side > img, .tp-side-art { width: 30px; height: 30px; flex-shrink: 0; border-radius: 7px; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; }\n.tp-side-text { flex: 1; min-width: 0; }\n.tp-side-text > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-side-text b { font-size: 12.5px; font-weight: 700; line-height: 16px; }\n.tp-side-text small { font-size: 11px; line-height: 14px; color: var(--tp-dim); }\n.tp-side-none { padding-inline-start: 5px; }\n.tp-panel:not(.tps) .tp-side-none b { font-size: 11px; letter-spacing: -0.03em; }\n.tp-side-mark { display: inline-flex; flex-shrink: 0; }\n.tp-side-mark svg { width: 17px; height: 17px; }\n.tp-side-goes { box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tp-side-goes .tp-side-mark { width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 7px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-side-goes .tp-side-mark svg { width: 14px; height: 14px; }\n.tp-tidy-all { padding-inline-end: 1px; }\n\n/* Two titles, one of them chosen */\n.tp-title-tabs { display: flex; gap: 6px; min-width: 0; font-size: inherit; }\nbutton.tp-title-tab { padding-inline: 0; border: 0; background: none; color: var(--tp-ink); font-family: inherit; text-align: start; cursor: pointer; }\n.tp-title-tab[aria-pressed="false"] { opacity: 0.38; }\n@container tp-panel (max-width: 350px) {\n    .tp-item-action b { display: none; }\n    .tp-ticks-undo span { display: none; }\n    .tp-main .tp-footer-slim { gap: 0; padding-inline: 8px; }\n    .tp-main .tp-files { gap: 0; }\n    .tp-main .tp-footer-slim .tp-btn { margin: 0; padding-inline: 6px; }\n}\n@container tp-panel (max-width: 330px) {\n    .tp-files svg { display: none; }\n    .tp-main .tp-files .tp-btn { gap: 0; }\n}\n.tp-title-slash { flex-shrink: 0; overflow: visible; font-weight: 400; opacity: 0.38; }\n.tp-title-tab[aria-pressed="false"]:hover { opacity: 0.7; }\n\n/* A message in the row above the slider */\n.tp-options .tp-copies-done { flex: 1; min-width: 0; padding: 0; }\n.tp-options .tp-copies-done b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-copies .tp-scroll { scrollbar-gutter: stable; }\n.tps .tp-copies > .tp-scroll { padding-inline-end: 0; }\n/* The song and the cleanup have equally high headers. */\n.tps .tps-head, .tps .tp-copies > .tp-header { height: 96px; box-sizing: border-box; }\n@container tp-panel (max-height: 380px) {\n    .tps .tps-head, .tps .tp-copies > .tp-header { height: 64px; }\n    .tp-tidy-bar { height: 38px; padding-bottom: 4px; }\n    .tp-side, .tp-pair .tp-tool { height: 34px; }\n    .tp-side > img, .tp-side-art { width: 26px; height: 26px; }\n}\n@container tp-panel (max-height: 380px) {\n    /* Little room: the message lies over the end of the list. */\n    .tp-copies > .tp-options { position: relative; z-index: 2; height: 0; min-height: 0; padding: 0; }\n    .tp-copies > .tp-options > * { position: absolute; inset: auto 14px 2px; max-width: none; justify-content: flex-end; padding: 4px 9px; border-radius: 9px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; }\n}\n/* With a footer the message stands next to the button, so nothing moves. */\n.tp-footer > .tp-options { flex: 1; min-width: 0; height: auto; padding: 0; gap: 6px; }\n.tp-footer > .tp-options .tp-copies-done { justify-content: flex-start; gap: 8px; font-size: 12px; }\n.tp-footer > .tp-options :is(.tp-copies-done, .tp-shared-note) b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }\n.tp-footer > .tp-options .tp-shared-note { flex-shrink: 1; min-width: 0; max-width: none; margin-inline-start: 0; font-size: 11.5px; }\n.tp-footer > .tp-options .tp-option-on { flex: 1 1 90px; min-width: 84px; max-width: max-content; }\n.tp-footer > .tp-options .tp-option-on ~ .tp-shared-note, .tp-footer > .tp-options .tp-acts:has(.tp-option-on) ~ .tp-shared-note { flex: 1 1 90px; }\n.tp-footer > .tp-options .tp-acts { flex: 0 1 auto; gap: 6px; }\n.tp-footer > .tp-options:empty, .tp-footer:has(.tp-sure) > .tp-options { display: none; }\n.tp-footer > .tp-options ~ * { flex-shrink: 0; margin-inline-start: auto; }\n@container tp-panel (max-width: 560px) {\n    .tp-footer > .tp-options .tp-option:not(.tp-option-on) b { display: none; }\n}\n.tp-more { align-self: center; }\n.tp-acts { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }\n.tp-acts-undo { flex-shrink: 0; }\n.tp-filter { flex-shrink: 1; }\n.tp-search-wrap + .tp-tidy-bar { margin-top: 5px; }\n/* Adding is the thing to do there, not closing. */\n.tps .tps-slide .tps-close-quiet, .tps .tps-slide .tps-close-quiet:hover { background: transparent; box-shadow: none; color: var(--tp-ink); }\n.tp-menu-row small { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tp-dim); }\n.tp-menu-row:disabled { opacity: 0.4; cursor: default; }\n.tp-tidy .tp-header .tp-cover { flex-shrink: 0; cursor: pointer; }\n.tp-empty-add { margin-top: 18px; min-height: 48px; padding: 0 26px; gap: 9px; font-size: 15px; font-weight: 700; border-radius: 14px; }\n.tp-empty-add svg { width: 18px; height: 18px; }\n@container tp-panel (max-height: 380px) {\n    .tp-copies > .tp-options > .tp-acts-idle, .tp-copies > .tp-options:has(> .tp-acts-idle:only-child) { display: none; }\n    .tp-empty:has(.tp-empty-add) .tp-empty-icon { display: none; }\n    .tp-empty-add { margin-top: 8px; min-height: 38px; padding: 0 18px; font-size: 13.5px; }\n}\n';
+  var cleanup_default = '/* What there is to clean up, by kind. Fixed cells: the row never moves. */\n.tp-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; padding: 6px 14px 8px; flex-shrink: 0; }\n.tps .tp-kinds { padding-top: 0; }\n.tp-kind {\n    height: 27px;\n    min-width: 0;\n    padding: 0 8px;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    gap: 5px;\n    border: 0;\n    border-radius: 14px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12px;\n    font-weight: 600;\n    white-space: nowrap;\n    cursor: pointer;\n}\n.tp-kind:hover { background: var(--tp-row-hover); }\n.tp-kind-none:not([aria-pressed="true"]) { color: var(--tp-dim); }\n.tp-kind[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-kind svg { width: 13px; height: 13px; flex-shrink: 0; }\n.tp-kind > span:nth-of-type(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-kind b { font-variant-numeric: tabular-nums; }\n.tp-panel:not(.tps) .tp-kind { padding: 0 5px; font-size: 11.5px; gap: 4px; }\n/* Each as wide as its name, so long ones fit. */\n.tp-panel:not(.tps) .tp-kinds { display: flex; flex-wrap: wrap; }\n.tp-panel:not(.tps) .tp-kind { flex: 1 1 auto; }\n.tp-panel { container-name: tp-panel; container-type: size; }\n/* A low panel: one line, the names are in the tooltips. */\n@container tp-panel (max-height: 360px) {\n    .tp-kinds { grid-template-columns: repeat(var(--kinds), minmax(0, 1fr)); }\n    .tp-kind > span:nth-of-type(2) { display: none; }\n}\n\n/* Someone else added it: who, and when */\n.tp-adder { grid-column: 2; display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 500; line-height: 18px; white-space: nowrap; }\n.tp-adder b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }\n.tp-adder-date { flex-shrink: 0; color: var(--tp-dim); }\n.tp-face { width: 18px; height: 18px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; background: color-mix(in srgb, var(--tp-ink) 20%, transparent); color: var(--tp-ink); font-size: 10px; font-weight: 700; }\n.tp-face svg { width: 11px; height: 11px; }\n.tps-strip:has(> .tp-adder) > .tps-art { grid-row: span 3; }\n.tp-row-label > .tp-adder { margin-top: 2px; }\n.tps-shared { display: inline-flex; flex-shrink: 0; }\n.tps-shared svg { width: 14px; height: 14px; }\n/* Above the slider: where it goes, and who else loses it */\n.tp-options { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 33px; padding: 6px 14px 0; flex-shrink: 0; }\n.tp-options + .tps-dock { padding-top: 6px; }\n/* Above the line of the footer, with as much room below as above, in line with the rows. */\n.tp-main:not(.tp-copies) > .tp-options:has(+ .tp-footer) { height: auto; padding: 9px 10px 9px 8px; }\n.tp-option {\n    min-width: 0;\n    height: 26px;\n    padding: 0 9px;\n    display: inline-flex;\n    align-items: center;\n    gap: 6px;\n    border: 0;\n    border-radius: 8px;\n    background: var(--tp-row);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12px;\n    font-weight: 600;\n    cursor: pointer;\n}\n.tp-option:hover:not(:disabled) { background: var(--tp-row-hover); }\n.tp-option:disabled { opacity: 0.5; cursor: default; }\n.tp-option svg { width: 14px; height: 14px; flex-shrink: 0; }\n.tp-option > b, .tp-shared-note > b { font-weight: inherit; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-option-on { background: var(--tp-ink); color: var(--tp-solid, #1b1b1d); }\n.tp-option-on:hover:not(:disabled) { background: var(--tp-ink); opacity: 0.9; }\n.tp-shared-note { flex-shrink: 0; max-width: calc(100% - 104px); margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }\n.tp-shared-note svg { width: 15px; height: 15px; flex-shrink: 0; }\n\n/* The list of one kind */\n.tp-tidy .tps-strip { display: flex; align-items: center; gap: 10px; min-height: 54px; flex-shrink: 0; }\n.tp-tidy .tps-strip + .tps-strip { margin-top: 0; }\n.tp-tidy .tps-kept .tps-pic { opacity: 1; }\n.tp-item { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }\n.tp-item > * { min-width: 0; }\n.tp-item-name, .tp-item-fact { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-item-name { font-size: 13.5px; font-weight: 700; line-height: 18px; }\n.tp-item-fact { font-size: 12px; line-height: 16px; color: var(--tp-dim); }\n.tp-item-action { flex-shrink: 0; background: color-mix(in srgb, var(--tp-ink) 11%, transparent); }\n.tp-item-action:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 20%, transparent); }\n.tp-kept-list { display: flex; flex-direction: column; flex: 1; }\n.tp-kept-list :is(.tp-long, .tp-block) { gap: 6px; }\n.tp-kept-list .tps-strip { background: var(--tp-card, var(--tp-row)); }\n\n.tp-tidy-list { display: flex; align-items: center; gap: 7px; padding: 10px 4px 3px; font-size: 13px; font-weight: 700; }\n.tp-tidy-list > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-tidy-list:first-child { padding-top: 2px; }\n.tp-block:not(:first-child) > .tp-tidy-list:first-child { padding-top: 10px; }\n.tp-tidy-list small { font-size: 12px; color: var(--tp-dim); }\n.tp-song { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--tp-ink) 38%, transparent); }\n.tp-song-mark { display: flex; align-items: center; gap: 6px; padding: 3px 6px 2px; font-size: 12px; font-weight: 700; }\n.tp-song-mark svg { width: 14px; height: 14px; }\n/* Between the kinds and the list, as high for every kind */\n.tp-tidy-bar { position: relative; z-index: 3; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px 8px; flex-shrink: 0; }\n.tp-bar-hint { flex: 1; min-width: 0; font-size: 12px; line-height: 1.3; color: var(--tp-dim); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }\n.tp-tidy-bar .tp-option { height: 32px; }\n.tp-menu { min-width: 0; }\n.tp-menu-bare { flex-shrink: 0; }\n.tp-menu > .tp-option { max-width: 100%; }\n.tp-menu > .tp-option .tp-face { margin-inline-start: -2px; background-color: color-mix(in srgb, currentColor 20%, transparent); color: inherit; }\n.tp-menu > .tp-option > span:last-child svg { width: 11px; height: 11px; opacity: 0.7; }\n.tp-kept-toggle { flex-shrink: 0; }\n.tp-master { margin-inline-start: auto; padding: 9px; border: 0; background: none; color: inherit; display: inline-flex; flex-shrink: 0; cursor: pointer; }\n.tp-master:disabled { opacity: 0.4; cursor: default; }\n.tp-menu-panel {\n    position: absolute;\n    top: 38px;\n    inset-inline: 14px;\n    max-height: min(280px, calc(100cqh - 190px));\n    overflow-y: auto;\n    padding: 10px;\n    border-radius: 13px;\n    background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325;\n    box-shadow: 0 0 0 1px color-mix(in srgb, var(--tp-ink) 14%, transparent), 0 14px 34px rgba(0, 0, 0, 0.5);\n}\n.tp-menu-title { margin: 2px 2px 7px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }\n.tp-chips { display: flex; flex-wrap: wrap; gap: 5px; }\n.tp-chips + .tp-menu-title { margin-top: 13px; }\n.tp-chips button, .tp-stepper {\n    height: 30px;\n    padding: 0 11px;\n    display: inline-flex;\n    align-items: center;\n    border: 0;\n    border-radius: 9px;\n    background: color-mix(in srgb, var(--tp-ink) 10%, transparent);\n    color: var(--tp-ink);\n    font: inherit;\n    font-size: 12.5px;\n    font-weight: 600;\n    font-variant-numeric: tabular-nums;\n    cursor: pointer;\n}\n.tp-chips button:hover:not(:disabled, [aria-pressed="true"]) { background: color-mix(in srgb, var(--tp-ink) 19%, transparent); }\n.tp-chips button[aria-pressed="true"] { background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-stepper { padding: 0; cursor: default; }\n.tp-chips .tp-stepper button { width: 30px; padding: 0; justify-content: center; background: none; }\n.tp-stepper button:disabled { opacity: 0.35; cursor: default; }\n.tp-stepper svg { width: 12px; height: 12px; }\n.tp-stepper input { width: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; }\n/* Whose playlists: two sides, each with what it means */\n.tp-scope { flex: 1; min-width: 0; height: 40px; box-sizing: border-box; padding: 3px; display: flex; gap: 3px; border-radius: 12px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }\n.tp-scope button { flex: 1 1 auto; min-width: 0; padding: 0 9px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 9px; background: none; color: var(--tp-dim); font: inherit; text-align: start; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }\n.tp-scope button:hover:not(:disabled) { color: var(--tp-ink); }\n.tp-scope button:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-scope button[aria-pressed="true"] { background: color-mix(in srgb, var(--tp-ink) 15%, transparent); color: var(--tp-ink); cursor: default; }\n.tp-scope button > span:first-child { flex-shrink: 0; }\n.tp-scope svg { display: block; width: 16px; height: 16px; }\n.tp-scope button > span:last-child { min-width: 0; }\n.tp-scope :is(b, small) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-scope b { font-size: 12.5px; font-weight: 700; line-height: 16px; }\n.tp-scope small { font-size: 11px; line-height: 14px; color: var(--tp-dim); }\n.tp-menu-panel .tp-scope { margin-bottom: 12px; }\n@media (prefers-reduced-motion: reduce) { .tp-scope button { transition: none; } }\n.tp-joined-ask { padding: 2px; font-size: 13px; line-height: 1.4; }\n.tp-joined-ask p { display: flex; gap: 9px; margin: 0 0 12px; font-weight: 600; }\n.tp-joined-ask p > span:first-child { flex-shrink: 0; margin-top: 2px; }\n.tp-joined-ask > div { display: flex; justify-content: flex-end; gap: 8px; }\n.tp-menu-row { width: 100%; min-height: 34px; padding: 0 8px; display: flex; align-items: center; gap: 9px; border: 0; border-radius: 9px; background: none; color: var(--tp-ink); font: inherit; font-size: 13px; font-weight: 600; text-align: start; cursor: pointer; }\n.tp-menu-row:hover { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); }\n.tp-menu-row > span:nth-child(2) { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-menu-row .tp-face { width: 22px; height: 22px; }\n.tp-menu-row > span:nth-child(3) svg { display: block; width: 13px; height: 13px; }\n/* Who made the playlist: their songs are not to be picked */\n.tp-menu-safe { box-sizing: border-box; margin-top: 5px; color: var(--tp-dim); cursor: default; }\n.tp-menu-safe:hover { background: none; }\n/* The playlist that is open */\n.tp-place { flex-shrink: 0; padding: 0 0 5px; }\n.tp-place .tp-crew-head { padding-inline-start: 2px; }\n\n/* A word above the list: whose songs are not in it, or who loses them */\n.tp-creator-note { flex-shrink: 0; display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 11px; background: color-mix(in srgb, var(--tp-ink) 6%, transparent); font-size: 12.5px; line-height: 1.35; }\n.tp-creator-note > span:first-child { flex-shrink: 0; }\n.tp-creator-note svg { width: 14px; height: 14px; display: block; }\n.tp-loss-note { background: color-mix(in srgb, #ff5c50 17%, transparent); font-size: 13px; font-weight: 700; }\n.tp-loss-note > span:first-child { color: #ff7a70; }\n.tp-loss-note svg { width: 18px; height: 18px; }\n/* Two words side by side */\n.tp-notes { flex-shrink: 0; display: flex; gap: 6px; }\n.tp-notes > div { flex: 1 1 0; min-width: 0; box-sizing: border-box; }\n.tp-notes > div > span:last-child { min-width: 0; overflow-wrap: anywhere; }\n.tp-notes .tp-creator-note { gap: 8px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; line-height: 1.3; }\n.tp-notes svg { width: 16px; height: 16px; }\n.tp-crew-title { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0 5px 4px; font-size: 13.5px; font-weight: 700; line-height: 1.25; }\n.tp-crew-title > span { min-width: 0; margin-inline-end: auto; display: flex; flex-direction: column; gap: 2px; }\n.tp-crew-title small { font-size: 12px; font-weight: 500; color: var(--tp-dim); }\n.tp-crew-title small > span { display: inline-block; white-space: nowrap; }\n.tp-crew-title small > span:not(:last-child)::after { content: "•"; margin-inline: 4px; }\n.tp-crew-quiet { padding: 8px 4px 7px; font-size: 13px; font-weight: 700; color: var(--tp-dim); }\n.tp-crew-title .tp-option { flex-shrink: 0; height: 28px; }\n/* By others opens with the playlists: who made each, and the people who added songs,\n   with their face and those songs */\n.tp-crew { display: flex; flex-direction: column; gap: 3px; padding: 4px; margin-bottom: 4px; border-radius: 16px; background: color-mix(in srgb, var(--tp-ink) 5%, transparent); }\n.tp-crew-head { display: flex; align-items: center; gap: 10px; padding: 5px 8px 6px 5px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }\ndiv.tp-crew-head { cursor: default; }\nbutton.tp-crew-head:hover:not(:disabled) { background: color-mix(in srgb, var(--tp-ink) 8%, transparent); }\n.tp-crew-head:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-crew-art { --round: 9px; width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; overflow: hidden; border: 0; border-radius: var(--round); color: inherit; background: color-mix(in srgb, var(--tp-ink) 14%, transparent); }\n.tp-crew-art img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }\n.tp-crew-art:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: 2px; }\n.tp-crew-head .tp-item-name { font-size: 14.5px; }\n.tp-crew-maker { display: flex; align-items: center; gap: 6px; }\n.tp-crew-maker > .tp-face + span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n.tp-crew-maker .tp-face { width: 16px; height: 16px; font-size: 9px; }\n.tp-crew-maker svg { display: block; width: 12px; height: 12px; }\n.tp-tidy .tp-person { width: 100%; margin: 0; padding-inline-end: 12px; border: 0; color: inherit; font: inherit; text-align: start; }\n.tp-person:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-person > .tp-face { width: 40px; height: 40px; font-size: 16px; }\n.tp-person > .tp-face svg { width: 18px; height: 18px; }\n.tp-person-songs { flex-shrink: 0; display: flex; }\n.tp-person-songs img { width: 34px; height: 34px; box-sizing: border-box; border-radius: 8px; object-fit: cover; box-shadow: 0 0 0 2px var(--tp-bg-solid, #1f1f1f); transition: margin 0.25s cubic-bezier(0.2, 1, 0.3, 1); }\n.tp-person-songs img + img { margin-inline-start: -14px; }\n.tp-person:hover .tp-person-songs img + img { margin-inline-start: -7px; }\n.tp-person > span:last-child svg, button.tp-crew-head > span:last-child svg { display: block; rotate: -90deg; opacity: 0.7; }\n[dir="rtl"] :is(.tp-person, .tp-crew-head) > span:last-child svg { rotate: 90deg; }\n@container (max-width: 345px) {\n    .tp-person-songs img:nth-child(n + 4) { display: none; }\n    .tp-scope button { padding-inline: 7px; gap: 0; }\n    .tp-scope svg { display: none; }\n    .tp-scope b { font-size: 11.5px; }\n    .tp-notes .tp-creator-note { padding: 6px 8px; font-size: 11.5px; line-height: 1.25; }\n}\n/* Low panels: the buttons above the list say it already. */\n@container (max-height: 440px) {\n    .tp-tidy-bar > .tp-scope { height: 32px; }\n    .tp-tidy-bar > .tp-scope :is(small, svg) { display: none; }\n    .tp-tidy-bar > .tp-scope button { justify-content: center; gap: 0; }\n    .tp-crew-title { padding-block: 0; }\n    .tp-crew-title b:not(.tp-option b) { display: none; }\n}\n\n/* Two playlists: the shield keeps its tracks, the bin loses them */\n.tp-pair .tp-tool { height: 40px; min-width: 30px; padding: 0 7px; flex-shrink: 0; }\n.tp-pair .tp-tool svg { rotate: 90deg; }\n.tp-side { flex: 1 1 0; min-width: 0; height: 40px; padding: 0 8px 0 5px; display: flex; align-items: center; gap: 7px; border: 0; border-radius: 11px; background: var(--tp-row); color: var(--tp-ink); font: inherit; text-align: start; cursor: pointer; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tp-ink) 22%, transparent); }\n.tp-side:hover { background: var(--tp-row-hover); }\n.tp-side > img, .tp-side-art { width: 30px; height: 30px; flex-shrink: 0; border-radius: 7px; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; }\n.tp-side-text { flex: 1; min-width: 0; }\n.tp-side-text > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-side-text b { font-size: 12.5px; font-weight: 700; line-height: 16px; }\n.tp-side-text small { font-size: 11px; line-height: 14px; color: var(--tp-dim); }\n.tp-side-none { padding-inline-start: 5px; }\n.tp-panel:not(.tps) .tp-side-none b { font-size: 11px; letter-spacing: -0.03em; }\n.tp-side-mark { display: inline-flex; flex-shrink: 0; }\n.tp-side-mark svg { width: 17px; height: 17px; }\n.tp-side-goes { box-shadow: inset 0 0 0 1.5px var(--tp-cut); }\n.tp-side-goes .tp-side-mark { width: 24px; height: 24px; align-items: center; justify-content: center; border-radius: 7px; background: var(--tp-cut); color: var(--tp-on-cut); }\n.tp-side-goes .tp-side-mark svg { width: 14px; height: 14px; }\n.tp-tidy-all { padding-inline-end: 1px; }\n\n/* The pages of the Playlists tab, next to its title */\n.tp-title-tabs { flex-shrink: 0; align-self: center; display: flex; gap: 2px; padding: 3px; margin-inline-start: 8px; border-radius: 11px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }\n.tp-title-tabs button { width: 32px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; color: var(--tp-dim); cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }\n.tp-title-tabs button:hover { color: var(--tp-ink); }\n.tp-title-tabs button:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }\n.tp-title-tabs button[aria-pressed="true"] { background: color-mix(in srgb, var(--tp-ink) 16%, transparent); color: var(--tp-ink); }\n.tp-title-tabs svg { width: 15px; height: 15px; }\n@container tp-panel (max-width: 345px) {\n    .tp-title-tabs { gap: 0; padding: 2px; margin-inline-start: 0; }\n    .tp-title-tabs button { width: 25px; height: 24px; }\n    .tp-panel:not(.tps) .tp-title-tabs button { width: 21px; }\n    .tp-panel:not(.tps) .tp-title-tabs svg { width: 13px; height: 13px; }\n}\n@container tp-panel (max-width: 350px) {\n    .tp-item-action b { display: none; }\n    .tp-ticks-undo span { display: none; }\n    .tp-main .tp-footer-slim { gap: 0; padding-inline: 8px; }\n    .tp-main .tp-files { gap: 0; }\n    .tp-main .tp-footer-slim .tp-btn { margin: 0; padding-inline: 6px; }\n}\n@container tp-panel (max-width: 330px) {\n    .tp-files svg { display: none; }\n    .tp-main .tp-files .tp-btn { gap: 0; }\n}\n\n/* A message in the row above the slider */\n.tp-options .tp-copies-done { flex: 1; min-width: 0; padding: 0; }\n.tp-options .tp-copies-done b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-copies .tp-scroll { scrollbar-gutter: stable; }\n.tps .tp-copies > .tp-scroll { padding-inline-end: 0; }\n/* The song and the cleanup have equally high headers. */\n.tps .tps-head, .tps .tp-copies > .tp-header { height: 96px; box-sizing: border-box; }\n@container tp-panel (max-height: 380px) {\n    .tps .tps-head, .tps .tp-copies > .tp-header { height: 64px; }\n    .tp-tidy-bar { height: 38px; padding-bottom: 4px; }\n    .tp-side, .tp-pair .tp-tool { height: 34px; }\n    .tp-side > img, .tp-side-art { width: 26px; height: 26px; }\n}\n@container tp-panel (max-height: 380px) {\n    /* Little room: the message lies over the end of the list. */\n    .tp-copies > .tp-options { position: relative; z-index: 2; height: 0; min-height: 0; padding: 0; }\n    .tp-copies > .tp-options > * { position: absolute; inset: auto 14px 2px; max-width: none; justify-content: flex-end; padding: 4px 9px; border-radius: 9px; background: linear-gradient(var(--tp-pop, #232325), var(--tp-pop, #232325)), #232325; }\n}\n/* With a footer the message stands next to the button, so nothing moves. */\n.tp-footer > .tp-options { flex: 1; min-width: 0; height: auto; padding: 0; gap: 6px; }\n.tp-footer > .tp-options .tp-copies-done { justify-content: flex-start; gap: 8px; font-size: 12px; }\n.tp-footer > .tp-options :is(.tp-copies-done, .tp-shared-note) b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }\n.tp-footer > .tp-options .tp-shared-note { flex-shrink: 1; min-width: 0; max-width: none; margin-inline-start: 0; font-size: 11.5px; }\n.tp-footer > .tp-options .tp-option-on { flex: 1 1 90px; min-width: 84px; max-width: max-content; }\n.tp-footer > .tp-options .tp-option-on ~ .tp-shared-note, .tp-footer > .tp-options .tp-acts:has(.tp-option-on) ~ .tp-shared-note { flex: 1 1 90px; }\n.tp-footer > .tp-options .tp-acts { flex: 0 1 auto; gap: 6px; }\n.tp-footer > .tp-options:empty, .tp-footer:has(.tp-sure) > .tp-options { display: none; }\n.tp-footer > .tp-options ~ * { flex-shrink: 0; margin-inline-start: auto; }\n@container tp-panel (max-width: 560px) {\n    .tp-footer > .tp-options .tp-option:not(.tp-option-on) b { display: none; }\n}\n.tp-more { align-self: center; }\n.tp-acts { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }\n.tp-acts-undo { flex-shrink: 0; }\n.tp-filter { flex-shrink: 1; }\n.tp-search-wrap + .tp-tidy-bar { margin-top: 5px; }\n/* Adding is the thing to do there, not closing. */\n.tps .tps-slide .tps-close-quiet, .tps .tps-slide .tps-close-quiet:hover { background: transparent; box-shadow: none; color: var(--tp-ink); }\n.tp-menu-row small { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tp-dim); }\n.tp-menu-row:disabled { opacity: 0.4; cursor: default; }\n.tp-tidy .tp-header .tp-cover { flex-shrink: 0; cursor: pointer; }\n.tp-empty-add { margin-top: 18px; min-height: 48px; padding: 0 26px; gap: 9px; font-size: 15px; font-weight: 700; border-radius: 14px; }\n.tp-empty-add svg { width: 18px; height: 18px; }\n@container tp-panel (max-height: 380px) {\n    .tp-copies > .tp-options > .tp-acts-idle, .tp-copies > .tp-options:has(> .tp-acts-idle:only-child) { display: none; }\n    .tp-empty:has(.tp-empty-add) .tp-empty-icon { display: none; }\n    .tp-empty-add { margin-top: 8px; min-height: 38px; padding: 0 18px; font-size: 13.5px; }\n}\n';
 
   // src/styles/ticks.css
   var ticks_default = '/* Tick boxes. A tick means the track is in there, so it has the color of coming back. */\n.tp-tick-heading { padding: 8px 4px 2px; font-size: 12px; font-weight: 600; color: var(--tp-dim); }\n.tp-tick-heading:first-child { padding-top: 2px; }\n.tp-tick-fold { display: flex; align-items: center; gap: 5px; align-self: flex-start; border: 0; background: none; font-family: inherit; text-align: start; cursor: pointer; }\n.tp-tick-fold:hover { color: var(--tp-ink); }\n.tp-tick-fold svg { width: 11px; height: 11px; transform: rotate(180deg); transition: transform 0.15s ease; }\n.tp-tick-fold[aria-expanded="true"] svg { transform: rotate(-90deg); }\n.tp-ticks-keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }\n.tp-ticks-keys > span { display: inline-flex; align-items: center; gap: 6px; }\n.tp-lists-tools .tp-option { height: 34px; }\n/* Dragging: the row follows the pointer, inside its list */\n.tp-sortable { position: relative; }\n.tp-dragged { position: relative; z-index: 3; cursor: grabbing !important; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5) !important; }\n.tp-tick.tp-dragged, .tp-pl.tp-dragged { background: color-mix(in srgb, var(--tp-ink) 18%, var(--tp-bg)); }\n/* The tick boxes as a grid of covers */\n.tp-ticks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 6px; }\n.tp-ticks-grid > :not(.tp-tick), .tp-ticks-grid > .tp-tick:has(.tp-ask) { grid-column: 1 / -1; }\n.tp-ticks-grid > .tp-tick-fold { justify-self: start; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) { position: relative; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; margin: 0; padding: 6px 6px 7px; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tp-row-art { width: 100%; height: auto; aspect-ratio: 1; border-radius: 7px; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tp-row-art > span { width: 34%; height: 34%; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tp-row-art svg { width: 100%; height: 100%; }\n.tp-ticks-grid .tp-row-label { flex: none; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n.tp-ticks-grid .tp-check { position: absolute; top: 11px; inset-inline-end: 11px; width: 20px; height: 20px; }\n.tp-ticks-grid .tp-check:not(.tp-check-in) { background: rgba(0, 0, 0, 0.6); border-color: rgba(255, 255, 255, 0.75); color: #ffffff; }\n.tp-ticks-grid .tp-tick-will { position: absolute; top: 11px; inset-inline-start: 11px; width: 20px; height: 20px; justify-content: center; gap: 0; border-radius: 5px; background: rgba(0, 0, 0, 0.72); color: #ffffff; font-size: 0; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tps-shared { position: absolute; top: 35px; inset-inline-end: 11px; padding: 3px; border-radius: 5px; background: rgba(0, 0, 0, 0.72); color: #ffffff; }\n.tp-ticks-grid > .tp-tick:not(:has(.tp-ask)) .tps-shared ~ .tps-shared { top: 59px; }\n.tp-tick .tps-shared { color: var(--tp-dim); }\n.tp-tick-active { outline: 2px solid color-mix(in srgb, var(--tp-ink) 55%, transparent); outline-offset: -2px; }\n.tp-check-in { background: var(--tp-keep); border-color: var(--tp-keep); color: var(--tp-on-keep); }\n.tp-tick[data-change="add"] { box-shadow: inset 3px 0 0 var(--tp-keep); }\n.tp-tick[data-change="remove"] { box-shadow: inset 3px 0 0 var(--tp-cut); }\n.tp-tick[data-change="remove"] .tp-row-label { text-decoration: line-through; opacity: 0.7; }\n.tp-tick[data-change="remove"] .tp-check { border-color: var(--tp-cut); }\n.tp-tick-will { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; }\n.tp-tick-will svg { width: 11px; height: 11px; }\n.tp-ticks-how { font-weight: 500; color: var(--tp-dim); }\n.tp-ticks .tp-header .tp-cover { flex-shrink: 0; }\n.tp-ticks-note { min-width: 0; font-size: 12px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }\n.tp-ticks .tp-shared-note { flex-shrink: 1; min-width: 0; max-width: none; margin-inline-start: 0; }\n.tp-ticks .tp-footer-end { flex-shrink: 0; }\n.tp-ticks-open { flex-shrink: 0; }\n.tp-move { margin-inline-end: auto; }\n@container tp-panel (max-width: 400px) {\n    .tp-options:has(.tp-shared-note) .tp-option:not(.tp-option-on) b { display: none; }\n    .tp-options:has(.tp-shared-note) .tp-option:not(.tp-option-on) { flex-shrink: 0; }\n}\nbutton.tp-pick, button.tp-new-row { width: 100%; border: 0; font: inherit; text-align: start; color: var(--tp-ink); }\n';

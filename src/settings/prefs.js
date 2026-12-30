@@ -23,7 +23,9 @@ function loadPrefs() {
 
 // Without anything saved these are the defaults.
 export function readPrefs(saved) {
-    const guards = saved?.protectedPlaylists;
+    // uri -> { name, imageUrl }, or nothing when it was saved in another shape
+    const lists = (value) =>
+        value && typeof value === "object" && !Array.isArray(value) ? value : {};
     // Up to 1.5.1 a Mac had the keys of the others. Then they were no choice.
     const isOldMac = IS_MAC && !saved?.macKeys && saved?.shortcutPower === "ctrl+space";
     return {
@@ -36,6 +38,7 @@ export function readPrefs(saved) {
         coverClick: COVER_CLICKS.includes(saved?.coverClick) ? saved.coverClick : "twice",
         rankingView: saved?.rankingView === "grid" ? "grid" : "list",
         rankingLiked: saved?.rankingLiked === true, // Liked Songs counts there
+        rankingHidesLocked: saved?.rankingHidesLocked === true, // locked ones do not count there
         ticksView: saved?.ticksView === "grid" ? "grid" : "list",
         ticksRecent: saved?.ticksRecent !== false, // is "Recently used" open
         listSort: LIST_SORTS.includes(saved?.listSort) ? saved.listSort : "name",
@@ -64,8 +67,10 @@ export function readPrefs(saved) {
         accent: ACCENTS.some(({ id }) => id === saved?.accent) ? saved.accent : DEFAULT_ACCENT,
         language: Object.hasOwn(LANGUAGE_NAMES, saved?.language) ? saved.language : "", // "": like Spotify
         // uri (or LIKED_KEY) -> { name, imageUrl }: never ticked on their own
-        protectedPlaylists:
-            guards && typeof guards === "object" && !Array.isArray(guards) ? guards : {},
+        protectedPlaylists: lists(saved?.protectedPlaylists),
+        ignoreExplained: saved?.ignoreExplained === true, // what that means was read
+        // Left out everywhere, as if they did not exist. The index never reads them.
+        ignoredPlaylists: lists(saved?.ignoredPlaylists),
     };
 }
 
@@ -92,9 +97,16 @@ export function isProtected(key) {
     return Object.hasOwn(userPrefs.protectedPlaylists, key);
 }
 
-export function setProtected(key, info) {
-    const next = { ...userPrefs.protectedPlaylists };
+export const isIgnored = (uri) => Object.hasOwn(userPrefs.ignoredPlaylists, uri);
+
+function setListed(pref, key, info) {
+    const next = { ...userPrefs[pref] };
     if (info) next[key] = { name: info.name, imageUrl: info.imageUrl || "" };
     else delete next[key];
-    updatePrefs({ protectedPlaylists: next });
+    updatePrefs({ [pref]: next });
 }
+
+export const setProtected = (key, info) => setListed("protectedPlaylists", key, info);
+
+// Only for the index, which has to forget the playlist or read it again.
+export const setIgnored = (uri, info) => setListed("ignoredPlaylists", uri, info);

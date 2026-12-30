@@ -96,3 +96,28 @@
     .tp-news-head .tp-guide-mark svg { width: 24px; height: 24px; }
     .tp-news-head .tp-guide-title { font-size: 19px; }
 }
+
+/* What it means to ignore a playlist, after the first one */
+.tp-ignored-note .tp-guide-body { justify-content: safe center; }
+.tp-ignored-cover { position: relative; flex-shrink: 0; width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--tp-field); color: var(--tp-dim); animation: tp-guide-mark 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+.tp-ignored-cover img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; filter: grayscale(1); opacity: 0.45; }
+.tp-ignored-cover > span svg { width: 32px; height: 32px; }
+.tp-ignored-cover i { position: absolute; inset-inline-end: -10px; bottom: -8px; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 11px; background: var(--tp-cut); color: var(--tp-on-cut); }
+.tp-ignored-cover i svg { width: 20px; height: 20px; }
+.tp-ignored-name { flex-shrink: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-ignored-note .tp-guide-rows > div { justify-content: flex-start; text-align: start; }
+.tp-ignored-note .tp-guide-rows > div > span:nth-child(2) { flex: 1; min-width: 0; }
+.tp-ignored-note .tp-guide-rows > div > span:first-child { flex-shrink: 0; opacity: 0.7; }
+.tp-ignored-note .tp-guide-rows > div > span:first-child svg { width: 15px; height: 15px; }
+.tp-ignored-note .tp-title-tabs { margin: 0; }
+.tp-ignored-note .tp-title-tabs i { width: 24px; height: 22px; display: flex; align-items: center; justify-content: center; border-radius: 7px; color: var(--tp-dim); }
+.tp-ignored-note .tp-title-tabs i[data-on] { background: var(--tp-cut); color: var(--tp-on-cut); }
+.tp-ignored-note .tp-title-tabs svg { width: 13px; height: 13px; }
+@container tp-panel (max-height: 440px) {
+    .tp-ignored-note .tp-guide-body { padding-block: 12px 4px; }
+    .tp-ignored-note .tp-guide-rows { margin-top: 8px; }
+    .tp-ignored-cover { width: 52px; height: 52px; border-radius: 10px; }
+    .tp-ignored-cover i { width: 26px; height: 26px; border-radius: 8px; }
+    .tp-ignored-cover i svg { width: 15px; height: 15px; }
+    .tp-ignored-note .tp-guide-rows > div { min-height: 34px; padding-block: 3px; flex-shrink: 0; }
+}

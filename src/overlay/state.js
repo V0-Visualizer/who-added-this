@@ -16,12 +16,14 @@ export let overlayState = {
     ticks: null, // { track, back, openedAt }: the tracks whose playlists are ticked
     kind: "copies", // "copies" | "versions" | "unplayable" | "forgotten" | "compare"
     copiesOf: null, // the one playlist whose duplicates are shown
+    lists: "all", // "all" | "locked" | "kept" | "ignored": the open page of the Playlists tab
     playlist: null, // the one that is open in the Playlists tab
     section: "look", // the open page of the settings
     undo: null, // the entry that History undoes as soon as it opens
     power: false, // the search bar in the middle of the window
     news: null, // { from }: what is new, over the panel
     guide: null, // "first" on the first start, "again" from the settings
+    ignored: null, // the first playlist that was ignored, while the panel explains it
     support: null, // the support screen: "moment" when it opened by itself, "weekly" or "asked"
 };
 
@@ -61,7 +63,7 @@ function close(resting) {
     if (overlayState.support === "moment") supportNote.close();
     clearTimeout(restTimer);
     if (resting) restTimer = setTimeout(() => updateOverlay({ resting: null }), RESUME_MS);
-    updateOverlay({ open: false, guide: null, news: null, support: null, resting });
+    updateOverlay({ open: false, guide: null, news: null, ignored: null, support: null, resting });
 }
 
 const playingUri = () => Spicetify.Player.data?.item?.uri;

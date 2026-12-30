@@ -343,10 +343,28 @@ export default {
     tabPlaylists: "Playlistler",
     playlistsSummary: "Playlist: {count} • Kilitli: {locked}",
     playlistsSearch: "Playlist ara",
-    onlyLocked: "Yalnızca kilitliler",
+    lockedLists: "Kilitliler",
     viewGrid: "Izgara olarak göster",
     viewList: "Liste olarak göster",
     lockHint: "Açmak için playliste tıkla. Asma kilit onu kilitler.",
+    ignore: "Yok say",
+    ignoreStop: "Yok saymayı bırak",
+    ignoreHint: "Üstü çizili göz onu yok sayar: artık hiçbir yerde sayılmaz.",
+    ignoredLists: "Yok sayılanlar",
+    ignoredSection: "Yok sayılan playlistler",
+    ignoredCount: "Playlist: {count}",
+    ignoredHint:
+        "Bu playlistler hiç yokmuş gibi davranılır: hiçbir sayıya girmez, hiçbir yerde görünmez ve asla değiştirilmez. Geçmiş orada yaptıklarını göstermeye devam eder, geri alma da çalışır. Spotify'da oldukları gibi kalırlar. Kilitli playlist farklıdır: sayılır ve görünür, yalnızca korunur.",
+    ignoredEmpty:
+        "Yok sayılan playlist yok. Bir playlistteki üstü çizili göz onu her yerden çıkarır.",
+    ignoredNone: "Henüz yok",
+    ignoredTitle: "Playlist yok sayıldı",
+    ignoredNowhere: "Hiçbir yerde sayılmaz ve görünmez",
+    ignoredSafe: "Spotify'da olduğu gibi kalır",
+    ignoredWhere: "Buradan geri getirirsin",
+    gotIt: "Tamam",
+    keyIgnore: "O playlisti yok sayar veya geri getirir",
+    hideLocked: "Kilitli playlistleri gizle",
     noLocked: "Henüz kilitli playlist yok.",
     copiesLockedHint: "Bu playlist kilitli, buradan hiçbir şey silinmez.",
     copiesEmptyOpen: "Yalnızca kilitli playlistlerde kopya var.",
@@ -402,6 +420,12 @@ export default {
         "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
     logSmall161:
         "Her şarkıya bir sıra|“En çok kaydedilenler” artık 1, 2, 3, 4 diye sayıyor. Önceden aynı sayıda playlist'te olan şarkılar aynı numarayı alıyor, sonraki numara atlıyordu.",
+    logIgnore:
+        "Playlistleri yok say|Playlistler sekmesindeki üstü çizili göz bir playlisti her yerden çıkarır: hiçbir sayıya girmez ve asla değiştirilmez. Ayarlar hangilerinin yok sayıldığını gösterir.",
+    logHideLocked:
+        "Kilitliler olmadan en çok eklenenler|Listenin üstündeki bir anahtar kilitli playlistlerini orada gizler.",
+    logLockedPage:
+        "Hepsi bir tık uzakta|Playlistler sekmesinin başlığının yanında: tüm playlistler, kilitliler, kalan şarkılar ve yok sayılanlar.",
     logCrew:
         "Başkaları, playlist playlist|Playlistlerine kimlerin şarkı eklediğini ve ortak olduğun bütün playlistleri gör: kim oluşturmuş, kimler eklemiş, kaç şarkı senin. Kapağa tıklayınca playlist açılır.",
     logCreator:

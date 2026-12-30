@@ -348,10 +348,28 @@ export default {
     tabPlaylists: "Playlists",
     playlistsSummary: "Playlists: {count} • Bloqueadas: {locked}",
     playlistsSearch: "Buscar playlists",
-    onlyLocked: "Solo bloqueadas",
+    lockedLists: "Bloqueadas",
     viewGrid: "Ver en cuadrícula",
     viewList: "Ver en lista",
     lockHint: "Haz clic en una playlist para abrirla. El candado la bloquea.",
+    ignore: "Ignorar",
+    ignoreStop: "Dejar de ignorar",
+    ignoreHint: "El ojo tachado la ignora: entonces no cuenta en ningún sitio.",
+    ignoredLists: "Ignoradas",
+    ignoredSection: "Playlists ignoradas",
+    ignoredCount: "Playlists: {count}",
+    ignoredHint:
+        "Como si estas playlists no existieran: no cuentan en ningún número, no aparecen en ningún sitio y nunca se modifican. El historial sigue mostrando lo que hiciste en ellas y deshacer sigue funcionando. En Spotify se quedan como están. Una playlist bloqueada es distinta: cuenta y se ve, solo está protegida.",
+    ignoredEmpty:
+        "No hay playlists ignoradas. El ojo tachado de una playlist la excluye de todas partes.",
+    ignoredNone: "Ninguna todavía",
+    ignoredTitle: "Playlist ignorada",
+    ignoredNowhere: "No cuenta ni aparece en ningún sitio",
+    ignoredSafe: "Se queda igual en Spotify",
+    ignoredWhere: "Recupérala aquí",
+    gotIt: "Entendido",
+    keyIgnore: "Ignora esa playlist o deja de ignorarla",
+    hideLocked: "Ocultar playlists bloqueadas",
     noLocked: "Aún no hay playlists bloqueadas.",
     copiesLockedHint: "Esta playlist está bloqueada, así que no se elimina nada.",
     copiesEmptyOpen: "Solo las playlists bloqueadas tienen duplicados.",
@@ -408,6 +426,12 @@ export default {
         "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
     logSmall161:
         "Un número para cada canción|«Las más guardadas» ahora cuenta 1, 2, 3, 4. Antes, las canciones que estaban en la misma cantidad de playlists compartían número y el siguiente daba un salto.",
+    logIgnore:
+        "Ignorar playlists|El ojo tachado de la pestaña Playlists excluye una playlist de todas partes: no cuenta en ningún número y nunca se modifica. Los ajustes muestran cuáles están ignoradas.",
+    logHideLocked:
+        "El ranking sin playlists bloqueadas|Un interruptor sobre la lista oculta allí tus playlists bloqueadas.",
+    logLockedPage:
+        "Todo a un clic|Junto al título de la pestaña Playlists: todas las playlists, las bloqueadas, las canciones conservadas y las ignoradas.",
     logCrew:
         "De otros, playlist por playlist|Mira quién añadió canciones a tus playlists y todas las que otros comparten contigo: quién la creó, quién participa y cuántas canciones son tuyas. Un clic en la portada la abre.",
     logCreator:

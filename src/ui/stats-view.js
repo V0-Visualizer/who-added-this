@@ -4,6 +4,7 @@ import { activeLocaleTag, t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { updateOverlay } from "../overlay/state.js";
 import { playlistIndex } from "../playlist-index/index.js";
+import { isIgnored } from "../settings/prefs.js";
 import { dayKey, stats, weekStart } from "../settings/stats.js";
 import { urisOf } from "../spotify/playlists.js";
 import { Header } from "./header.js";
@@ -36,7 +37,7 @@ export function StatsHero({ data, delay, time }) {
     const parts = [
         [data.songs, t("statSongsRemoved")],
         [data.copies, t("statCopies")],
-        [Object.keys(data.playlists).length, t("statLists")],
+        [Object.keys(data.playlists).filter((uri) => !isIgnored(uri)).length, t("statLists")],
     ];
     const number = (value) => new Intl.NumberFormat(activeLocaleTag || "en").format(value);
     return h(
@@ -65,6 +66,7 @@ export function StatsHero({ data, delay, time }) {
 
 export const topPlaces = (data, count) =>
     Object.entries(data.playlists)
+        .filter(([uri]) => !isIgnored(uri))
         .sort(([, a], [, b]) => b.count - a.count)
         .slice(0, count);
 

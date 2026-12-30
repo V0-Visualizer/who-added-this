@@ -131,7 +131,12 @@ export function PowerBar({ skin, prefs }) {
                     count: counts[kind],
                 })
             ),
-            command(go, "tabPlaylists", ICONS.library, page("playlists", { playlist: null })),
+            command(
+                go,
+                "tabPlaylists",
+                ICONS.library,
+                page("playlists", { lists: "all", playlist: null })
+            ),
             command(go, "mostSaved", ICONS.crown, page("ranking")),
             command(go, "tabHistory", ICONS.history, page("history")),
             command(go, "tabStats", ICONS.stats, () => {

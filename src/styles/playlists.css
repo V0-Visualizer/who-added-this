@@ -65,16 +65,27 @@
 .tp-pl-grid .tp-pl-info { margin: 0 2px; }
 /* On the cover, so it needs a ground of its own. */
 .tp-pl-grid .tp-lock { position: absolute; z-index: 2; top: 12px; inset-inline-end: 12px; }
+.tp-pl-grid .tp-ignore:not(.tp-ignore-on) { top: 42px; }
 .tp-pl-grid .tp-lock:not(.tp-lock-on) { background: rgba(0, 0, 0, 0.62); color: #ffffff; opacity: 0; transition: opacity 0.15s ease; }
 .tp-pl-grid .tp-pl:hover .tp-lock, .tp-pl-grid .tp-pl:focus-visible .tp-lock { opacity: 1; }
 .tp-pl-grid .tp-lock:not(.tp-lock-on) svg { opacity: 1; }
 
 .tp-pl-list { display: flex; flex-direction: column; gap: 4px; }
-.tp-pl-list .tp-pl { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 6px 9px 6px 6px; }
+.tp-pl-list .tp-pl { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; column-gap: 10px; align-items: center; padding: 6px 9px 6px 6px; }
 .tp-pl-list .tp-pl-art { grid-row: span 2; width: 38px; height: 38px; border-radius: 8px; }
 .tp-pl-list .tp-pl-name { align-self: end; font-size: 13px; }
 .tp-pl-list .tp-pl-info { grid-area: 2 / 2; align-self: start; }
-.tp-pl-list .tp-lock { grid-area: 1 / 3 / span 2; }
+.tp-pl-list .tp-lock { grid-area: 1 / 4 / span 2; }
+.tp-pl-list .tp-ignore { grid-column: 3; margin-inline-end: -8px; opacity: 0; }
+.tp-pl-list .tp-pl:hover .tp-ignore, .tp-pl-list .tp-pl:focus-visible .tp-ignore { opacity: 1; }
+
+/* Ignored: quiet, and only the way back stands out */
+.tp-pl-ignored .tp-pl-art img, .tp-pl-ignored .tp-pl-art > span { filter: grayscale(1); opacity: 0.45; }
+.tp-pl-ignored .tp-pl-name { opacity: 0.7; }
+.tp-pl-list .tp-pl-ignored .tp-pl-name { grid-row: span 2; align-self: center; }
+.tp-pl .tp-ignore-on, .tp-pl-grid .tp-pl .tp-ignore-on { background: var(--tp-cut); color: var(--tp-on-cut); opacity: 1; }
+.tp-pl-list .tp-pl .tp-ignore-on { grid-column: 4; margin: 0; opacity: 1; }
+.tp-lock.tp-ignore-on svg { opacity: 1; }
 
 /* What happens to each copy */
 .tp-fates { display: flex; gap: 5px; min-width: 0; }

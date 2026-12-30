@@ -39,6 +39,7 @@ function otherExtensions() {
 // For whoever looks into a problem, so always in English.
 export async function describeState() {
     const lists = [...playlistIndex.playlists.values()];
+    const ignored = Object.keys(userPrefs.ignoredPlaylists).length;
     const songs = new Set();
     let entries = 0;
     let largest = 0;
@@ -69,7 +70,7 @@ export async function describeState() {
         describeSetup(),
         `Installed: ${FROM_MARKETPLACE ? "Marketplace" : "manual copy"}`,
         `Look: ${activeSkin}, panel ${box ? `${Math.round(box.width)}x${Math.round(box.height)}` : "closed"}, window ${window.innerWidth}x${window.innerHeight}`,
-        `Index: ${number(lists.length)} playlists, ${number(songs.size)} songs, ${number(entries)} entries, ${(bytes / 1e6).toFixed(1)} MB`,
+        `Index: ${number(lists.length)} playlists (${ignored} ignored), ${number(songs.size)} songs, ${number(entries)} entries, ${(bytes / 1e6).toFixed(1)} MB`,
         `Largest playlist: ${number(largest)}, could not be read: ${failedPlaylists.size}`,
         `Checked: ${checkedAt ? time(checkedAt) : "not yet"}${loadedIn === null ? "" : `, loaded in ${seconds(loadedIn)}`}`,
         lastRead ? `Last read: ${lastRead.count} playlists in ${seconds(lastRead.ms)}` : null,
