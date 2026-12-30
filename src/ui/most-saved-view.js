@@ -13,6 +13,7 @@ import { openInSpotify } from "../spotify/open.js";
 import { getIdFromUri } from "../spotify/tracks.js";
 import { Covers, Peek, usePeek, useRoom } from "./covers.js";
 import { Header } from "./header.js";
+import { LongList, placeOf } from "./long-list.js";
 import { PickMenu } from "./menus.js";
 import { EmptyState, rowHandlers, svgNode } from "./parts.js";
 import { openProps } from "./place-row.js";
@@ -20,8 +21,6 @@ import { Artwork } from "./purge/strip.js";
 import { useSongCover } from "./song-cover.js";
 import { h, React, useEffect, useRef, useState } from "./react.js";
 
-// How many songs are drawn at once. More come while scrolling.
-const ROWS = 100;
 const FROM = [3, 5, 10, 20];
 
 // Both stay chosen while Spotify is open.
@@ -102,11 +101,12 @@ function LikedSwitch({ on, onChange }) {
 // The songs that are in the most playlists. A click shows in which ones.
 export function MostSavedView({ prefs, refreshing, onDragStart }) {
     const [query, setQuery] = useState(() => listPlace?.query || "");
-    const [limit, setLimit] = useState(() => listPlace?.limit || ROWS);
     const [loaded, setLoaded] = useState(playlistIndex.initialized);
     const [{ filter, sort }, setChosen] = useState(() => ({ ...chosen }));
     const [liked, setLiked] = useState(likedBefore); // a Set, once it was asked for
     const scrollRef = useRef(null);
+    const start = useRef(listPlace?.drawn).current;
+    const drawn = useRef({}).current;
     const peek = usePeek();
     const [room, listRef] = useRoom();
     const countsLiked = prefs.rankingLiked;
@@ -131,7 +131,6 @@ export function MostSavedView({ prefs, refreshing, onDragStart }) {
     const plain = loaded ? mostSaved.read() : [];
 
     function toTop() {
-        setLimit(ROWS);
         scrollRef.current.scrollTop = 0;
     }
     function choose(patch) {
@@ -205,7 +204,7 @@ export function MostSavedView({ prefs, refreshing, onDragStart }) {
     }
 
     function open(song) {
-        listPlace = { query, limit, top: scrollRef.current.scrollTop };
+        listPlace = { query, drawn: placeOf(drawn), top: scrollRef.current.scrollTop };
         startScanAndOpenPurge(song.uri, { openIfEmpty: true });
     }
 
@@ -280,11 +279,7 @@ export function MostSavedView({ prefs, refreshing, onDragStart }) {
             {
                 className: "tp-scroll",
                 ref: scrollRef,
-                onScroll: ({ currentTarget: el }) => {
-                    peek.show(null);
-                    const left = el.scrollHeight - el.scrollTop - el.clientHeight;
-                    if (left < 600 && limit < found.length) setLimit(limit + ROWS);
-                },
+                onScroll: () => peek.show(null),
             },
             loaded
                 ? h(LikedSwitch, {
@@ -299,25 +294,19 @@ export function MostSavedView({ prefs, refreshing, onDragStart }) {
                         icon: songs.length ? ICONS.emptySearch : ICONS.crown,
                         text: songs.length ? t("historyNoMatch") : t("mostSavedEmpty"),
                     })
-                  : h(
-                        "div",
-                        {
-                            key: grid ? "grid" : "list", // measured anew
-                            ref: listRef,
-                            className: grid ? "tp-most-grid" : "tp-most-list",
-                        },
-                        found
-                            .slice(0, limit)
-                            .map((song) =>
-                                h(Song, {
-                                    key: song.uri,
-                                    song,
-                                    room,
-                                    peek,
-                                    onOpen: open,
-                                })
-                            )
-                    )
+                  : h(LongList, {
+                        key: grid ? "grid" : "list", // measured anew
+                        items: found,
+                        className: grid ? "tp-most-grid" : "tp-most-list",
+                        grid,
+                        size: grid ? 4 : 12,
+                        rowHigh: 78,
+                        start,
+                        listRef,
+                        memory: drawn,
+                        render: (song) =>
+                            h(Song, { key: song.uri, song, room, peek, onOpen: open }),
+                    })
         ),
         h(Peek, { handle: peek })
     );

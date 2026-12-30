@@ -29,6 +29,7 @@ import { CrowdSwitch } from "./copies-view.js";
 import { CLEANUP_KINDS, CleanupPills } from "./pills.js";
 import { Header } from "../header.js";
 import { useLastPlayed } from "../list-sort.js";
+import { LongList } from "../long-list.js";
 import { AdderMenu, PeriodMenu, PickMenu } from "../menus.js";
 import {
     BackButton,
@@ -145,7 +146,17 @@ export function KeptRow({ track, onBack }) {
     });
 }
 
-const PAGE_ROWS = 100;
+function groupBy(all, keyOf) {
+    const groups = new Map();
+    for (const one of all) {
+        const key = keyOf(one);
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(one);
+    }
+    return groups;
+}
+
+const MOST_THROWN = 100; // covers that fly into the bin
 // The two playlists stay chosen while Spotify is open.
 const compared = { first: null, second: null };
 
@@ -158,7 +169,6 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
     const [on, setOn] = useState(() => new Set()); // ticked entries
     const [busy, setBusy] = useState(null); // "removing" | "restoring"
     const [outcome, setOutcome] = useState(null);
-    const [limit, setLimit] = useState(PAGE_ROWS);
     const [pair, setPair] = useState(() => ({ ...compared }));
     const [picking, setPicking] = useState(null); // "first" | "second"
     const [by, setBy] = useState(kind === "others" ? "others" : "all");
@@ -292,6 +302,22 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
         return { groups: list, rows: isList ? arrange(all) : all };
     }, [found, who, sort, query]);
 
+    // What the list is made of: tracks, the names of playlists, and the versions of a song.
+    const parts = React.useMemo(() => {
+        if (kind === "forgotten" || kind === "compare" || (isList && !bySong)) return rows;
+        const tracksOf = groupBy(rows, (track) => track.playlist);
+        return groups.flatMap((group) => {
+            const tracks = tracksOf.get(group.uri) || [];
+            const songs = bySong
+                ? [...groupBy(tracks, (track) => track.song)].map(([song, versions]) => ({
+                      key: `${group.uri}|${song}`,
+                      versions,
+                  }))
+                : tracks;
+            return isList || tracks.length === 0 ? songs : [{ group }, ...songs];
+        });
+    }, [rows, groups, bySong]);
+
     // What the tick for all of them covers. One version of each song stays.
     const pickable = React.useMemo(() => {
         const fitting = rows.filter(matches);
@@ -304,11 +330,6 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
             return true;
         });
     }, [rows, who]);
-
-    // A song is never cut in half by the end of the page.
-    let end = Math.min(limit, rows.length);
-    while (rows[end]?.song && rows[end].song === rows[end - 1].song) end++;
-    const shown = rows.slice(0, end);
 
     // Compare shows the tracks, but only removes them where it is allowed.
     const affected = isList ? only : kind === "compare" ? pair.second : null;
@@ -368,7 +389,7 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
             // The playlist that kept its tracks
             kept: kind === "compare" ? nameOf(pair.first) : undefined,
         };
-        const thrown = shown.filter((track) => on.has(track.key));
+        const thrown = rows.filter((track) => on.has(track.key)).slice(0, MOST_THROWN);
         const flight = {
             page,
             found,
@@ -484,45 +505,29 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
             onToggle: locked ? null : toggle, // only to look at
         });
 
-    function list() {
-        if (kind === "forgotten" || kind === "compare" || (isList && !bySong)) {
-            return shown.map(row);
-        }
-        const out = [];
-        for (const group of groups) {
-            const tracks = shown.filter((track) => track.playlist === group.uri);
-            if (tracks.length === 0) continue;
-            if (!isList) out.push(
-                h(
-                    "div",
-                    { key: group.uri, className: "tp-tidy-list" },
-                    h("span", { title: group.name }, group.name),
-                    isShared(group.uri) ? h(SharedMark) : null,
-                    kind === "versions" ? null : h("small", null, group.tracks.length)
-                )
+    function part(item) {
+        const { group, versions } = item;
+        if (group) {
+            return h(
+                "div",
+                { key: group.uri, className: "tp-tidy-list" },
+                h("span", { title: group.name }, group.name),
+                isShared(group.uri) ? h(SharedMark) : null,
+                kind === "versions" ? null : h("small", null, group.tracks.length)
             );
-            if (!bySong) {
-                out.push(...tracks.map(row));
-                continue;
-            }
-            for (const song of new Set(tracks.map((track) => track.song))) {
-                const versions = tracks.filter((track) => track.song === song);
-                out.push(
-                    h(
-                        "div",
-                        { key: song, className: "tp-song", role: "group" },
-                        h(
-                            "div",
-                            { className: "tp-song-mark" },
-                            svgNode(ICONS.versions),
-                            t("versionsBadge", { count: versions.length })
-                        ),
-                        ...versions.map(row)
-                    )
-                );
-            }
         }
-        return out;
+        if (!versions) return row(item);
+        return h(
+            "div",
+            { key: item.key, className: "tp-song", role: "group" },
+            h(
+                "div",
+                { className: "tp-song-mark" },
+                svgNode(ICONS.versions),
+                t("versionsBadge", { count: versions.length })
+            ),
+            ...versions.map(row)
+        );
     }
 
     // The shield keeps its tracks, the bin loses them.
@@ -586,7 +591,6 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
     // Another part of the list: the ticks start over.
     const anew = (set) => (value) => {
         setOn(new Set());
-        setLimit(PAGE_ROWS);
         set(value);
     };
 
@@ -912,10 +916,7 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
                           placeholder: t("searchTracks"),
                           "aria-label": t("searchTracks"),
                           value: query,
-                          onChange: (e) => {
-                              setQuery(e.target.value);
-                              setLimit(PAGE_ROWS);
-                          },
+                          onChange: (e) => setQuery(e.target.value),
                       })
                   )
               )
@@ -939,13 +940,15 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
                             : { icon, text: ready ? nothing : hint }
                     )
                   : showKept
-                    ? keptList.map((track) =>
-                          h(KeptRow, {
-                              key: track.key,
-                              track,
-                              onBack: () => keep(track, false),
-                          })
-                      )
+                    ? h(LongList, {
+                          items: keptList,
+                          render: (track) =>
+                              h(KeptRow, {
+                                  key: track.key,
+                                  track,
+                                  onBack: () => keep(track, false),
+                              }),
+                      })
                     : [
                           crowd
                               ? h(CrowdSwitch, {
@@ -962,19 +965,13 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
                                     held ? null : master(Boolean(busy))
                                 )
                               : null,
-                          ...list(),
-                          shown.length < rows.length
-                              ? h(
-                                    "button",
-                                    {
-                                        key: "more",
-                                        type: "button",
-                                        className: "tp-btn tp-btn-ghost tp-btn-xs tp-more",
-                                        onClick: () => setLimit(limit + PAGE_ROWS),
-                                    },
-                                    t("showMore")
-                                )
-                              : null,
+                          h(LongList, {
+                              key: "list",
+                              items: parts,
+                              size: bySong ? 8 : 20,
+                              rowHigh: bySong ? 160 : 58,
+                              render: part,
+                          }),
                       ]
         ),
         toss.tray,

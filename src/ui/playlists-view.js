@@ -14,6 +14,7 @@ import { openInSpotify } from "../spotify/open.js";
 import { KeptRow } from "./cleanup/tidy-view.js";
 import { Header } from "./header.js";
 import { listSortMenu, useLastPlayed } from "./list-sort.js";
+import { LongList } from "./long-list.js";
 import { PickMenu } from "./menus.js";
 import { EmptyState, LockButton, rowHandlers, svgNode } from "./parts.js";
 import { usePeople } from "./people.js";
@@ -347,16 +348,18 @@ export function PlaylistsView({ prefs, refreshing, onDragStart }) {
                                   icon: needle ? ICONS.emptySearch : ICONS.shield,
                                   text: needle ? t("historyNoMatch") : t("keptEmpty"),
                               })
-                            : keptShown.map((track) =>
-                                  h(KeptRow, {
-                                      key: track.key,
-                                      track,
-                                      onBack: () => {
-                                          kept.set(track, false);
-                                          setLoaded({});
-                                      },
-                                  })
-                              )
+                            : h(LongList, {
+                                  items: keptShown,
+                                  render: (track) =>
+                                      h(KeptRow, {
+                                          key: track.key,
+                                          track,
+                                          onBack: () => {
+                                              kept.set(track, false);
+                                              setLoaded({});
+                                          },
+                                      }),
+                              })
                     )
                 : shown.length === 0
                   ? h(EmptyState, {

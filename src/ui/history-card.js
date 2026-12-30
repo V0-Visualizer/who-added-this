@@ -224,10 +224,15 @@ function Place({ place, entry, alone, isHit }) {
     );
 }
 
-// withDate: the row is not below the name of its day.
+// withDate: the row is not below the name of its day. opened: the ids of all open cards.
 export function HistoryCard(props) {
-    const { entry, busy, room, peek, words, withDate, onRestore, onDelete } = props;
-    const [open, setOpen] = useState(false);
+    const { entry, busy, opened, room, peek, words, withDate, onRestore, onDelete } = props;
+    const [open, setOpenState] = useState(() => opened.has(entry.id));
+    const setOpen = (next) => {
+        if (next) opened.add(entry.id);
+        else opened.delete(entry.id);
+        setOpenState(next);
+    };
     const has = (...texts) => {
         const text = searchable(texts.filter(Boolean).join("\n"));
         return words.length > 0 && words.every((word) => text.includes(word));

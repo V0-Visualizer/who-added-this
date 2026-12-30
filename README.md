@@ -60,7 +60,7 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 
 ### Keep the rest tidy
 
-![The Playlists tab with one locked playlist, the Duplicates tab, and the Statistics tab with a heat map of the last five weeks.](https://raw.githubusercontent.com/V0-Visualizer/who-added-this/main/assets/tabs.png)
+![Six pages of the panel: Playlists with one locked playlist, Most saved, Cleanup with the duplicates, History, Statistics with a heat map of the last five weeks, and Settings.](https://raw.githubusercontent.com/V0-Visualizer/who-added-this/main/assets/tabs.png)
 
 - **Lock playlists.** A locked playlist starts unticked and asks before you tick it. Lock it with the padlock in the Playlists tab or on its row. Its page in Spotify shows a small lock.
 - **One place to clean up.** The Cleanup tab shows how much there is of each kind. Apart from exact duplicates, nothing is ticked for you, and everything can be undone. Apart from duplicates, you can also move what you ticked to another playlist instead of removing it.

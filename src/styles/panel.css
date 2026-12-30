@@ -227,6 +227,8 @@
 /* The last 5px of the panel resize it, so the scrollbars end before them. */
 .tp-scroll, .tp-settings-body, .tp-news-body, .tp-guide-body, .tp-result, .tps-list { margin-inline-end: 5px; }
 .tp-scroll { padding: 6px 3px 18px 8px; gap: 4px; }
+/* A long list, and the blocks its rows are in. See long-list.js. */
+.tp-long, .tp-block { flex-shrink: 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 /* A list moves behind a window with round corners, and its edges are a little soft.
    --in-start and --in-end are its padding, so the corners are those of the rows. The strip
    at the right is the scrollbar. The top is only cut once something is above it. */

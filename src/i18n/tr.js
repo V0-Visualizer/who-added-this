@@ -389,6 +389,8 @@ export default {
         "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
     logSmall161:
         "Her şarkıya bir sıra|“En çok kaydedilenler” artık 1, 2, 3, 4 diye sayıyor. Önceden aynı sayıda playlist'te olan şarkılar aynı numarayı alıyor, sonraki numara atlıyordu.",
+    logSmooth:
+        "Uzun listeler akıcı kalıyor|“En çok eklenen”, playlist sayfası, Temizlik ve Geçmiş artık yalnızca görünen şarkıları sayfada tutuyor. Binlerce şarkıda bile yavaşlamıyor ve listeler “Daha fazla göster” olmadan sonuna kadar kayıyor.",
     logRanking:
         "En çok kaydedilenler|Yeni sayfa, en çok playlist'inde olan şarkıları liste veya ızgara olarak sıralıyor. Kendi ikonu ve tuşu var; bu yüzden sonraki sayfaların tuşu bir kaydı: 1-7.",
     logNewHistory:
