@@ -373,8 +373,8 @@ export default {
     updateNone: "Up to date",
     updateOut: "{version} is out",
     updateGet: "You have {version}. Download the new file and install it again.",
-    updateRestart: "You have {version}. Restart Spotify to get the new one.",
-    updateSoon: "{version} arrives within the hour",
+    updateNow: "You have {version}. Click to update: Spotify reloads.",
+    updateSoon: "{version} is on its way",
     updateFailed: "Could not check",
     updateLabel: "Check for updates",
     updateDesc: "Asks GitHub once a day if there is a new version.",
@@ -421,6 +421,8 @@ export default {
         "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
     logSmall161:
         "One number for each song|“Most saved” now counts 1, 2, 3, 4. Before, songs in as many playlists shared a number, and the next one jumped ahead.",
+    logArrive:
+        "Updates that arrive|You are only told about a new version once it can be had. “Settings” has a button that loads it, and a restart of Spotify brings it too. Before, Spotify could keep starting the old version for hours.",
     logIgnore:
         "Ignore playlists|The crossed-out eye in the Playlists tab leaves a playlist out everywhere: it counts in no number and is never changed. The settings show which ones are ignored.",
     logHideLocked:

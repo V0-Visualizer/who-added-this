@@ -345,8 +345,8 @@ export default {
     updateNone: "已是最新",
     updateOut: "{version} 已发布",
     updateGet: "当前为 {version}。请下载新文件并重新安装。",
-    updateRestart: "当前为 {version}。重启 Spotify 即可更新。",
-    updateSoon: "{version} 将在一小时内到达",
+    updateNow: "当前为 {version}。点击即可更新，Spotify 会重新加载。",
+    updateSoon: "{version} 即将到达",
     updateFailed: "无法检查",
     updateLabel: "检查更新",
     updateDesc: "每天向 GitHub 查询一次是否有新版本。",
@@ -385,6 +385,8 @@ export default {
         "小修复|出现在静止鼠标下方的列表不再抢走键盘焦点。歌曲数量旁的音符图标也恢复了。",
     logSmall161:
         "每首歌一个序号|“收藏最多”现在按 1、2、3、4 依次编号。以前，所在歌单数量相同的歌曲共用一个序号，下一个序号会跳过几位。",
+    logArrive:
+        "更新真正送达|只有在新版本可以获取时才会提示。“设置”中的按钮可加载新版本，重启 Spotify 也可以。以前 Spotify 可能连续数小时仍启动旧版本。",
     logIgnore:
         "忽略歌单|“歌单”标签页中带斜线的眼睛可将歌单从所有地方排除：不计入任何数字，也绝不会被更改。设置中会显示哪些歌单已被忽略。",
     logHideLocked:

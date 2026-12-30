@@ -373,8 +373,8 @@ export default {
     updateNone: "Güncel",
     updateOut: "{version} çıktı",
     updateGet: "Sende {version} var. Yeni dosyayı indirip tekrar kur.",
-    updateRestart: "Sende {version} var. Yenisi için Spotify'ı yeniden başlat.",
-    updateSoon: "{version} bir saat içinde geliyor",
+    updateNow: "Sende {version} var. Güncellemek için tıkla, Spotify yeniden yüklenir.",
+    updateSoon: "{version} yolda",
     updateFailed: "Denetlenemedi",
     updateLabel: "Güncellemeleri denetle",
     updateDesc: "Yeni sürüm var mı diye günde bir kez GitHub'a bakar.",
@@ -420,6 +420,8 @@ export default {
         "Küçük düzeltmeler|Duran farenin altında beliren bir liste artık klavye odağını almıyor. Şarkı sayısının yanında yeniden nota simgesi var.",
     logSmall161:
         "Her şarkıya bir sıra|“En çok kaydedilenler” artık 1, 2, 3, 4 diye sayıyor. Önceden aynı sayıda playlist'te olan şarkılar aynı numarayı alıyor, sonraki numara atlıyordu.",
+    logArrive:
+        "Güncelleme artık gerçekten geliyor|Yeni sürüm, ancak alınabilir olduğunda haber veriliyor. “Ayarlar”daki düğme onu yüklüyor, Spotify'ı yeniden başlatmak da yetiyor. Eskiden Spotify saatlerce eski sürümle açılabiliyordu.",
     logIgnore:
         "Playlistleri yok say|Playlistler sekmesindeki üstü çizili göz bir playlisti her yerden çıkarır: hiçbir sayıya girmez ve asla değiştirilmez. Ayarlar hangilerinin yok sayıldığını gösterir.",
     logHideLocked:

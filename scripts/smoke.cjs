@@ -465,19 +465,60 @@ const scenarios = {
             assert.deepEqual(errors, []);
         }
 
-        // Marketplace: nothing to download, and quiet while the CDN may still have the old file.
-        const old = await openMock(browser, { release: release(2), src });
-        await old.page.click(badge);
-        await old.page.click(".tp-update-btn");
-        assert.match(await old.page.textContent("div.tp-update"), /Restart Spotify/);
-        const fresh = await openMock(browser, { release: release(0.5), src });
-        await fresh.page.click(badge);
-        await fresh.page.click('[aria-label="Settings"]');
-        await fresh.page.click('[data-topic="about"]');
-        await fresh.page.waitForFunction(() =>
-            document.querySelector(".tp-version").textContent.includes("99.0.0 arrives")
-        );
-        assert.equal(await fresh.page.locator(marked).count(), 0);
+        // Marketplace: told only once the new file is really there. One click loads it, and so
+        // does every later start, however old the file is that Marketplace loads.
+        const pinned =
+            "https://cdn.jsdelivr.net/gh/V0-Visualizer/who-added-this@99.0.0/who-added-this.js";
+        const newer = {
+            contentType: "text/javascript; charset=utf-8",
+            headers: { "access-control-allow-origin": "*" },
+            body: "// VERSION: 99.0.0\nwindow.__whoAddedThis = '99.0.0';",
+        };
+        const serve = async (context, answer) => {
+            await context.unroute(pinned);
+            await context.route(pinned, (route) =>
+                answer ? route.fulfill(answer) : route.fulfill({ status: 404, body: "" })
+            );
+        };
+        const state = (page) =>
+            page.evaluate(() => JSON.parse(localStorage.getItem("who_added_this_update_v1")));
+        for (const answer of [null, { ...newer, body: "// VERSION: 98.0.0\n" }]) {
+            const context = await browser.newContext({ viewport: { width: 760, height: 560 } });
+            await serve(context, answer);
+            const { page, errors } = await openMock(browser, { release: release(2), src, context });
+            await page.click(badge);
+            await page.click('[aria-label="Settings"]');
+            await page.click('[data-topic="about"]');
+            await page.waitForFunction(() =>
+                document.querySelector(".tp-version").textContent.includes("99.0.0 is on its way")
+            );
+            assert.equal(await page.locator(marked).count(), 0);
+            assert.equal(await page.locator(".tp-update").count(), 0);
+            // Asked again by hand once it is there.
+            await serve(context, newer);
+            await page.click(".tp-version > button:first-of-type");
+            assert.match(await page.textContent("button.tp-update"), /Click to update/);
+            await page.click(".tp-update-btn");
+            const reloaded = page.waitForNavigation();
+            await page.click("button.tp-update");
+            await reloaded;
+            assert.deepEqual(errors, []);
+
+            // The next start: this file steps aside for the new one.
+            const next = await openMock(browser, { src, context, starts: false });
+            await next.page.waitForFunction(() => window.__whoAddedThis);
+            await next.page.waitForTimeout(500);
+            assert.equal(await next.page.evaluate(() => window.__whoAddedThis), "99.0.0");
+            assert.equal(await next.page.locator(badge).count(), 0);
+
+            // Not to be had after all: this one starts, and no longer says to update.
+            await serve(context, null);
+            const back = await openMock(browser, { src, context });
+            assert.notEqual(await back.page.evaluate(() => window.__whoAddedThis), "99.0.0");
+            assert.equal((await state(back.page)).fetched, null);
+            await back.page.click(badge);
+            assert.equal(await back.page.locator(marked).count(), 0);
+        }
 
         // Up to date, and offline.
         for (const [answer, text] of [
@@ -3315,7 +3356,7 @@ const scenarios = {
         const versions = (page) => page.locator(".tp-news h3").evaluateAll((all) =>
             all.map((el) => el.firstChild.textContent)
         );
-        const all = ["1.8.0", "1.7.0", "1.6.2", "1.6.1", "1.6.0", "1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
+        const all = ["1.8.1", "1.8.0", "1.7.0", "1.6.2", "1.6.1", "1.6.0", "1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
         const newer = (version) => all.slice(0, all.indexOf(version));
         const update = { who_added_this_update_v1: "{}" };
         // null: from a time when the version was not written down.

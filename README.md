@@ -86,6 +86,7 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 ### Make it yours
 
 - **Shortcuts.** <kbd>T</kbd> opens and closes the panel, <kbd>Shift</kbd>+<kbd>T</kbd> adds the current track to playlists. <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens the search bar. You can change all three or turn them off. In the panel, <kbd>A</kbd> adds, <kbd>M</kbd> moves, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>/</kbd> searches and <kbd>1</kbd> to <kbd>7</kbd> switch pages. The settings list them all.
+- **Updates.** The panel tells you about a new version once it can be had. If you installed from Marketplace, one click in the settings loads it, and so does restarting Spotify.
 - **What's new.** After an update the panel shows what changed since the version you had. The full list is in the settings.
 - **Skip after removing.** Optional: the next track starts when you remove the one that is playing.
 - **11 languages.** English, Turkish, Spanish, Portuguese, German, French, Russian, Japanese, Korean, Chinese, and Italian. It follows Spotify unless you pick one.
@@ -129,7 +130,7 @@ Spotify shows how many tracks a playlist has, but not whether they were swapped.
 
 When you remove a track, each playlist is read once more first, so only entries that are still there are removed. Every removal is written to the history before it happens, so if Spotify closes halfway you can still undo what was done. An undo that gets cut off continues at the next start, and nothing is added twice.
 
-It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. The last errors are kept there too, without names, until you copy them or report them yourself. The names of people who added tracks are looked up in Spotify. It contacts two other places. Once a day it asks GitHub for the number of the latest release, which you can turn off in the settings. And it loads a few card pictures from v0visualizer.com, but only if you open the Easter egg (click the logo). Links to our other projects say in their address that you came from this extension, and nothing about you.
+It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. The last errors are kept there too, without names, until you copy them or report them yourself. The names of people who added tracks are looked up in Spotify. It contacts a few other places. Once a day it asks GitHub for the number of the latest release, which you can turn off in the settings. If you installed from Marketplace and there is a newer one, it loads that from jsDelivr, where Marketplace gets extensions too. And it loads a few card pictures from v0visualizer.com, but only if you open the Easter egg (click the logo). Links to our other projects say in their address that you came from this extension, and nothing about you.
 
 ## Good to know
 

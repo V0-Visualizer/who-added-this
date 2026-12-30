@@ -1,3 +1,4 @@
+import { startNewest } from "./newest.js";
 import { waitForSpicetify } from "./start.js";
 
-waitForSpicetify();
+startNewest(waitForSpicetify);

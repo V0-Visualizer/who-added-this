@@ -381,8 +381,8 @@ export default {
     updateOut: "{version} ist da",
     updateGet:
         "Du hast {version}. Lade die neue Datei herunter und installiere sie erneut.",
-    updateRestart: "Du hast {version}. Starte Spotify neu, um die neue zu bekommen.",
-    updateSoon: "{version} kommt innerhalb einer Stunde",
+    updateNow: "Du hast {version}. Klicke zum Aktualisieren, Spotify lädt dann neu.",
+    updateSoon: "{version} ist unterwegs",
     updateFailed: "Prüfung nicht möglich",
     updateLabel: "Nach Updates suchen",
     updateDesc: "Fragt einmal am Tag bei GitHub nach einer neuen Version.",
@@ -429,6 +429,8 @@ export default {
         "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
     logSmall161:
         "Eine Nummer für jeden Song|„Am häufigsten gespeichert“ zählt jetzt 1, 2, 3, 4. Vorher teilten sich Songs in gleich vielen Playlists eine Nummer, und die nächste machte einen Sprung.",
+    logArrive:
+        "Updates kommen wirklich an|Eine neue Version wird erst gemeldet, wenn es sie wirklich gibt. In den „Einstellungen“ lädt ein Knopf sie, ein Neustart von Spotify reicht auch. Vorher konnte Spotify noch stundenlang mit der alten starten.",
     logIgnore:
         "Playlists ignorieren|Das durchgestrichene Auge im Tab Playlists lässt eine Playlist überall weg: Sie zählt in keiner Zahl und wird nie geändert. Die Einstellungen zeigen, welche ignoriert werden.",
     logHideLocked:

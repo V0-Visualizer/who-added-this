@@ -377,8 +377,8 @@ export default {
     updateNone: "Atualizada",
     updateOut: "A {version} saiu",
     updateGet: "Você tem a {version}. Baixe o arquivo novo e instale de novo.",
-    updateRestart: "Você tem a {version}. Reinicie o Spotify para receber a nova.",
-    updateSoon: "{version} chega em até uma hora",
+    updateNow: "Você tem a {version}. Clique para atualizar: o Spotify recarrega.",
+    updateSoon: "A {version} está a caminho",
     updateFailed: "Não foi possível verificar",
     updateLabel: "Verificar atualizações",
     updateDesc: "Pergunta ao GitHub uma vez por dia se há uma versão nova.",
@@ -425,6 +425,8 @@ export default {
         "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
     logSmall161:
         "Um número para cada música|“Mais salvas” agora conta 1, 2, 3, 4. Antes, músicas na mesma quantidade de playlists dividiam o número, e o seguinte dava um salto.",
+    logArrive:
+        "Atualizações que chegam|Uma versão nova só é anunciada quando já dá para obtê-la. Em “Configurações”, um botão a carrega, e reiniciar o Spotify também basta. Antes, o Spotify podia abrir a antiga por horas.",
     logIgnore:
         "Ignorar playlists|O olho riscado na aba Playlists deixa uma playlist de fora de tudo: ela não conta em nenhum número e nunca é alterada. As configurações mostram quais estão ignoradas.",
     logHideLocked:

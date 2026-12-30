@@ -6,11 +6,16 @@ import {
 } from "../constants.js";
 import { updates } from "./updates.js";
 
-// Updates. A manual copy stays as it is until someone replaces it, and Marketplace only
-// loads the new one at the next start.
+// Updates. A manual copy stays as it is until someone replaces it. From Marketplace the new
+// one is loaded at the next start.
 // What each version brought, the newest first: [icon, text]. The texts are in
 // TRANSLATIONS, with the title before the bar.
 export const CHANGELOG = [
+    {
+        version: "1.8.1",
+        date: "2026-12-30",
+        items: [["refresh", "logArrive"]],
+    },
     {
         version: "1.8.0",
         date: "2026-12-30",
