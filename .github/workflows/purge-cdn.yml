@@ -37,5 +37,6 @@ jobs:
             echo "Try $try: jsDelivr does not serve the new file yet."
             sleep 20
           done
-          echo "::error::jsDelivr still serves another file. Run this workflow again later."
-          exit 1
+          # It limits how often a file can be purged, so after two quick releases this is
+          # normal. The new file then comes by itself: no reason to hold up a release.
+          echo "::warning::jsDelivr still serves the old file. It follows within 12 hours, or run this workflow again later."
