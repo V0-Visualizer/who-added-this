@@ -67,15 +67,20 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 - **Find duplicates.** See which copy stays and which ones go, then clean every playlist at once or a single one. Locked playlists are listed but never touched.
 - **Find other versions.** A single, an album version and a remaster of one song are framed together, with album and length. You can turn this off in the settings.
 - **Unplayable and forgotten tracks.** Tracks Spotify can no longer play, and tracks added long ago: pick any number of years, or one calendar year. Keep a forgotten one and it is not asked about again. The kept ones are listed there and in the Playlists tab, where you can put them back.
-- **Added by others.** See who added songs to your playlists, playlist by playlist, and remove them, all at once or for one person. **Shared with me** shows the playlists of other people that you can edit: who made each one, who added songs, and how many are yours. A click on a cover opens the playlist.
-- **The creator's songs are left alone.** In a playlist that someone else made, Versions, Unplayable, Forgotten and By others leave out the songs its creator added.
-- **Narrow it down.** The other lists can be limited to one person too, or to what you added yourself. There, playlists that belong to someone else only appear after a warning.
 - **Compare two playlists.** See the tracks they share. The shield marks the playlist that keeps them, the bin the one that loses them.
 - **Shared playlists are marked.** A note next to the slider says when a removal counts for everyone. A setting lets shared playlists start unticked. Duplicates and Compare leave shared playlists and those of other people alone until you allow it. Until then they are grey, and duplicates list them last.
 - **Most saved.** The songs that are in the most of your playlists, ranked. Click one to see which playlists it is in.
 - **Play from the panel.** Click the cover of a song to open it in Spotify, and once more to play it. A setting lets one click do both, or only one of them.
 - **Closed by accident?** Open the panel again within 15 seconds and it is just as it was: the same page, search, ticks and place in the list. You can turn this off in the settings.
 - **Statistics.** How much you cleared, on which days, and which playlists needed it most. Every new week starts with a look back at the last one.
+
+### See who added what
+
+![Cleanup, By others, in three steps: the people who added songs to your playlists, the playlists others share with you with their creator, and the menu with the people of one playlist.](https://raw.githubusercontent.com/V0-Visualizer/who-added-this/main/assets/by-others.png)
+
+- **Added by others.** See who added songs to your playlists, playlist by playlist, and remove them, all at once or for one person. **Shared with me** shows the playlists of other people that you can edit: who made each one, who added songs, and how many are yours. A click on a cover opens the playlist.
+- **The creator's songs are left alone.** In a playlist that someone else made, Versions, Unplayable, Forgotten and By others leave out the songs its creator added.
+- **Narrow it down.** The other lists can be limited to one person too, or to what you added yourself. There, playlists that belong to someone else only appear after a warning.
 
 ### Make it yours
 
