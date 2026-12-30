@@ -38,7 +38,7 @@ export function Blocks({ blocks, order }) {
 
 export const COVER_KEY = "cover";
 
-export function Artwork({ className, imageUrl, icon, away, open, children }) {
+export function Artwork({ className, imageUrl, icon, away, open, hint, children }) {
     return h(
         "span",
         {
@@ -49,7 +49,7 @@ export function Artwork({ className, imageUrl, icon, away, open, children }) {
             ? h("img", { className: "tps-pic", src: imageUrl, alt: "", draggable: false })
             : h("span", { className: "tps-pic" }, svgNode(icon)),
         children,
-        h(OpenHint)
+        h(OpenHint, { icon: hint })
     );
 }
 

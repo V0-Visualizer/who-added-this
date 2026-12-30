@@ -1,7 +1,7 @@
 import { REPO_URL, V0_URL, VERSION } from "../../constants.js";
 import { t } from "../../i18n/index.js";
-import { ICONS, V0_PATH } from "../../icons.js";
-import { openPage } from "../../spotify/open.js";
+import { ICONS } from "../../icons.js";
+import { fromHere, openPage } from "../../spotify/open.js";
 import { svgNode } from "../parts.js";
 import { h } from "../react.js";
 
@@ -11,7 +11,7 @@ const PROJECTS = [
         name: "V0 Visualizer",
         desc: "projectV0",
         url: V0_URL,
-        logo: `<svg viewBox="0 0 192 192"><defs><linearGradient id="tp-v0-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#74a291"/><stop offset=".5" stop-color="#1f5342"/><stop offset="1" stop-color="#14382c"/></linearGradient></defs><rect width="192" height="192" rx="44" fill="url(#tp-v0-tile)"/><svg x="47" y="60" width="98" height="72" viewBox="26.1 52.4 204.0 151.3"><path d="${V0_PATH}" fill="#f3eee4"/></svg></svg>`,
+        logo: ICONS.v0Tile,
     },
     {
         name: "Modern Waveform",
@@ -48,7 +48,6 @@ export function AboutSection() {
     return h(
         "div",
         null,
-        h("div", { className: "tp-section-label" }, t("aboutSection")),
         h(
             "div",
             { className: "tp-about" },
@@ -80,7 +79,7 @@ export function ProjectsSection() {
                     key: name,
                     type: "button",
                     className: "tp-setting tp-project",
-                    onClick: () => openPage(url),
+                    onClick: () => openPage(fromHere(url)),
                 },
                 h("span", {
                     className: "tp-project-logo",

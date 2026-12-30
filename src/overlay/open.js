@@ -1,7 +1,7 @@
 import { SCAN_CONCURRENCY } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { setCurrentLiked } from "../in-spotify/current-liked.js";
-import { loadingText, setTriggerLoading, updateOverlay } from "./state.js";
+import { loadingText, resumeOverlay, setTriggerLoading, updateOverlay } from "./state.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { getTrackMetadata } from "../playlist-index/track-details.js";
 import { learnShared } from "../shared.js";
@@ -161,6 +161,7 @@ export async function openTicks(trackUris, { back = false } = {}) {
 }
 
 export function openPanelForCurrentTrack() {
+    if (resumeOverlay()) return;
     const currentUri = Spicetify.Player.data?.item?.uri;
     if (currentUri && isTrackUri(currentUri)) {
         startScanAndOpenPurge(currentUri, { openIfEmpty: true });

@@ -1,0 +1,32 @@
+/* Playlists as covers, one over the other */
+.tp-covers { display: flex; align-items: center; margin-top: 5px; min-height: 24px; }
+.tp-covers button { position: relative; width: 24px; height: 24px; flex-shrink: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; border: 0; border-radius: 6px; background: color-mix(in srgb, var(--tp-ink) 22%, var(--tp-solid, #1b1b1d)); color: var(--tp-ink); box-shadow: 0 0 0 1.5px var(--tp-solid, #1b1b1d); cursor: pointer; transition: transform 0.14s ease; }
+.tp-covers button + button { margin-inline-start: var(--overlap); }
+.tp-covers button:hover { z-index: 1; transform: scale(1.17); box-shadow: 0 0 0 1.5px var(--tp-ink), 0 3px 9px rgba(0, 0, 0, 0.5); }
+.tp-covers img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tp-covers svg { width: 11px; height: 11px; }
+.tp-covers small { margin-inline-start: 6px; font-size: 11.5px; font-weight: 600; color: var(--tp-dim); }
+.tp-covers .tp-covers-hit { z-index: 1; box-shadow: 0 0 0 1.5px var(--tp-solid, #1b1b1d), 0 0 0 3px var(--tp-ink); }
+.tp-covers button.tp-covers-more { width: auto; margin-inline-start: 5px; padding: 0 7px; background: color-mix(in srgb, var(--tp-ink) 10%, transparent); box-shadow: none; color: var(--tp-dim); font: inherit; font-size: 11.5px; font-weight: 700; }
+.tp-covers button.tp-covers-more:hover { transform: none; box-shadow: none; color: var(--tp-ink); }
+/* Where it went instead */
+.tp-covers-tail { display: inline-flex; align-items: center; flex-shrink: 0; }
+.tp-covers-tail > i { width: 24px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--tp-dim); }
+.tp-covers-tail:first-child > i { width: 20px; justify-content: flex-start; }
+.tp-covers .tp-covers-tail button + button { margin-inline-start: var(--step); }
+@media (prefers-reduced-motion: reduce) { .tp-covers button { transition: none; } }
+
+/* A playlist, large. It points at its small cover and slides from one to the next. */
+.tp-peek { --peek: var(--tp-pop, #232325); position: absolute; z-index: 9; box-sizing: border-box; padding: 8px; display: flex; align-items: center; gap: 12px; border-radius: 14px; background: linear-gradient(var(--peek), var(--peek)), #232325; color: var(--tp-ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tp-ink) 16%, transparent), 0 14px 34px rgba(0, 0, 0, 0.6); pointer-events: none; transform-origin: var(--at) 0; transition: left 0.18s cubic-bezier(0.2, 1, 0.3, 1); animation: tp-peek-in 0.18s cubic-bezier(0.2, 1.2, 0.4, 1); }
+.tp-peek-above { transform-origin: var(--at) 100%; }
+.tp-peek::before { content: ""; position: absolute; top: -5px; left: calc(var(--at) - 5px); width: 10px; height: 10px; rotate: 45deg; border-radius: 3px 0 0 0; background: linear-gradient(var(--peek), var(--peek)), #232325; box-shadow: -1px -1px 0 color-mix(in srgb, var(--tp-ink) 16%, transparent); transition: left 0.18s cubic-bezier(0.2, 1, 0.3, 1); }
+.tp-peek-above::before { top: auto; bottom: -5px; rotate: 225deg; }
+.tp-peek-art { position: relative; width: 84px; height: 84px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px; background: var(--tp-field); color: var(--tp-dim); }
+.tp-peek-art::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.tp-peek-art img { width: 100%; height: 100%; object-fit: cover; }
+.tp-peek-art svg { width: 32px; height: 32px; }
+.tp-peek-text { flex: 1; min-width: 0; padding-inline-end: 6px; display: flex; flex-direction: column; gap: 2px; }
+.tp-peek b { margin-bottom: 3px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 13.5px; font-weight: 700; line-height: 17px; }
+.tp-peek small { font-size: 12px; line-height: 16px; color: var(--tp-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes tp-peek-in { from { opacity: 0; transform: scale(0.94); } }
+@media (prefers-reduced-motion: reduce) { .tp-peek, .tp-peek::before { animation: none; transition: none; } }

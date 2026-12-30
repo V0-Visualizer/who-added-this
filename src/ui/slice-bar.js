@@ -67,19 +67,22 @@ export function SliceBar({ tab, onSelectPurge, onLogoClick, onDragStart }) {
         button(ICONS.library, t("tabPlaylists"), tab === "playlists", () =>
             updateOverlay({ tab: "playlists", playlist: null }), 2
         ),
+        button(ICONS.crown, t("mostSaved"), tab === "ranking", () =>
+            updateOverlay({ tab: "ranking" }), 3
+        ),
         button(ICONS.copies, t("tabCleanup"), tab === "copies", () =>
-            updateOverlay({ tab: "copies", kind: "copies", copiesOf: null }), 3
+            updateOverlay({ tab: "copies", kind: "copies", copiesOf: null }), 4
         ),
         button(ICONS.history, t("tabHistory"), tab === "history", () =>
-            updateOverlay({ tab: "history" }), 4
+            updateOverlay({ tab: "history" }), 5
         ),
-        button(ICONS.stats, t("tabStats"), tab === "stats", openStats, 5),
+        button(ICONS.stats, t("tabStats"), tab === "stats", openStats, 6),
         button(
             ICONS.settings,
             settings.label,
             tab === "settings",
             () => updateOverlay({ tab: "settings" }),
-            6,
+            7,
             settings.marked
         ),
         button(ICONS.close, t("close"), false, closeOverlay)

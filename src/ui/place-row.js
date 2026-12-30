@@ -21,11 +21,12 @@ export function openProps(key, trackUri) {
     };
 }
 
-export function OpenHint() {
+// icon: what a click does, if it does not open the page.
+export function OpenHint({ icon = ICONS.open }) {
     return h(
         "span",
         { className: "tp-open-hint", "aria-hidden": true },
-        svgNode(ICONS.open)
+        svgNode(icon)
     );
 }
 

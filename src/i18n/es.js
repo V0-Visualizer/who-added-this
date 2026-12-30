@@ -41,7 +41,6 @@ export default {
     selectAll: "Seleccionar todo",
     deselectAll: "Deseleccionar todo",
     likedSongs: "Canciones que te gustan",
-    likedBadge: "Me gusta",
     cancel: "Cancelar",
     removeCount: "Eliminar ({count})",
     removing: "Eliminando...",
@@ -58,6 +57,20 @@ export default {
     restoredSuccess: '"{name}" restaurada a sus ubicaciones anteriores.',
     restoredPartial: "No se pudo restaurar en: {list}",
     deleteRecord: "Eliminar registro",
+    deleteAsk: "¿Eliminar este registro para siempre?",
+    didRemove: "Eliminado",
+    didMove: "Movido",
+    didAdd: "Añadido",
+    details: "Detalles",
+    historyOpen: "Se puede deshacer",
+    historyRemoved: "Eliminadas",
+    historyMoved: "Movidas",
+    historyAdded: "Añadidas",
+    whenLabel: "Cuándo",
+    whenAll: "Siempre",
+    whenToday: "Hoy",
+    whenDays: "Últimos {count} días",
+    filterOff: "Quitar filtro: {name}",
     exportJson: "Exportar JSON",
     exportSuccess: "Historial exportado como JSON.",
     exportError: "Error al exportar.",
@@ -287,6 +300,18 @@ export default {
     shortcutDesc: "Abre y cierra el panel de la canción actual",
     shortcutHint: "Pulsa la nueva tecla. Retroceso lo desactiva, Esc cancela.",
     shortcutOff: "Desactivado",
+    coverLabel: "Clic en la portada de una canción",
+    coverDesc:
+        "Igual en todas las páginas. Las portadas de playlists siempre abren la playlist.",
+    coverTwice: "Abrir y reproducir con el segundo clic",
+    coverOpen: "Solo abrir en Spotify",
+    coverBoth: "Abrir y reproducir",
+    coverPlay: "Solo reproducir",
+    behaviorSection: "Comportamiento",
+    shortcutsSection: "Atajos",
+    resumeLabel: "Seguir donde lo dejaste",
+    resumeDesc:
+        "¿Cerraste el panel sin querer? Vuelve a abrirlo en {count} segundos y estará tal como estaba.",
     skipLabel: "Saltar tras eliminar",
     skipDesc: "Pasa a la siguiente canción al eliminar la que suena",
     copyStays: "Se queda",
@@ -368,6 +393,18 @@ export default {
         "Detecta cambios en Spotify|Si una actualización de Spotify quita algo que la extensión necesita, te dice qué falta.",
     logSmall151:
         "Pequeñas correcciones|Una lista que aparece bajo el ratón quieto ya no se queda con el foco del teclado. El número de canciones vuelve a tener el icono de nota.",
+    logRanking:
+        "Las más guardadas|Una página nueva ordena las canciones que están en más playlists tuyas, en lista o cuadrícula. Tiene su propio icono y tecla, así que las páginas siguientes avanzan uno: del 1 al 7.",
+    logNewHistory:
+        "Historial nuevo|Cada entrada dice qué se hizo, con qué canciones y en qué playlists. Haz clic para ver los detalles. Filtra por acción o fecha, ordénalo y busca cualquier canción.",
+    logCover:
+        "Reproduce desde el panel|Haz clic en la portada de una canción para abrirla en Spotify, y otra vez para reproducirla. En los ajustes eliges qué hace el clic.",
+    logResume:
+        "¿Lo cerraste sin querer?|Vuelve a abrir el panel antes de 15 segundos y estará tal como lo dejaste. Puedes desactivarlo en los ajustes.",
+    logPages:
+        "Ajustes más ordenados|Ahora tienen cuatro páginas. La versión y los comentarios están siempre abajo.",
+    logSmall160:
+        "Nombres y desplazamiento|Las listas de canciones eliminadas ya no dicen «canción desconocida» cuando Spotify está ocupado. La barra de desplazamiento se agarra mejor y las listas se difuminan en los bordes.",
     logWhole:
         "Nada se quita a ciegas|Si Spotify envía solo una parte de una playlist, se vuelve a leer. Si aun así no se puede leer entera, no se quita nada de ella y ves un aviso. Tras esta actualización, las playlists se leen una vez más.",
     logMac:
@@ -391,6 +428,14 @@ export default {
         "¿Vaciar el índice? Tus playlists, bloqueos e historial se conservan. El próximo escaneo tardará más.",
     indexCleared: "Índice de playlists vaciado.",
     tabStats: "Estadísticas",
+    mostSaved: "Más guardadas",
+    mostSavedInfo:
+        "Las canciones que están en más playlists tuyas, a partir de dos. Las canciones que te gustan solo cuentan si lo activas. Haz clic en una para ver sus playlists. Haz clic en una portada pequeña para abrir esa playlist en la canción.",
+    playSong: "Reproducir",
+    pauseSong: "Pausar",
+    mostSavedFrom: "En {count} playlists o más",
+    mostSavedUnliked: "Fuera de Canciones que te gustan",
+    mostSavedEmpty: "Todavía no hay ninguna canción en más de una playlist.",
     statsSince: "Desde el {date}",
     statsTotal: "lugares limpiados en total",
     statSongsRemoved: "Canciones quitadas",

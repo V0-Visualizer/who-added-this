@@ -151,13 +151,8 @@
 .tps .tp-header .tp-title { font-size: 27px; font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; padding-bottom: 2px; }
 .tps .tp-header .tp-subtitle { font-size: 14px; }
 .tps .tp-main > .tp-search-wrap { padding: 0 14px 6px; }
-.tps .tp-main > .tp-scroll { padding: 4px 14px 10px; gap: 6px; }
-.tps .tp-history-card { padding: 11px; border-radius: 13px; }
-/* A removal leaves holes; undo fills them again. */
-.tps .tp-history-tags .tp-pill { padding: 4px 8px; background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tp-ink) 60%, transparent); color: var(--tp-ink); }
-.tps .tp-history-restored .tp-history-tags .tp-pill { background: var(--tp-cut); box-shadow: none; color: var(--tp-on-cut); }
-.tps .tp-pill-restored { background: none; color: var(--tp-ink); }
-.tps .tp-settings-body { padding: 4px 18px 16px; }
+.tps .tp-main > .tp-scroll { padding: 4px 9px 18px 14px; gap: 6px; }
+.tps .tp-settings-body { padding: 4px 13px 16px 18px; }
 .tps .tp-section-label { color: var(--tp-ink); font-size: 14px; }
 .tps .tp-footer { border: 0; }
 .tps .tp-footer-slim { padding: 3px 18px 7px; }

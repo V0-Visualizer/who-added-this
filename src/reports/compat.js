@@ -20,6 +20,7 @@ const SPOTIFY_NEEDS = [
     ["Platform.RootlistAPI.createPlaylist", false],
     ["Platform.PlaylistAPI.getMetadata", false],
     ["CosmosAsync.get", false],
+    ["GraphQL.Request", false],
 ];
 
 export const compat = {

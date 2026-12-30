@@ -32,7 +32,39 @@ export function openUpdate() {
     else openPage(`${REPO_URL}/releases/latest`);
 }
 
-export function VersionSection({ prefs }) {
+// A new version is there. Nothing without one.
+export function UpdateRow() {
+    const update = useUpdate();
+    if (!update?.ready) return null;
+    return h(
+        FROM_MARKETPLACE ? "div" : "button",
+        {
+            className: "tp-setting tp-update",
+            ...(!FROM_MARKETPLACE && {
+                type: "button",
+                onClick: openUpdate,
+            }),
+        },
+        h(
+            "span",
+            null,
+            h(
+                "span",
+                { className: "tp-toggle-title" },
+                t("updateOut", { version: update.version })
+            ),
+            h(
+                "span",
+                { className: "tp-toggle-desc" },
+                t(FROM_MARKETPLACE ? "updateRestart" : "updateGet", { version: VERSION })
+            )
+        ),
+        svgNode(FROM_MARKETPLACE ? ICONS.refresh : ICONS.download)
+    );
+}
+
+// Asks for a newer version when it is told to, and says how that went.
+function useVersionCheck() {
     const update = useUpdate();
     const [checking, setChecking] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -44,49 +76,48 @@ export function VersionSection({ prefs }) {
         setFailed(!answered);
     }
 
-    const waiting = update?.ready;
     const state = checking
         ? t("refreshing")
         : failed
           ? t("updateFailed")
           : update
-            ? t("updateSoon", { version: update.version })
+            ? t(update.ready ? "updateOut" : "updateSoon", { version: update.version })
             : updates.load().checkedAt
               ? t("updateNone")
               : null;
+    return { update, checking, check, state };
+}
+
+// Always in reach, below the settings.
+export function VersionButton() {
+    const { update, checking, check, state } = useVersionCheck();
+    const version = t("versionRow", { version: VERSION });
+    const getsIt = update?.ready && !FROM_MARKETPLACE;
+    return h(
+        "button",
+        {
+            type: "button",
+            className: "tp-foot-chip tp-foot-version",
+            title: [version, state, getsIt ? null : t("updateLabel")].filter(Boolean).join(" • "),
+            disabled: checking,
+            onClick: getsIt ? openUpdate : check,
+        },
+        svgNode(checking ? ICONS.spinner : getsIt ? ICONS.download : ICONS.refresh),
+        h("b", null, VERSION),
+        h("span", { role: "status" }, state)
+    );
+}
+
+export function VersionSection({ prefs }) {
+    const { update, checking, check, state } = useVersionCheck();
+    const waiting = update?.ready;
 
     return h(
         "div",
         { className: "tp-version" },
         h("div", { className: "tp-section-label" }, t("updateSection")),
         waiting
-            ? h(
-                  FROM_MARKETPLACE ? "div" : "button",
-                  {
-                      className: "tp-setting tp-update",
-                      ...(!FROM_MARKETPLACE && {
-                          type: "button",
-                          onClick: openUpdate,
-                      }),
-                  },
-                  h(
-                      "span",
-                      null,
-                      h(
-                          "span",
-                          { className: "tp-toggle-title" },
-                          t("updateOut", { version: update.version })
-                      ),
-                      h(
-                          "span",
-                          { className: "tp-toggle-desc" },
-                          t(FROM_MARKETPLACE ? "updateRestart" : "updateGet", {
-                              version: VERSION,
-                          })
-                      )
-                  ),
-                  svgNode(FROM_MARKETPLACE ? ICONS.refresh : ICONS.download)
-              )
+            ? null // UpdateRow is above the tabs
             : h(
                   "button",
                   {

@@ -132,6 +132,7 @@ export function PowerBar({ skin, prefs }) {
                 })
             ),
             command(go, "tabPlaylists", ICONS.library, page("playlists", { playlist: null })),
+            command(go, "mostSaved", ICONS.crown, page("ranking")),
             command(go, "tabHistory", ICONS.history, page("history")),
             command(go, "tabStats", ICONS.stats, () => {
                 updateOverlay({ open: true });

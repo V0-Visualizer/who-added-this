@@ -116,6 +116,38 @@ export function Select({ label, value, options, onChange }) {
     );
 }
 
+// A few choices as cards. options: [id, text, icons]: what happens, in its order. A null
+// between two icons means that the second one takes another click.
+export function Choices({ label, value, options, onChange }) {
+    return h(
+        "div",
+        { className: "tp-choices", role: "radiogroup", "aria-label": label },
+        ...options.map(([id, text, icons]) =>
+            h(
+                "button",
+                {
+                    key: id,
+                    type: "button",
+                    role: "radio",
+                    className: "tp-choice",
+                    "aria-checked": id === value,
+                    onClick: () => onChange(id),
+                },
+                h(
+                    "span",
+                    { className: "tp-choice-icons", "aria-hidden": true },
+                    ...icons.map((icon) =>
+                        icon
+                            ? h("span", { className: "tp-face" }, svgNode(icon))
+                            : h("i", null, svgNode(ICONS.chevron))
+                    )
+                ),
+                h("span", { className: "tp-choice-name" }, text)
+            )
+        )
+    );
+}
+
 export function ShortcutSetting({ pref, label, desc, value }) {
     const [listening, setListening] = useState(false);
     function onKeyDown(e) {

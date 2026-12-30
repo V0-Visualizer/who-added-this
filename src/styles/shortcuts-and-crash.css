@@ -112,7 +112,6 @@
 .tp-about-links { display: flex; flex-wrap: wrap; gap: 6px; }
 .tp-about-links .tp-btn { background: var(--tp-row-hover); color: var(--tp-ink); }
 .tp-about-links .tp-btn:hover { background: var(--tp-cut); color: var(--tp-on-cut); }
-.tp-footer .tp-play-egg { margin-inline-start: auto; }
 
 .tp-new-row { flex-shrink: 0; }
 .tp-row-art.tp-new-art { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); color: var(--tp-ink); }

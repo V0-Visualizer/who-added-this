@@ -35,7 +35,6 @@
 .tp-rank .tps-lit::after { animation: tp-lit-in 0.36s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--n) * 24ms + var(--late, 80ms)) backwards; }
 @keyframes tp-lit-in { from { opacity: 0; transform: scale(0.3); } }
 .tp-top-liked .tps-pic { background: linear-gradient(135deg, #4b12ff, #8e8ee5); color: #ffffff; }
-.tp-cover-icon { display: flex; align-items: center; justify-content: center; color: var(--tp-dim); }
 /* The list looks have no grooves. */
 .tp-panel:not(.tps) .tp-stats, .tp-panel:not(.tps) .tp-give { --tp-deep: color-mix(in srgb, var(--tp-ink) 9%, transparent); --tp-groove: none; }
 .tp-skin-native { --tp-card: color-mix(in srgb, var(--tp-ink) 6%, transparent); --tp-card-hover: color-mix(in srgb, var(--tp-ink) 11%, transparent); }
@@ -43,7 +42,7 @@
 .tp-skin-native :is(button.tp-setting, .tp-select-button, .tp-tool:not([aria-pressed="true"])):hover { background: var(--tp-card-hover); }
 .tp-panel:not(.tps) .tp-hero-total b { font-size: 54px; }
 .tp-panel:not(.tps) .tp-hero-long b { font-size: 40px; }
-.tp-panel:not(.tps) .tp-stats .tp-scroll { padding-top: 12px; padding-bottom: 12px; }
+.tp-panel:not(.tps) .tp-stats .tp-scroll { padding-top: 12px; padding-bottom: 18px; }
 
 .tp-ask-support { margin-inline-start: auto; }
 

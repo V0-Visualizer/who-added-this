@@ -1,6 +1,7 @@
 import { V0_URL } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { ICONS, V0_CARDS } from "../icons.js";
+import { fromHere, openPage } from "../spotify/open.js";
 import { svgNode } from "./parts.js";
 import { h, useEffect, useRef, useState } from "./react.js";
 
@@ -127,6 +128,22 @@ export function EasterEgg({ onClose, onDragStart }) {
                 live.current.show(live.current.spot - by);
             }
         };
+        // One card for each notch of a wheel. A touchpad sends many small steps, and goes
+        // on rolling after the fingers left.
+        const wheel = { sum: 0, time: 0, rest: 0 };
+        const onWheel = (e) => {
+            e.preventDefault();
+            const by = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+            const now = performance.now();
+            if (now - wheel.time > 200 || Math.sign(by) !== Math.sign(wheel.sum)) wheel.sum = 0;
+            wheel.time = now;
+            wheel.sum += e.deltaMode === 0 ? by : by * 40; // lines
+            if (Math.abs(wheel.sum) < 40 || now < wheel.rest || drag) return;
+            wheel.rest = now + 140;
+            live.current.show(live.current.spot + Math.sign(wheel.sum));
+            wheel.sum = 0;
+            waited = 0;
+        };
         const onKeyDown = (e) => {
             if (e.key === "Escape") {
                 // Card, then pack, then panel
@@ -141,12 +158,14 @@ export function EasterEgg({ onClose, onDragStart }) {
             }
         };
         stage.addEventListener("pointerdown", onDown);
+        stage.addEventListener("wheel", onWheel, { passive: false });
         window.addEventListener("pointermove", onMove);
         window.addEventListener("pointerup", onUp);
         window.addEventListener("keydown", onKeyDown, true);
         return () => {
             cancelAnimationFrame(frame);
             stage.removeEventListener("pointerdown", onDown);
+            stage.removeEventListener("wheel", onWheel);
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
             window.removeEventListener("keydown", onKeyDown, true);
@@ -163,6 +182,8 @@ export function EasterEgg({ onClose, onDragStart }) {
             referrerPolicy: "no-referrer",
             onError: (e) => (e.currentTarget.style.display = "none"),
         });
+
+    const thumb = (id) => image(`metadata/preview/rwiw-${id}-thumb.webp`);
 
     return h(
         "div",
@@ -222,7 +243,7 @@ export function EasterEgg({ onClose, onDragStart }) {
                             "span",
                             { className: "tp-egg-face" },
                             svgNode(ICONS.v0),
-                            image(`metadata/preview/rwiw-${id}-thumb.webp`),
+                            thumb(id),
                             i === front ? image(`metadata/preview/rwiw-${id}.webp`) : null,
                             h("span", { className: "tp-egg-shine" })
                         ),
@@ -240,35 +261,69 @@ export function EasterEgg({ onClose, onDragStart }) {
         ),
         h(
             "div",
-            { className: "tp-egg-pips" },
-            ...V0_CARDS.map(({ id, name }, i) =>
-                h("button", {
-                    key: id,
-                    type: "button",
-                    title: name,
-                    "aria-label": name,
-                    "aria-current": i === front ? "true" : undefined,
-                    onClick: () => goTo(i),
-                })
-            )
-        ),
-        h(
-            "div",
-            { className: "tp-egg-dock" },
+            { className: "tp-egg-foot" },
+            h(
+                "div",
+                { className: "tp-egg-pips" },
+                // Says once whose key that is, and then makes room for the cards.
+                h(
+                    "span",
+                    { className: "tp-egg-hello", "aria-hidden": "true" },
+                    ...Array.from("V0 Visualizer", (letter, i) =>
+                        h("b", { key: i, style: { "--i": i } }, letter)
+                    ),
+                    h("i", null, svgNode(ICONS.chevron))
+                ),
+                ...V0_CARDS.map(({ id, name }, i) =>
+                    h(
+                        "button",
+                        {
+                            key: id,
+                            type: "button",
+                            title: name,
+                            style: { "--i": i },
+                            "aria-label": name,
+                            "aria-current": i === front ? "true" : undefined,
+                            onClick: () => goTo(i),
+                        },
+                        h(
+                            "span",
+                            { className: "tp-egg-key" },
+                            h(
+                                "span",
+                                { className: "tp-egg-flow" },
+                                h("span", { className: "tp-egg-lit" }, thumb(id))
+                            )
+                        )
+                    )
+                )
+            ),
             h(
                 "button",
                 {
                     type: "button",
-                    className: "tp-egg-link",
-                    onClick: () =>
-                        window.open(
-                            `${V0_URL}#collections`,
-                            "_blank",
-                            "noopener,noreferrer"
-                        ),
+                    className: "tp-egg-go",
+                    title: "Open V0 Visualizer",
+                    "aria-label": "Open V0 Visualizer",
+                    onClick: () => openPage(fromHere(`${V0_URL}#collections`)),
                 },
-                "Open V0 Visualizer",
-                svgNode(ICONS.open)
+                h(
+                    "span",
+                    { className: "tp-egg-key" },
+                    // The colors of the card in front, always on the move
+                    h(
+                        "span",
+                        { className: "tp-egg-flow" },
+                        ...V0_CARDS.map(({ id }, i) =>
+                            h(
+                                "span",
+                                { key: id, className: i === front ? "tp-egg-lit" : undefined },
+                                thumb(id)
+                            )
+                        )
+                    ),
+                    svgNode(ICONS.v0)
+                )
             )
         )
     );

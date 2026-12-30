@@ -30,13 +30,14 @@
 
 /* Rail */
 .tp-sidebar {
+    z-index: 1;
     width: 46px;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     padding: 9px 0;
-    gap: 4px;
+    gap: 2px;
     user-select: none;
     background: var(--tp-rail);
     border-inline-end: 1px solid var(--tp-line);
@@ -70,7 +71,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
+    flex-shrink: 1; /* in the lowest panel */
     cursor: pointer;
     transition: background 0.12s ease, color 0.12s ease;
 }
@@ -120,13 +121,14 @@
 .tp-update-btn:hover { filter: brightness(1.12); }
 .tp-update-btn svg { width: 15px; height: 15px; }
 .tps-bar .tp-update-btn { width: 30px; height: 28px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; margin-inline-start: 6px; padding: 0; border: 0; border-radius: 8px; cursor: pointer; }
-/* Room for one more button in the smallest panel */
-.tps-bar:has(.tp-update-btn) .tp-icon-btn { flex-shrink: 1; min-width: 0; padding-inline: 0; }
+/* Room for every button in the smallest panel */
+.tps-bar .tp-icon-btn { flex-shrink: 1; min-width: 0; padding-inline: 0; }
 .tps-bar:has(.tp-update-btn) .tps-support-slot { margin-inline-start: 8px; padding-inline-end: 6px; }
-.tp-sidebar:has(.tp-update-btn) .tp-side-btn { flex-shrink: 1; }
 
 /* Content */
+/* The layers of a page stay inside the page, so the names of the rail are above them. */
 .tp-main {
+    isolation: isolate;
     flex: 1;
     min-width: 0;
     display: flex;
@@ -154,7 +156,6 @@
     flex-shrink: 0;
     background: var(--tp-hover);
 }
-.tp-cover-sm { width: 34px; height: 34px; border-radius: 5px; }
 .tp-title-wrap {
     flex: 1;
     min-width: 0;
@@ -168,7 +169,6 @@
     line-height: 1.25;
     letter-spacing: -0.01em;
 }
-.tp-title-sm { font-size: 13px; }
 .tp-subtitle { font-size: 12px; line-height: 1.25; color: var(--tp-dim); }
 .tp-title, .tp-subtitle, .tp-row-label {
     white-space: nowrap;
@@ -224,13 +224,45 @@
     flex: 1;
     min-height: 0;
 }
-.tp-scroll { padding: 6px 8px 8px; gap: 4px; }
-.tp-panel ::-webkit-scrollbar { width: 6px; height: 6px; }
+/* The last 5px of the panel resize it, so the scrollbars end before them. */
+.tp-scroll, .tp-settings-body, .tp-news-body, .tp-guide-body, .tp-result, .tps-list { margin-inline-end: 5px; }
+.tp-scroll { padding: 6px 3px 18px 8px; gap: 4px; }
+/* A list moves behind a window with round corners, and its edges are a little soft.
+   --in-start and --in-end are its padding, so the corners are those of the rows. The strip
+   at the right is the scrollbar. The top is only cut once something is above it. */
+.tp-scroll, .tp-settings-body, .tp-news-body, .tps-list {
+    --round: 15px;
+    --round-top: 0px;
+    --fade-top: 0px;
+    --at-start: var(--in-start, 8px);
+    --at-end: calc(var(--in-end, 3px) + 10px);
+    --notch: transparent calc(var(--round) - 0.5px), #000 calc(var(--round) + 0.5px);
+    scroll-padding-block: 20px 18px;
+    mask:
+        linear-gradient(#000 0 0) right / 11px 100% no-repeat add,
+        linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - 7px), transparent) subtract,
+        radial-gradient(circle at 100% 100%, var(--notch)) left var(--at-start) top / var(--round-top) var(--round-top) no-repeat add,
+        radial-gradient(circle at 0 100%, var(--notch)) right var(--at-end) top / var(--round-top) var(--round-top) no-repeat add,
+        radial-gradient(circle at 100% 0, var(--notch)) left var(--at-start) bottom / var(--round) var(--round) no-repeat add,
+        radial-gradient(circle at 0 0, var(--notch)) right var(--at-end) bottom / var(--round) var(--round) no-repeat;
+}
+:is(.tp-scroll, .tp-settings-body, .tp-news-body, .tps-list)[data-scrolled] { --round-top: var(--round); --fade-top: 7px; }
+.tp-settings-body, .tp-news-body { --in-start: 14px; --in-end: 9px; }
+.tps .tp-scroll { --in-start: 14px; --in-end: 9px; }
+.tps .tp-settings-body { --in-start: 18px; --in-end: 13px; }
+.tps .tp-copies > .tp-scroll { --in-end: 0px; }
+.tps-list { --in-start: 12px; --in-end: 0px; }
+/* Looks 6px wide, but can be grabbed a little beside it. */
+.tp-panel ::-webkit-scrollbar { width: 10px; height: 6px; }
+/* Ends above the corner, which resizes too. */
+.tp-panel ::-webkit-scrollbar-track { margin-block-end: 14px; }
 .tp-panel ::-webkit-scrollbar-button { display: none; }
 .tp-panel ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--tp-ink) 20%, transparent);
+    background: color-mix(in srgb, var(--tp-ink) 20%, transparent) padding-box;
+    border: 2px solid transparent;
     border-radius: 99px;
 }
+.tp-panel ::-webkit-scrollbar-thumb:hover, .tp-panel ::-webkit-scrollbar-thumb:active { background-color: color-mix(in srgb, var(--tp-ink) 45%, transparent); }
 
 .tp-row {
     display: flex;
@@ -296,11 +328,6 @@
 }
 button.tp-pill { cursor: pointer; color: var(--tp-ink); }
 .tp-pill svg { width: 10px; height: 10px; }
-.tp-pill-restored {
-    flex-shrink: 0;
-    background: color-mix(in srgb, var(--tp-keep) 16%, transparent);
-    color: var(--tp-keep);
-}
 
 .tp-warning {
     margin: 8px 8px 0;
@@ -322,7 +349,7 @@ button.tp-pill { cursor: pointer; color: var(--tp-ink); }
     align-items: center;
     justify-content: safe center;
     gap: 12px;
-    padding: 16px 24px;
+    padding: 16px 19px 16px 24px;
     text-align: center;
 }
 .tp-result-mark {
@@ -398,3 +425,5 @@ button.tp-pill { cursor: pointer; color: var(--tp-ink); }
 .tp-select-list button:hover, .tp-select-list button:focus-visible { background: color-mix(in srgb, var(--tp-ink) 13%, transparent); outline: none; }
 .tp-select-list button[aria-selected="true"] { background: var(--tp-cut); color: var(--tp-on-cut); font-weight: 700; }
 .tp-select-list button[aria-selected="true"]:focus-visible { box-shadow: 0 0 0 2px var(--tp-ink); }
+/* Closed a moment ago. Out of sight, but its lists keep their places. */
+.tp-panel.tp-resting, .tp-resting * { visibility: hidden !important; pointer-events: none !important; }

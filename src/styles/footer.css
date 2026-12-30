@@ -11,10 +11,8 @@
     border-top: 1px solid var(--tp-line);
     background: var(--tp-foot);
 }
-.tp-history-card .tp-cover-icon svg { width: 16px; height: 16px; }
 .tp-files { display: flex; flex-shrink: 0; gap: 4px; }
 .tp-footer-slim { flex-wrap: wrap; min-height: 36px; padding-block: 3px; }
-.tp-play-egg svg { width: 20px; height: 20px; }
 .tp-footer-end { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
 .tp-version { font-size: 12px; color: var(--tp-dim); }
 .tp-btn {

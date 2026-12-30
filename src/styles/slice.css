@@ -126,10 +126,9 @@
     min-height: 0;
     overflow-y: auto;
     scrollbar-gutter: stable;
-    padding: 0 6px 6px 12px;
+    padding: 0 0 18px 12px;
 }
-.tps-list::-webkit-scrollbar { width: 6px; }
-.tps-list::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--tp-ink) 35%, transparent); border-radius: 9px; }
+.tps-list::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--tp-ink) 35%, transparent); }
 .tps-strip {
     display: grid;
     grid-template-columns: 40px minmax(0, 1fr);

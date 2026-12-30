@@ -65,6 +65,11 @@ export const ICONS = {
     out: lineIcon(14, `<path d="M5.5 10.5l5-5M6.25 5.25h4.5v4.5"/>`),
     info: lineIcon(13, `<circle cx="8" cy="8" r="6.25"/><path d="M8 7.5v3.6M8 4.9v.1"/>`),
     stats: lineIcon(16, `<path d="M3.25 13V9M8 13V3M12.75 13V6.5"/>`),
+    playFull: `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 2.9a.8.8 0 0 1 1.2-.7l7.6 5.1a.85.85 0 0 1 0 1.4l-7.6 5.1a.8.8 0 0 1-1.2-.7z"/></svg>`,
+    pauseFull: `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="2.5" width="3.2" height="11" rx="1"/><rect x="9.3" y="2.5" width="3.2" height="11" rx="1"/></svg>`,
+    // Playlists behind each other. Solid, to stand next to a number.
+    stack: `<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="1.5" width="8" height="1.7" rx=".85"/><rect x="2.75" y="4.3" width="10.5" height="1.7" rx=".85"/><rect x="1.5" y="7.1" width="13" height="7.4" rx="2"/></svg>`,
+    crown: lineIcon(16, `<path d="M2.25 4.75 5 7.5l3-4.75 3 4.75 2.75-2.75-1.25 6.5h-9zM3.5 13.75h9"/>`),
     filter: lineIcon(16, `<path d="M2.25 4h11.5M4.5 8h7M6.75 12h2.5"/>`),
     sort: lineIcon(16, `<path d="M5 3v10M2.5 10.5 5 13l2.5-2.5M11 13V3M8.5 5.5 11 3l2.5 2.5"/>`),
     library: lineIcon(16, `<path d="M3 2.75v10.5M6.5 2.75v10.5M9.75 3.1l3.4 9.9"/>`),
@@ -127,6 +132,8 @@ export const ICONS = {
     lockClosed: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7.25" rx="1.75" fill="currentColor"/><path d="M5.25 7V4.75a2.75 2.75 0 0 1 5.5 0V7"/></svg>`,
     open: lineIcon(16, `<path d="M6 3.5H3.5v9h9V10M9 2.5h4.5V7M13.5 2.5 7.5 8.5"/>`),
     v0: `<svg width="34" height="34" viewBox="0 0 256 256" fill="currentColor" role="img" aria-label="V0 Visualizer"><path d="${V0_PATH}"/></svg>`,
+    // The app icon of V0 Visualizer
+    v0Tile: `<svg viewBox="0 0 192 192"><defs><linearGradient id="tp-v0-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#74a291"/><stop offset=".5" stop-color="#1f5342"/><stop offset="1" stop-color="#14382c"/></linearGradient></defs><rect width="192" height="192" rx="44" fill="url(#tp-v0-tile)"/><svg x="47" y="60" width="98" height="72" viewBox="26.1 52.4 204.0 151.3"><path d="${V0_PATH}" fill="#f3eee4"/></svg></svg>`,
     done: lineIcon(18, `<path d="M3 8.5l3.4 3.4L13 4.8"/>`),
     back: lineIcon(
         18,

@@ -38,7 +38,6 @@ export default {
     selectAll: "Select all",
     deselectAll: "Deselect all",
     likedSongs: "Liked Songs",
-    likedBadge: "Liked",
     cancel: "Cancel",
     removeCount: "Remove ({count})",
     removing: "Removing...",
@@ -55,6 +54,20 @@ export default {
     restoredSuccess: '"{name}" restored to its previous locations.',
     restoredPartial: "Could not restore to: {list}",
     deleteRecord: "Delete record",
+    deleteAsk: "Delete this record for good?",
+    didRemove: "Removed",
+    didMove: "Moved",
+    didAdd: "Added",
+    details: "Details",
+    historyOpen: "Can be undone",
+    historyRemoved: "Removed",
+    historyMoved: "Moved",
+    historyAdded: "Added",
+    whenLabel: "When",
+    whenAll: "Any time",
+    whenToday: "Today",
+    whenDays: "Last {count} days",
+    filterOff: "Remove filter: {name}",
     exportJson: "Export JSON",
     exportSuccess: "History exported as JSON.",
     exportError: "Export failed.",
@@ -282,6 +295,18 @@ export default {
     shortcutDesc: "Opens and closes the panel for the current track",
     shortcutHint: "Press the new key. Backspace turns it off, Esc cancels.",
     shortcutOff: "Off",
+    coverLabel: "Click on a song's cover",
+    coverDesc:
+        "The same on every page. The covers of playlists always open the playlist.",
+    coverTwice: "Open it, then play on the second click",
+    coverOpen: "Only open it in Spotify",
+    coverBoth: "Open it and play",
+    coverPlay: "Only play",
+    behaviorSection: "Behavior",
+    shortcutsSection: "Shortcuts",
+    resumeLabel: "Pick up where you left off",
+    resumeDesc:
+        "Closed the panel by accident? Open it again within {count} seconds and it is just as it was.",
     skipLabel: "Skip after removing",
     skipDesc: "Plays the next track when you remove the one that is playing",
     copyStays: "Stays",
@@ -363,6 +388,18 @@ export default {
         "Notices changes in Spotify|If an update of Spotify takes away something the extension needs, it tells you what is missing.",
     logSmall151:
         "Small fixes|A list that appears under a resting mouse no longer takes the keyboard focus. The number of songs has its note icon back.",
+    logRanking:
+        "Most saved|A new page ranks the songs that are in the most of your playlists, as a list or a grid. It has its own icon and key, so the pages after it moved on by one: 1 to 7.",
+    logNewHistory:
+        "A new history|Every entry says what was done, to which songs and in which playlists. Click it for the details. Filter by action or time, sort it, and search for any song in it.",
+    logCover:
+        "Play from the panel|Click the cover of a song to open it in Spotify, and once more to play it. The settings let you choose what a click does.",
+    logResume:
+        "Closed by accident?|Open the panel again within 15 seconds and it is just as it was. You can turn this off in the settings.",
+    logPages:
+        "Tidier settings|They now have four pages. The version and the feedback form are always at the bottom.",
+    logSmall160:
+        "Song names and scrolling|Lists of removed songs no longer say “Unknown Track” when Spotify is busy. The scroll bar is easier to grab, and lists fade out softly at the edges.",
     logWhole:
         "Nothing is removed on a guess|If Spotify sends only part of a playlist, it is read again. If it still cannot be read in full, nothing is removed from it and you see a warning. The playlists are read once more after this update.",
     logMac:
@@ -386,6 +423,14 @@ export default {
         "Clear the index? Your playlists, locks and history stay. The next scan takes longer.",
     indexCleared: "Playlist index cleared.",
     tabStats: "Statistics",
+    mostSaved: "Most saved",
+    mostSavedInfo:
+        "The songs that are in the most of your playlists, from two playlists up. Liked Songs only counts when you switch it on. Click a song to see its playlists. Click a small cover to open that playlist at the song.",
+    playSong: "Play",
+    pauseSong: "Pause",
+    mostSavedFrom: "In {count} or more playlists",
+    mostSavedUnliked: "Not in Liked Songs",
+    mostSavedEmpty: "No song is in more than one playlist yet.",
     statsSince: "Since {date}",
     statsTotal: "places cleared in total",
     statSongsRemoved: "Songs removed",

@@ -2,6 +2,8 @@ import { IS_MAC, MAX_YEARS, PREFS_STORAGE_KEY } from "../constants.js";
 import { LANGUAGE_NAMES } from "../i18n/languages.js";
 import { ACCENTS, DEFAULT_ACCENT } from "./accents.js";
 
+// What a click on the cover of a song does. "twice": open it, and play it on the next.
+export const COVER_CLICKS = ["twice", "open", "both", "play"];
 const LIST_SORTS = ["name", "own", "spotify", "played", "added", "size"];
 
 // On a Mac, Ctrl+Space belongs to the system: it switches the keyboard language.
@@ -31,6 +33,9 @@ export function readPrefs(saved) {
         showLockMark: saved?.showLockMark !== false,
         checkUpdates: saved?.checkUpdates !== false,
         playlistView: saved?.playlistView === "list" ? "list" : "grid",
+        coverClick: COVER_CLICKS.includes(saved?.coverClick) ? saved.coverClick : "twice",
+        rankingView: saved?.rankingView === "grid" ? "grid" : "list",
+        rankingLiked: saved?.rankingLiked === true, // Liked Songs counts there
         ticksView: saved?.ticksView === "grid" ? "grid" : "list",
         ticksRecent: saved?.ticksRecent !== false, // is "Recently used" open
         listSort: LIST_SORTS.includes(saved?.listSort) ? saved.listSort : "name",
@@ -39,6 +44,7 @@ export function readPrefs(saved) {
         listOrder: Array.isArray(saved?.listOrder)
             ? saved.listOrder.filter((key) => typeof key === "string")
             : [],
+        resumePanel: saved?.resumePanel !== false, // a panel closed by accident
         skipAfterRemove: saved?.skipAfterRemove === true,
         findVersions: saved?.findVersions !== false,
         sharedOff: saved?.sharedOff === true,

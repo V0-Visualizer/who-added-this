@@ -11,9 +11,11 @@ import powerBar from "./power-bar.css";
 import guideAndNews from "./guide-and-news.css";
 import duplicates from "./duplicates.css";
 import playlists from "./playlists.css";
+import covers from "./covers.css";
 import history from "./history.css";
 import locks from "./locks.css";
 import stats from "./stats.css";
+import mostSaved from "./most-saved.css";
 import support from "./support.css";
 import easterEgg from "./easter-egg.css";
 import settings from "./settings.css";
@@ -36,6 +38,7 @@ const css = [
     guideAndNews,
     duplicates,
     playlists,
+    covers,
     history,
     locks,
     stats,
@@ -46,6 +49,7 @@ const css = [
     slice,
     cleanup,
     ticks,
+    mostSaved,
     bin,
     slider,
 ].join("\n");

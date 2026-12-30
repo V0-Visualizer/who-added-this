@@ -1,183 +1,114 @@
 import { notifyRestored, restoreEntry } from "../changes/restore.js";
 import { LIKED_KEY } from "../constants.js";
 import { clearHistory, deleteHistoryEntry, importHistory, loadHistory } from "../history.js";
-import { t } from "../i18n/index.js";
+import { activeLocaleTag, t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
+import { searchable } from "../lists/search.js";
 import { updateOverlay } from "../overlay/state.js";
 import { playlistIndex } from "../playlist-index/index.js";
-import { formatDate, getIdFromUri } from "../spotify/tracks.js";
+import { learnTracks } from "../playlist-index/track-details.js";
+import { getIdFromUri } from "../spotify/tracks.js";
 import { CLEANUP_KINDS } from "./cleanup/pills.js";
-import { formatYears } from "./format.js";
+import { nameOf, Peek, usePeek, useRoom } from "./covers.js";
 import { Header } from "./header.js";
-import { adderName } from "./menus.js";
+import { describeCleanup, HistoryCard, placesIn, songIn, songsIn } from "./history-card.js";
+import { PickMenu } from "./menus.js";
 import { EmptyState, Footer, svgNode } from "./parts.js";
-import { OpenHint, openProps } from "./place-row.js";
 import { findByKey, goalOf, useToss } from "./purge/toss.js";
 import { h, useEffect, useRef, useState } from "./react.js";
-import { songsOf } from "./songs.js";
 
-// How a cleanup chose its tracks: [icon, name of the kind, [icon, filter]...].
-// Older entries do not say.
-function describeCleanup({ cleanup }) {
-    if (!cleanup) return null;
-    const { kind, years, year, by, kept: keeper } = cleanup;
-    const [, icon, label] = CLEANUP_KINDS.find(([id]) => id === kind);
-    const filters = [];
-    if (Number.isInteger(year)) filters.push([ICONS.clock, t("periodIn", { year })]);
-    else if (years) {
-        filters.push([ICONS.clock, t("periodOlder", { years: formatYears(years) })]);
-    }
-    if (by) {
-        filters.push([ICONS.people, adderName(by)]);
-    }
-    if (keeper) filters.push([ICONS.shield, `${t("copyStays")}: ${keeper}`]);
-    return { icon, label: t(label), filters };
+// Which entries a choice of the filter shows
+const hasAdded = ({ addedTo, addedToLiked }) =>
+    addedToLiked?.length > 0 || Boolean(addedTo?.some(({ uris }) => uris.length > 0));
+const SHOWN = {
+    all: () => true,
+    undoable: (e) => !e.restored,
+    restored: (e) => Boolean(e.restored),
+    removed: (e) => !e.movedTo && (e.removedFromLiked || e.removedFromPlaylists?.length > 0),
+    moved: (e) => Boolean(e.movedTo),
+    added: hasAdded,
+    ...Object.fromEntries(CLEANUP_KINDS.map(([kind]) => [kind, (e) => e.cleanup?.kind === kind])),
+};
+
+// From when on: 0 is always, 1 is today.
+const DAYS = [0, 1, 7, 30, 90];
+const sinceOf = (days) => (days === 0 ? -Infinity : new Date().setHours(0, 0, 0, 0) - (days - 1) * 864e5);
+const daysName = (days) =>
+    days === 0 ? t("whenAll") : days === 1 ? t("whenToday") : t("whenDays", { count: days });
+
+// How many entries are drawn at once. More come while scrolling.
+const ROWS = 60;
+// How many tracks of an entry its card names
+const NAMES_SHOWN = 8;
+
+// "Today", "Yesterday", or the date
+function dayName(time) {
+    const at = (ms) => new Date(ms).setHours(0, 0, 0, 0);
+    const ago = Math.round((at(Date.now()) - at(time)) / 864e5);
+    const locale = activeLocaleTag || "en";
+    const isRecent = ago === 0 || ago === 1;
+    const name = isRecent
+        ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-ago, "day")
+        : new Date(time).toLocaleDateString(locale, {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: at(time) < new Date().setMonth(0, 1) - 864e5 ? "numeric" : undefined,
+          });
+    return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
 }
 
-function HistoryCard({ entry, busy, onRestore, onDelete }) {
-    const cleanup = describeCleanup(entry);
-    const name = [cleanup?.label, entry.track?.name || t("unknownTrack")]
+// The first entries, below the names of their days: { name, count, entries }, count is
+// for the whole day. Sorted by name they are one list.
+function daysOf(entries, sort, limit) {
+    if (sort !== "newest" && sort !== "oldest") {
+        return [{ name: null, entries: entries.slice(0, limit) }];
+    }
+    const days = [];
+    entries.forEach((entry, i) => {
+        const start = new Date(entry.timestamp).setHours(0, 0, 0, 0);
+        if (days.at(-1)?.start !== start) {
+            days.push({ start, name: dayName(start), count: 0, entries: [] });
+        }
+        const day = days.at(-1);
+        day.count++;
+        if (i < limit) day.entries.push(entry);
+    });
+    return days.filter(({ entries }) => entries.length > 0);
+}
+
+// Stays chosen while Spotify is open. The filters do not, so nothing seems lost.
+let lastSort = "newest";
+
+// What a search looks through
+const textOf = (entry) =>
+    [
+        entry.track?.name,
+        entry.track?.artists,
+        ...songsIn(entry).flatMap((uri) => {
+            const song = songIn(entry, uri);
+            return song ? [song.name, song.artists] : [];
+        }),
+        ...(describeCleanup(entry)?.words || []),
+        ...placesIn(entry).map(nameOf),
+    ]
         .filter(Boolean)
-        .join(" • ");
-    const [expanded, setExpanded] = useState(false);
-    const playlists = entry.removedFromPlaylists || [];
-    const added = [
-        ...(entry.addedToLiked?.length > 0 ? [{ uri: LIKED_KEY, name: t("likedSongs") }] : []),
-        ...(entry.addedTo || []).filter(({ uris }) => uris.length > 0),
-    ];
-    // Only fold when it saves more than one tag.
-    const shown = expanded || playlists.length <= 5 ? playlists : playlists.slice(0, 4);
+        .join("\n");
 
-    return h(
-        "div",
+// A filter that is on. One click and it is off.
+const Chosen = ({ text, onClear }) =>
+    h(
+        "button",
         {
-            className: `tp-history-card${entry.restored ? " tp-history-restored" : ""}`,
-            "data-entry": entry.id,
+            type: "button",
+            className: "tp-pill",
+            "aria-label": t("filterOff", { name: text }),
+            title: t("filterOff", { name: text }),
+            onClick: onClear,
         },
-        h(
-            "div",
-            { className: "tp-history-top" },
-            h(
-                "span",
-                entry.track?.uri
-                    ? { className: "tp-open", ...openProps(entry.track.uri) }
-                    : null,
-                entry.track?.imageUrl
-                    ? h("img", {
-                          className: "tp-cover tp-cover-sm",
-                          src: entry.track.imageUrl,
-                          alt: "",
-                      })
-                    : h(
-                          "div",
-                          { className: "tp-cover tp-cover-sm tp-cover-icon" },
-                          svgNode(
-                              cleanup?.icon || (entry.track?.uri ? ICONS.track : ICONS.trash)
-                          )
-                      ),
-                entry.track?.uri ? h(OpenHint) : null
-            ),
-            h(
-                "div",
-                { className: "tp-title-wrap" },
-                h(
-                    "div",
-                    { className: "tp-title-line" },
-                    h("div", { className: "tp-title tp-title-sm", title: name }, name),
-                    songsOf({ uris: entry.track?.uris })
-                ),
-                h(
-                    "div",
-                    { className: "tp-subtitle" },
-                    [formatDate(entry.timestamp), entry.track?.artists]
-                        .filter(Boolean)
-                        .join(" • ")
-                )
-            ),
-            entry.restored
-                ? h("span", { className: "tp-pill tp-pill-restored" }, t("restoredBadge"))
-                : h(
-                      "button",
-                      {
-                          type: "button",
-                          className: "tp-btn tp-btn-primary tp-btn-xs",
-                          disabled: busy,
-                          title: t("undoTooltip"),
-                          onClick: onRestore,
-                      },
-                      svgNode(busy ? ICONS.spinner : ICONS.undo),
-                      h("span", { className: "tp-undo-word" }, t("undo"))
-                  ),
-            h(
-                "button",
-                {
-                    type: "button",
-                    className: "tp-icon-btn tp-icon-btn-sm",
-                    title: t("deleteRecord"),
-                    "aria-label": t("deleteRecord"),
-                    disabled: busy,
-                    onClick: onDelete,
-                },
-                svgNode(ICONS.close)
-            )
-        ),
-        h(
-            "div",
-            { className: "tp-history-tags" },
-            ...(cleanup?.filters || []).map(([icon, text]) =>
-                h(
-                    "span",
-                    { key: text, className: "tp-pill tp-pill-filter" },
-                    svgNode(icon),
-                    text
-                )
-            ),
-            entry.removedFromLiked
-                ? h("span", { className: "tp-pill" }, svgNode(ICONS.heart), t("likedBadge"))
-                : null,
-            ...shown.map((pl) =>
-                h(
-                    "button",
-                    {
-                        key: pl.uri,
-                        type: "button",
-                        className: "tp-pill",
-                        ...openProps(pl.uri, entry.restored ? entry.track?.uri : undefined),
-                    },
-                    pl.count > 1 ? `${pl.name} ×${pl.count}` : pl.name
-                )
-            ),
-            ...added.map((pl) =>
-                h(
-                    "span",
-                    { key: `+${pl.uri}`, className: "tp-pill tp-pill-added" },
-                    svgNode(ICONS.plus),
-                    t("addedTag", { name: pl.name })
-                )
-            ),
-            entry.movedTo
-                ? h(
-                      "span",
-                      { className: "tp-pill" },
-                      svgNode(ICONS.move),
-                      t("movedTag", { name: entry.movedTo.name })
-                  )
-                : null,
-            shown.length < playlists.length
-                ? h(
-                      "button",
-                      {
-                          type: "button",
-                          className: "tp-pill",
-                          "aria-expanded": false,
-                          onClick: () => setExpanded(true),
-                      },
-                      `+${playlists.length - shown.length}`
-                  )
-                : null
-        )
+        text,
+        svgNode(ICONS.close)
     );
-}
 
 export function HistoryView({ undo, onDragStart }) {
     const [entries, setEntries] = useState(() => loadHistory());
@@ -187,6 +118,13 @@ export function HistoryView({ undo, onDragStart }) {
     const fileRef = useRef(null);
     const mainRef = useRef(null);
     const toss = useToss();
+    const peek = usePeek();
+    const [shown, setShown] = useState("all");
+    const [days, setDays] = useState(0);
+    const [sort, setSort] = useState(lastSort);
+    const [limit, setLimit] = useState(ROWS);
+    const [, redraw] = useState(null);
+    const [room, listRef] = useRoom();
 
     // The search bar asks for it.
     useEffect(() => {
@@ -230,19 +168,60 @@ export function HistoryView({ undo, onDragStart }) {
         };
     }
 
-    const q = query.trim().toLowerCase();
-    const filtered = q
-        ? entries.filter((e) =>
-              [
-                  e.track?.name,
-                  e.track?.artists,
-                  describeCleanup(e)?.label,
-                  ...(e.removedFromPlaylists || []).map((p) => p.name),
-                  e.movedTo?.name,
-                  ...(e.addedTo || []).map((p) => p.name),
-              ].some((text) => (text || "").toLowerCase().includes(q))
-          )
-        : entries;
+    const words = searchable(query).split(/\s+/).filter(Boolean);
+    const since = sinceOf(days);
+    const inTime = entries.filter((e) => e.timestamp >= since);
+    const wanted = inTime.filter((e) => SHOWN[shown](e));
+    const filtered = words.length
+        ? wanted.filter((e) => {
+              const text = searchable(textOf(e));
+              return words.every((word) => text.includes(word));
+          })
+        : [...wanted];
+    if (sort !== "newest") {
+        const { compare } = new Intl.Collator(activeLocaleTag || "en");
+        const read = (entry, key) => songIn(entry, songsIn(entry)[0] || "")?.[key] || "";
+        const by = (key) => (a, b) => compare(read(a, key), read(b, key));
+        filtered.sort(
+            {
+                oldest: (a, b) => a.timestamp - b.timestamp,
+                title: by("name"),
+                artist: by("artists"),
+            }[sort]
+        );
+    }
+
+    const drawn = filtered.slice(0, limit);
+
+    // The names for the cards. A search looks through all tracks of an entry.
+    const searching = query.trim() !== "";
+    useEffect(() => {
+        let alive = true;
+        const uris = (searching ? entries : drawn).flatMap((entry) =>
+            songsIn(entry)
+                .slice(0, searching ? undefined : NAMES_SHOWN)
+                .filter((uri) => !songIn(entry, uri))
+        );
+        learnTracks(uris, () => alive && redraw({})).catch(() => {});
+        return () => {
+            alive = false;
+        };
+    }, [searching, entries, shown, days, sort, limit]);
+
+    const choice = (id, label, icon) => [id, label, icon, inTime.filter(SHOWN[id]).length];
+    const choices = [
+        ["all", t("filterAll"), ICONS.history, inTime.length],
+        choice("undoable", t("historyOpen"), ICONS.undo),
+        choice("restored", t("restoredBadge"), ICONS.done),
+        choice("removed", t("historyRemoved"), ICONS.minus),
+        choice("moved", t("historyMoved"), ICONS.move),
+        choice("added", t("historyAdded"), ICONS.plus),
+        // Only the cleanups that are there
+        ...CLEANUP_KINDS.filter(([kind]) => entries.some(SHOWN[kind])).map(
+            ([kind, icon, label]) => choice(kind, t(label), icon)
+        ),
+    ];
+    const isFiltered = shown !== "all" || days !== 0;
 
     async function handleRestore(entry) {
         if (restoringId) return;
@@ -304,7 +283,7 @@ export function HistoryView({ undo, onDragStart }) {
         Spicetify.showNotification(t("historyCleared"));
     }
 
-    const totalPlaylistRemovals = entries.reduce(
+    const totalPlaylistRemovals = filtered.reduce(
         (acc, item) => acc + (item.removedFromPlaylists?.length || 0),
         0
     );
@@ -315,7 +294,7 @@ export function HistoryView({ undo, onDragStart }) {
         h(Header, {
             title: t("tabHistory"),
             subtitle: t("historySummary", {
-                tracks: entries.length,
+                tracks: filtered.length,
                 playlists: totalPlaylistRemovals,
             }),
             onDragStart,
@@ -323,7 +302,7 @@ export function HistoryView({ undo, onDragStart }) {
         entries.length > 0
             ? h(
                   "div",
-                  { className: "tp-search-wrap" },
+                  { className: "tp-lists-tools" },
                   h(
                       "div",
                       { className: "tp-search-box" },
@@ -348,12 +327,75 @@ export function HistoryView({ undo, onDragStart }) {
                                 svgNode(ICONS.close)
                             )
                           : null
-                  )
+                  ),
+                  h(PickMenu, {
+                      className: "tp-lists-filter",
+                      icon: ICONS.filter,
+                      title: t("filterLabel"),
+                      choices,
+                      value: shown,
+                      bare: true,
+                      on: shown !== "all",
+                      onChange: setShown,
+                  }),
+                  h(PickMenu, {
+                      className: "tp-when",
+                      icon: ICONS.clock,
+                      title: t("whenLabel"),
+                      choices: DAYS.map((count) => [
+                          count,
+                          daysName(count),
+                          count === 0 ? ICONS.history : ICONS.clock,
+                          entries.filter((e) => e.timestamp >= sinceOf(count)).length,
+                      ]),
+                      value: days,
+                      bare: true,
+                      on: days !== 0,
+                      onChange: setDays,
+                  }),
+                  h(PickMenu, {
+                      className: "tp-sort",
+                      icon: ICONS.sort,
+                      title: t("sortLabel"),
+                      choices: [
+                          ["newest", t("sortNewest"), ICONS.clock],
+                          ["oldest", t("sortOldest"), ICONS.history],
+                          ["title", t("sortTitle"), ICONS.list],
+                          ["artist", t("sortArtist"), ICONS.people],
+                      ],
+                      value: sort,
+                      bare: true,
+                      on: sort !== "newest",
+                      onChange: (next) => setSort((lastSort = next)),
+                  })
               )
             : null,
         h(
             "div",
-            { className: "tp-scroll" },
+            {
+                className: "tp-scroll",
+                ref: listRef,
+                onScroll: ({ currentTarget: el }) => {
+                    peek.show(null);
+                    const left = el.scrollHeight - el.scrollTop - el.clientHeight;
+                    if (left < 600 && limit < filtered.length) setLimit(limit + ROWS);
+                },
+            },
+            isFiltered
+                ? h(
+                      "div",
+                      { className: "tp-history-chosen" },
+                      shown !== "all"
+                          ? h(Chosen, {
+                                text: choices.find(([id]) => id === shown)?.[1],
+                                onClear: () => setShown("all"),
+                            })
+                          : null,
+                      days !== 0
+                          ? h(Chosen, { text: daysName(days), onClear: () => setDays(0) })
+                          : null
+                  )
+                : null,
             filtered.length === 0
                 ? h(
                       EmptyState,
@@ -361,16 +403,32 @@ export function HistoryView({ undo, onDragStart }) {
                           ? { icon: ICONS.emptyHistory, text: t("historyEmpty") }
                           : { icon: ICONS.emptySearch, text: t("historyNoMatch") }
                   )
-                : filtered.map((entry) =>
-                      h(HistoryCard, {
-                          key: entry.id,
-                          entry,
-                          busy: restoringId === entry.id,
-                          onRestore: () => handleRestore(entry),
-                          onDelete: () => setEntries(deleteHistoryEntry(entry.id)),
-                      })
+                : daysOf(filtered, sort, limit).map(({ name, count, entries: list }) =>
+                      h(
+                          "section",
+                          { key: name || "all", className: "tp-history-day" },
+                          name ? h("h3", null, name, h("small", null, count)) : null,
+                          h(
+                              "div",
+                              null,
+                              list.map((entry) =>
+                                  h(HistoryCard, {
+                                      key: entry.id,
+                                      entry,
+                                      busy: restoringId === entry.id,
+                                      room,
+                                      peek,
+                                      words,
+                                      withDate: !name,
+                                      onRestore: () => handleRestore(entry),
+                                      onDelete: () => setEntries(deleteHistoryEntry(entry.id)),
+                                  })
+                              )
+                          )
+                      )
                   )
         ),
+        h(Peek, { handle: peek }),
         toss.tray,
         h(
             Footer,

@@ -49,6 +49,8 @@
 /* Above the slider: where it goes, and who else loses it */
 .tp-options { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 33px; padding: 6px 14px 0; flex-shrink: 0; }
 .tp-options + .tps-dock { padding-top: 6px; }
+/* Above the line of the footer, with as much room below as above, in line with the rows. */
+.tp-main:not(.tp-copies) > .tp-options:has(+ .tp-footer) { height: auto; padding: 9px 10px 9px 8px; }
 .tp-option {
     min-width: 0;
     height: 26px;
@@ -193,7 +195,7 @@ button.tp-title-tab { padding-inline: 0; border: 0; background: none; color: var
 .tp-options .tp-copies-done { flex: 1; min-width: 0; padding: 0; }
 .tp-options .tp-copies-done b { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tp-copies .tp-scroll { scrollbar-gutter: stable; }
-.tps .tp-copies > .tp-scroll { padding-inline-end: 8px; }
+.tps .tp-copies > .tp-scroll { padding-inline-end: 0; }
 /* The song and the cleanup have equally high headers. */
 .tps .tps-head, .tps .tp-copies > .tp-header { height: 96px; box-sizing: border-box; }
 @container tp-panel (max-height: 380px) {
