@@ -64,12 +64,13 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 
 - **Lock playlists.** A locked playlist starts unticked and asks before you tick it. Lock it with the padlock in the Playlists tab or on its row. Its page in Spotify shows a small lock.
 - **One place to clean up.** The Cleanup tab shows how much there is of each kind. Apart from exact duplicates, nothing is ticked for you, and everything can be undone. Apart from duplicates, you can also move what you ticked to another playlist instead of removing it.
+- **Ignore playlists.** Some playlists are only there for a tool or a test. The crossed-out eye in the Playlists tab leaves one out everywhere: it counts in no number, shows up on no page and is never changed. History keeps what you did there, and undo still works. The settings show which ones are ignored, and the Ignored page brings them back.
 - **Find duplicates.** See which copy stays and which ones go, then clean every playlist at once or a single one. Locked playlists are listed but never touched.
 - **Find other versions.** A single, an album version and a remaster of one song are framed together, with album and length. You can turn this off in the settings.
 - **Unplayable and forgotten tracks.** Tracks Spotify can no longer play, and tracks added long ago: pick any number of years, or one calendar year. Keep a forgotten one and it is not asked about again. The kept ones are listed there and in the Playlists tab, where you can put them back.
 - **Compare two playlists.** See the tracks they share. The shield marks the playlist that keeps them, the bin the one that loses them.
 - **Shared playlists are marked.** A note next to the slider says when a removal counts for everyone. A setting lets shared playlists start unticked. Duplicates and Compare leave shared playlists and those of other people alone until you allow it. Until then they are grey, and duplicates list them last.
-- **Most saved.** The songs that are in the most of your playlists, ranked. Click one to see which playlists it is in.
+- **Most saved.** The songs that are in the most of your playlists, ranked. Click one to see which playlists it is in. Liked Songs can count too, and locked playlists can be hidden.
 - **Play from the panel.** Click the cover of a song to open it in Spotify, and once more to play it. A setting lets one click do both, or only one of them.
 - **Closed by accident?** Open the panel again within 15 seconds and it is just as it was: the same page, search, ticks and place in the list. You can turn this off in the settings.
 - **Statistics.** How much you cleared, on which days, and which playlists needed it most. Every new week starts with a look back at the last one.

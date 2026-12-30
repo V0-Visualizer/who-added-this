@@ -11,12 +11,14 @@ import {
 import { t } from "../i18n/index.js";
 import { markCurrentLiked } from "../in-spotify/current-liked.js";
 import { playlistIndex } from "../playlist-index/index.js";
-import { isProtected } from "../settings/prefs.js";
+import { isIgnored, isProtected } from "../settings/prefs.js";
 import { stats } from "../settings/stats.js";
 import { badgeChanged } from "../signals.js";
 import { chunks, LIKED_CHUNK, readLiked, removeFromLiked } from "../spotify/liked.js";
 import { getPlaylistItems, removeFromPlaylist, urisOf } from "../spotify/playlists.js";
 import { getIdFromUri } from "../spotify/tracks.js";
+
+const isLeftAlone = (uri) => isProtected(uri) || isIgnored(uri);
 
 // Returns { entry, removed, failures, target, moveFailed }. With a target the tracks
 // are added there first. If that fails, they stay where they are.
@@ -84,6 +86,7 @@ export async function purgeTrack(
     }
 
     for (const pl of playlists) {
+        if (isIgnored(pl.uri)) continue; // since the page was opened
         onStep(pl.uri, "working");
         try {
             const { occurrences, runs } = await getFreshOccurrences(pl, track);
@@ -135,7 +138,7 @@ export async function purgeGroups(groups, cleanup, pick, describe, onStep, targe
 
     if (target) {
         // What is in the target already stays there.
-        groups = groups.filter(({ uri }) => uri !== target.uri && !isProtected(uri));
+        groups = groups.filter(({ uri }) => uri !== target.uri && !isLeftAlone(uri));
         entry.track = describe(groups.flatMap(({ tracks }) => tracks));
         try {
             if (groups.length > 0) await addMoved(entry, target);
@@ -146,7 +149,7 @@ export async function purgeGroups(groups, cleanup, pick, describe, onStep, targe
     }
 
     for (const group of groups) {
-        if (isProtected(group.uri)) continue;
+        if (isLeftAlone(group.uri)) continue;
         const { track } = entry;
         try {
             const items = await getPlaylistItems(group.uri);

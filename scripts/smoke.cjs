@@ -331,7 +331,7 @@ const scenarios = {
             await page.waitForSelector(".tp-diag-text");
             const text = await page.textContent(".tp-diag-text");
             assert.match(text, /Spicetify 2\.46\.7/);
-            assert.match(text, /Index: 5 playlists, 2 songs, 9 entries/);
+            assert.match(text, /Index: 5 playlists \(0 ignored\), 2 songs, 9 entries/);
             assert.match(text, /could not be read: 1/);
             assert.match(text, /Other extensions: loop\.js, sort-play\.js/);
             assert.match(text, /Missing in Spotify: nothing\nNot there, but not needed: PlaylistAPI\.getMetadata/);
@@ -684,8 +684,7 @@ const scenarios = {
         await page.focus(".tp-pl");
         await page.keyboard.press("p");
         await page.fill(".tp-search-input", "");
-        await page.click(".tp-lists-filter > button");
-        await page.click('.tp-menu-row:has-text("Only locked")');
+        await page.click('.tp-title-tabs [aria-label="Locked"]');
         assert.equal(await page.locator(".tp-pl").count(), 3);
         await page.click('[aria-label="Show as list"]');
         await page.click('.tp-pl-list .tp-pl:has-text("Gym rotation") .tp-lock');
@@ -1188,7 +1187,7 @@ const scenarios = {
         assert.equal(await page.locator(mark).count(), 0);
         await page.evaluate(() => visit("/playlist/Gymrotation"));
         await page.click(mark);
-        await page.waitForSelector(".tp-lists");
+        await page.waitForSelector('.tp-lists .tp-title:text-is("Locked")');
         await page.click('.tps [aria-label="Settings"]');
         await page.click('[data-topic="controls"]');
         await page.click('.tp-setting:has-text("Lock on playlist pages")');
@@ -1989,7 +1988,7 @@ const scenarios = {
 
             // The kept track is in the Playlists tab too, and can be put back there.
             await page.click('.tp-panel [aria-label="Playlists"]');
-            await page.click('.tp-title-tab:text-is("Kept")');
+            await page.click('.tp-title-tabs [aria-label="Kept"]');
             await page.fill(".tp-search-input", "old");
             await page.click('.tps-strip:has-text("Old One") .tp-item-action');
             await rows(0);
@@ -2375,7 +2374,7 @@ const scenarios = {
         await page.keyboard.press("m");
         assert.match(await page.textContent('.tp-setting:has-text("Shortcut for adding")'), /M$/);
         await page.click('.tp-setting:has-text("All shortcuts")');
-        assert.equal(await page.locator(".tp-guide-rows > div").count(), 17);
+        assert.equal(await page.locator(".tp-guide-rows > div").count(), 18);
         await page.keyboard.press("2");
         assert.equal(await page.locator(".tp-guide").count(), 1);
         await page.click(".tp-guide .tp-btn");
@@ -3316,7 +3315,7 @@ const scenarios = {
         const versions = (page) => page.locator(".tp-news h3").evaluateAll((all) =>
             all.map((el) => el.firstChild.textContent)
         );
-        const all = ["1.7.0", "1.6.2", "1.6.1", "1.6.0", "1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
+        const all = ["1.8.0", "1.7.0", "1.6.2", "1.6.1", "1.6.0", "1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
         const newer = (version) => all.slice(0, all.indexOf(version));
         const update = { who_added_this_update_v1: "{}" };
         // null: from a time when the version was not written down.
@@ -3830,6 +3829,92 @@ const scenarios = {
             await page.close();
         }
     },
+    "ignored playlists": async (browser) => {
+        const uri = (name) => `spotify:playlist:${name.replace(/\W/g, "")}`;
+        for (const storage of [{}, classic]) {
+            const first = await openMock(browser, { storage, resume: true });
+            let { page } = first;
+            const label = () => page.$eval("#tp-nowplaying-btn", (el) => el.textContent.trim());
+            const tab = (name) => page.click(`.tp-title-tabs [aria-label="${name}"]`);
+            await page.click(badge);
+            await page.waitForSelector(".tp-panel");
+            const before = await label();
+            await page.click('.tp-panel [aria-label="Playlists"]');
+            await page.waitForSelector(".tp-pl");
+            // Liked Songs has its own switches.
+            assert.equal(await page.locator('.tp-pl[aria-label="Liked Songs"] .tp-ignore').count(), 0);
+            // With the mouse, and with the key: the next card has the focus then.
+            await page.hover('.tp-pl[aria-label="Gym rotation"]');
+            await page.click('.tp-pl[aria-label="Gym rotation"] .tp-ignore');
+            // The first time the panel says what it means. Escape only closes that.
+            const note = ".tp-ignored-note";
+            await page.waitForSelector(`${note}:has-text("Gym rotation")`);
+            await page.keyboard.press("i"); // nothing behind it hears a key
+            assert.equal(await page.evaluate(() => mock.notifications.length), 0);
+            if (storage === classic) await page.keyboard.press("Escape");
+            else await page.click(`${note} .tp-btn`);
+            assert.equal(await page.locator(note).count(), 0);
+            assert.equal(await page.locator(".tp-panel").count(), 1);
+            await page.focus('.tp-pl[aria-label="Rainy Sunday"]');
+            await page.keyboard.press("i");
+            assert.equal(await page.locator(".tp-pl").count(), 5);
+            assert.equal(
+                await page.evaluate(() => document.activeElement.ariaLabel),
+                "Road trip 2026"
+            );
+            assert.equal(await page.locator(note).count(), 0, "only once");
+            // The badge counts two less.
+            await page.waitForFunction(
+                ([id, old]) => +document.querySelector(id).textContent.trim() === old - 2,
+                ["#tp-nowplaying-btn", +before]
+            );
+
+            // Nowhere: song page, tick boxes, ranking, cleanup, search bar, menu of Spotify.
+            const seen = async () => {
+                const text = await page.$eval(".tp-panel", (el) => el.innerHTML);
+                return /Gym rotation|Rainy Sunday/.test(text);
+            };
+            await page.click('[data-key="1"]');
+            await page.waitForSelector('[role="checkbox"]:has-text("Road trip 2026")');
+            assert.equal(await seen(), false);
+            await page.click('[data-key="3"]');
+            await page.waitForSelector(".tp-most-row");
+            assert.match(
+                await page.locator(".tp-most-row").first().getAttribute("aria-label"),
+                /Playlists: 3$/
+            );
+            assert.equal(await seen(), false);
+            await page.click('[data-key="4"]');
+            await page.waitForTimeout(100);
+            assert.equal(await seen(), false);
+
+            // After a restart too, and they are not even read.
+            ({ page } = await openMock(browser, { context: first.context }));
+            await page.click(badge);
+            await page.waitForSelector(".tp-panel");
+            const reads = await page.evaluate(() => JSON.stringify(mock.reads));
+            assert.ok(!reads.includes(uri("Gym rotation")) && !reads.includes("Gym rotation"));
+
+            // The settings name them and lead to the list, where they come back.
+            await page.click('[data-key="7"]');
+            await page.click('[data-topic="playlists"]');
+            assert.match(await page.textContent(".tp-ignored-row"), /Gym rotation, Rainy Sunday2/);
+            await page.click(".tp-ignored-row");
+            assert.equal(await page.locator(".tp-pl-ignored").count(), 2);
+            await page.click('.tp-pl-ignored[aria-label="Gym rotation"] .tp-ignore');
+            await page.focus('.tp-pl-ignored[aria-label="Rainy Sunday"]');
+            await page.keyboard.press("i");
+            await page.waitForSelector('.tp-empty:has-text("No playlist is ignored")');
+            await tab("Playlists");
+            await page.waitForSelector('.tp-pl[aria-label="Gym rotation"]');
+            await page.waitForSelector('.tp-pl[aria-label="Rainy Sunday"]');
+            await page.waitForFunction(
+                ([id, old]) => document.querySelector(id).textContent.trim() === old,
+                ["#tp-nowplaying-btn", before]
+            );
+            assert.deepEqual(first.errors, []);
+        }
+    },
     "songs in the most playlists": async (browser) => {
         for (const storage of [{}, classic]) {
             const { page, errors } = await openMock(browser, { storage });
@@ -3870,7 +3955,7 @@ const scenarios = {
             await page.hover(".tp-search-input");
             assert.equal(await page.locator(".tp-peek").count(), 0);
             // Liked Songs as one more, with its cover first
-            await page.click(".tp-most-liked");
+            await page.click(".tp-most-switch");
             await page.waitForFunction(() =>
                 /Playlists: 6$/.test(document.querySelector(".tp-most-row")?.ariaLabel)
             );
@@ -3878,7 +3963,18 @@ const scenarios = {
             const first = rows.first().locator(".tp-covers button");
             assert.equal(await first.count(), 6);
             assert.equal(await first.first().getAttribute("aria-label"), "Liked Songs");
-            await page.click(".tp-most-liked");
+            await page.click(".tp-most-switch");
+            assert.match((await read())[0], /Playlists: 5$/);
+            // Locked playlists only have a switch when there are some.
+            assert.equal(await page.locator(".tp-most-switch").count(), 1);
+            await page.click('.tp-panel [aria-label="Playlists"]');
+            await page.focus('.tp-pl[aria-label="Gym rotation"]');
+            await page.keyboard.press("p");
+            await page.click('[data-key="3"]');
+            await page.click('.tp-most-switch:has-text("Hide locked")');
+            assert.match((await read())[0], /Glass Harbour.*Playlists: 4$/);
+            assert.match((await read())[1], /Paper Lanterns.*Playlists: 4$/);
+            await page.click('.tp-most-switch:has-text("Hide locked")');
             assert.match((await read())[0], /Playlists: 5$/);
             // Filters, order and grid
             const pick = async (menu, name) => {

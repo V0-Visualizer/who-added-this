@@ -148,7 +148,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
     vm.runInNewContext(
         source.replace(
             end,
-            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, mostSaved, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, learnTracks, Spicetify, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, peopleLookup, findKept, findOthers, findIn, readPrefs, lastPlayed, yearsAdded, problems, compat, withoutNames, describeError };\n})();"
+            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, mostSaved, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, isIgnored, topPlaces, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, learnTracks, Spicetify, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, peopleLookup, findKept, findOthers, findIn, readPrefs, lastPlayed, yearsAdded, problems, compat, withoutNames, describeError };\n})();"
         ),
         context
     );
@@ -1834,4 +1834,64 @@ test("local files and episodes are never taken for tracks with the same number",
     assert.deepEqual(found("other"), []);
     assert.deepEqual(found("talk"), []);
     assert.deepEqual(found("one"), [TRACK]);
+});
+
+test("an ignored playlist counts nowhere, is never changed and can still be undone", async () => {
+    const app = load({
+        a: [row("1"), row("2")],
+        b: [row("3")],
+        c: [row("4")],
+    });
+    await app.playlistIndex.sync();
+    const all = app.playlistIndex.lookup(TRACK);
+    const done = await app.purgeTrack(track, {
+        liked: false,
+        playlists: all.filter(({ name }) => name === "a"),
+    });
+    const b = app.playlistIndex.playlists.get("spotify:playlist:b");
+    app.playlistIndex.ignore(app.playlistIndex.playlists.get("spotify:playlist:a"));
+    app.playlistIndex.ignore(b);
+    assert.equal(app.playlistIndex.getPlaylistCount(TRACK), 1);
+    assert.deepEqual(plain(app.recentPlaylists()), []);
+    assert.deepEqual(
+        plain(app.topPlaces({ playlists: { [b.uri]: { count: 3 }, x: { count: 1 } } }, 9)),
+        [["x", { count: 1 }]]
+    );
+    // An old page still has it in its list.
+    await app.purgeTrack(track, { liked: false, playlists: all.filter(({ name }) => name === "b") });
+    await app.purgePicked([{ ...b, tracks: [{ uri: TRACK, uid: "3", index: 0 }] }], { kind: "compare" });
+    assert.equal(app.playlists.b.length, 1);
+    // A sync does not bring it back, and neither does an undo that goes there.
+    await app.playlistIndex.sync({ force: true });
+    assert.deepEqual([...app.playlistIndex.playlists.keys()], ["spotify:playlist:c"]);
+    assert.deepEqual(plain(await app.restoreEntry(done.entry)), []);
+    assert.equal(app.playlists.a.length, 2);
+    await app.playlistIndex.sync();
+    assert.equal(app.playlistIndex.getPlaylistCount(TRACK), 1);
+    // Back again it is read anew, also what came in meanwhile.
+    app.playlists.b.push(row("5"));
+    await Promise.all([app.playlistIndex.sync(), app.playlistIndex.stopIgnoring(b.uri)]);
+    assert.equal(app.playlistIndex.lookup(TRACK).find(({ uri }) => uri === b.uri).count, 2);
+    assert.equal(app.isIgnored("spotify:playlist:a"), true);
+});
+
+test("a playlist that is ignored while it is read does not come in", async () => {
+    const app = load({ a: [row("1")], b: [row("2")] });
+    const reading = app.playlistIndex.sync();
+    app.playlistIndex.ignore({ uri: "spotify:playlist:a", name: "a" });
+    await reading;
+    assert.deepEqual([...app.playlistIndex.playlists.keys()], ["spotify:playlist:b"]);
+});
+
+test("the ranking can leave out locked playlists", async () => {
+    const app = load({ a: [row("1")], b: [row("2")], c: [row("3")] });
+    for (const list of Object.values(app.playlists))
+        for (const item of list) Object.assign(item, { name: "One", artists: [{ name: "A" }] });
+    await app.playlistIndex.sync();
+    app.setProtected("spotify:playlist:a", { name: "a" });
+    assert.equal(app.mostSaved.read()[0].count, 3);
+    assert.equal(app.mostSaved.read(true)[0].count, 2);
+    app.setProtected("spotify:playlist:b", { name: "b" });
+    assert.equal(app.mostSaved.read(true).length, 0);
+    assert.equal(app.mostSaved.read()[0].count, 3);
 });

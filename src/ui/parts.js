@@ -119,6 +119,26 @@ export function LockButton({ on, onToggle }) {
     );
 }
 
+// Leaves a playlist out everywhere (the row answers to I), or counts it again.
+export function IgnoreButton({ on, onToggle }) {
+    const label = on ? t("ignoreStop") : t("ignore");
+    return h(
+        "button",
+        {
+            type: "button",
+            tabIndex: -1,
+            className: `tp-lock tp-ignore${on ? " tp-ignore-on" : ""}`,
+            title: label,
+            "aria-label": label,
+            onClick: (e) => {
+                e.stopPropagation();
+                onToggle();
+            },
+        },
+        svgNode(on ? ICONS.eye : ICONS.eyeOff)
+    );
+}
+
 // Where the mouse was last moved to.
 let mouseAt = [];
 whenReact(() =>
@@ -135,10 +155,11 @@ export function focusRow({ currentTarget: row, screenX, screenY }) {
     row.focus({ preventScroll: true, focusVisible: false });
 }
 
-// Click or Space ticks a playlist, the middle button or P protects it.
-export function rowHandlers(locked, onToggle, onProtect, onOpen) {
+// Click or Space ticks a playlist, the middle button or P protects it. Where a playlist
+// can be ignored, I does that.
+export function rowHandlers(locked, onToggle, onProtect, onOpen, onIgnore) {
     return {
-        "aria-keyshortcuts": "P O",
+        "aria-keyshortcuts": onIgnore ? "P I O" : "P O",
         // The keys work on the row under the pointer, without a click first.
         onMouseEnter: locked ? undefined : focusRow,
         onClick: () => {
@@ -157,12 +178,14 @@ export function rowHandlers(locked, onToggle, onProtect, onOpen) {
             // Also on keyboards without Latin letters
             const letter = shortcutOf(e.nativeEvent)?.replace("shift+", "");
             const protect = letter === "p";
-            if (e.key !== " " && e.key !== "Enter" && !protect && letter !== "o") return;
+            const ignore = letter === "i" && onIgnore;
+            if (![" ", "Enter"].includes(e.key) && !protect && !ignore && letter !== "o") return;
             // Keep Space from also toggling playback.
             e.preventDefault();
             e.stopPropagation();
             if (letter === "o") onOpen();
             else if (locked) return;
+            else if (ignore) onIgnore();
             else if (protect) onProtect();
             else onToggle();
         },

@@ -350,10 +350,28 @@ export default {
     tabPlaylists: "Playlists",
     playlistsSummary: "Playlists: {count} • Gesperrt: {locked}",
     playlistsSearch: "Playlists suchen",
-    onlyLocked: "Nur gesperrte",
+    lockedLists: "Gesperrt",
     viewGrid: "Als Raster zeigen",
     viewList: "Als Liste zeigen",
     lockHint: "Klicke auf eine Playlist, um sie zu öffnen. Das Schloss sperrt sie.",
+    ignore: "Ignorieren",
+    ignoreStop: "Nicht mehr ignorieren",
+    ignoreHint: "Das durchgestrichene Auge ignoriert sie: Dann zählt sie nirgends.",
+    ignoredLists: "Ignoriert",
+    ignoredSection: "Ignorierte Playlists",
+    ignoredCount: "Playlists: {count}",
+    ignoredHint:
+        "Als gäbe es diese Playlists nicht: Sie zählen in keiner Zahl, tauchen nirgends auf und werden nie geändert. Der Verlauf zeigt weiter, was du dort getan hast, und Rückgängig funktioniert noch. In Spotify bleiben sie, wie sie sind. Eine gesperrte Playlist ist etwas anderes: Sie zählt und ist zu sehen, sie ist nur geschützt.",
+    ignoredEmpty:
+        "Keine Playlist wird ignoriert. Das durchgestrichene Auge an einer Playlist lässt sie überall weg.",
+    ignoredNone: "Noch keine",
+    ignoredTitle: "Playlist ignoriert",
+    ignoredNowhere: "Zählt nirgends, erscheint nirgends",
+    ignoredSafe: "Bleibt in Spotify, wie sie ist",
+    ignoredWhere: "Hier holst du sie zurück",
+    gotIt: "Verstanden",
+    keyIgnore: "Diese Playlist ignorieren oder nicht mehr ignorieren",
+    hideLocked: "Gesperrte Playlists ausblenden",
     noLocked: "Noch keine Playlist gesperrt.",
     copiesLockedHint: "Diese Playlist ist gesperrt, hier wird nichts entfernt.",
     copiesEmptyOpen: "Nur gesperrte Playlists haben Duplikate.",
@@ -411,6 +429,12 @@ export default {
         "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
     logSmall161:
         "Eine Nummer für jeden Song|„Am häufigsten gespeichert“ zählt jetzt 1, 2, 3, 4. Vorher teilten sich Songs in gleich vielen Playlists eine Nummer, und die nächste machte einen Sprung.",
+    logIgnore:
+        "Playlists ignorieren|Das durchgestrichene Auge im Tab Playlists lässt eine Playlist überall weg: Sie zählt in keiner Zahl und wird nie geändert. Die Einstellungen zeigen, welche ignoriert werden.",
+    logHideLocked:
+        "Rangliste ohne gesperrte Playlists|Ein Schalter über der Liste blendet deine gesperrten Playlists dort aus.",
+    logLockedPage:
+        "Alles einen Klick entfernt|Neben dem Titel des Tabs Playlists: alle Playlists, die gesperrten, die behaltenen Titel und die ignorierten.",
     logCrew:
         "Von anderen, Playlist für Playlist|Sieh, wer Titel zu deinen Playlists hinzugefügt hat, und alle Playlists, die andere mit dir teilen: wer sie erstellt hat, wer dabei ist und wie viele Titel von dir sind. Ein Klick auf das Cover öffnet sie.",
     logCreator:

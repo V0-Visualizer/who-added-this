@@ -2,6 +2,7 @@ import { LIKED_KEY } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { playlistIndex } from "../playlist-index/index.js";
+import { userPrefs } from "../settings/prefs.js";
 import { svgNode } from "./parts.js";
 import { h, React, useRef, useState } from "./react.js";
 
@@ -40,10 +41,14 @@ export function useRoom() {
 
 export const nameOf = ({ uri, name }) =>
     uri === LIKED_KEY ? t("likedSongs") : playlistIndex.playlists.get(uri)?.name || name || "";
+
+// The history still shows the ignored ones.
+const pictureOf = (uri) =>
+    (playlistIndex.playlists.get(uri) || userPrefs.ignoredPlaylists[uri])?.imageUrl;
 const labelOf = (list) => list.label || nameOf(list);
 
 export function Cover({ uri }) {
-    const { imageUrl } = playlistIndex.playlists.get(uri) || {};
+    const imageUrl = pictureOf(uri);
     if (uri !== LIKED_KEY && imageUrl)
         return h("img", { src: imageUrl, alt: "", loading: "lazy", draggable: false });
     return svgNode(uri === LIKED_KEY ? ICONS.heart : ICONS.playlist);

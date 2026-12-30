@@ -351,10 +351,27 @@ export default {
     tabPlaylists: "Playlists",
     playlistsSummary: "Playlists : {count} • Verrouillées : {locked}",
     playlistsSearch: "Rechercher une playlist",
-    onlyLocked: "Verrouillées seulement",
+    lockedLists: "Verrouillées",
     viewGrid: "Afficher en grille",
     viewList: "Afficher en liste",
     lockHint: "Cliquez sur une playlist pour l'ouvrir. Le cadenas la verrouille.",
+    ignore: "Ignorer",
+    ignoreStop: "Ne plus ignorer",
+    ignoreHint: "L'œil barré l'ignore : elle ne compte alors plus nulle part.",
+    ignoredLists: "Ignorées",
+    ignoredSection: "Playlists ignorées",
+    ignoredCount: "Playlists : {count}",
+    ignoredHint:
+        "Comme si ces playlists n'existaient pas : elles ne comptent dans aucun nombre, n'apparaissent nulle part et ne sont jamais modifiées. L'historique montre toujours ce que vous y avez fait, et l'annulation fonctionne encore. Dans Spotify, elles restent telles quelles. Une playlist verrouillée, c'est autre chose : elle compte et reste visible, elle est seulement protégée.",
+    ignoredEmpty: "Aucune playlist ignorée. L'œil barré d'une playlist l'écarte de partout.",
+    ignoredNone: "Aucune pour l'instant",
+    ignoredTitle: "Playlist ignorée",
+    ignoredNowhere: "Ne compte et n'apparaît nulle part",
+    ignoredSafe: "Reste telle quelle dans Spotify",
+    ignoredWhere: "Faites-la revenir ici",
+    gotIt: "Compris",
+    keyIgnore: "Ignore cette playlist ou ne l'ignore plus",
+    hideLocked: "Masquer les playlists verrouillées",
     noLocked: "Aucune playlist verrouillée.",
     copiesLockedHint: "Cette playlist est verrouillée, rien n'y est retiré.",
     copiesEmptyOpen: "Seules les playlists verrouillées ont des doublons.",
@@ -413,6 +430,12 @@ export default {
         "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
     logSmall161:
         "Un numéro par titre|« Les plus enregistrés » compte maintenant 1, 2, 3, 4. Avant, les titres présents dans autant de playlists partageaient un numéro, et le suivant faisait un saut.",
+    logIgnore:
+        "Ignorer des playlists|L'œil barré de l'onglet Playlists écarte une playlist de partout : elle ne compte dans aucun nombre et n'est jamais modifiée. Les réglages montrent lesquelles sont ignorées.",
+    logHideLocked:
+        "Le classement sans playlists verrouillées|Un interrupteur au-dessus de la liste y masque vos playlists verrouillées.",
+    logLockedPage:
+        "Tout à un clic|À côté du titre de l'onglet Playlists : toutes les playlists, les verrouillées, les titres gardés et les ignorées.",
     logCrew:
         "Des autres, playlist par playlist|Voyez qui a ajouté des titres à vos playlists, et toutes celles que d’autres partagent avec vous : qui l’a créée, qui participe et combien de titres sont de vous. Un clic sur la pochette l’ouvre.",
     logCreator:

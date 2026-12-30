@@ -65,7 +65,7 @@ export function SliceBar({ tab, onSelectPurge, onLogoClick, onDragStart }) {
         ),
         button(ICONS.track, t("tabPurge"), tab === "purge", onSelectPurge, 1),
         button(ICONS.library, t("tabPlaylists"), tab === "playlists", () =>
-            updateOverlay({ tab: "playlists", playlist: null }), 2
+            updateOverlay({ tab: "playlists", lists: "all", playlist: null }), 2
         ),
         button(ICONS.crown, t("mostSaved"), tab === "ranking", () =>
             updateOverlay({ tab: "ranking" }), 3

@@ -22,7 +22,10 @@
 .tp-keys-wait kbd { background: var(--tp-cut); color: var(--tp-on-cut); animation: tp-wait 0.9s ease-in-out infinite alternate; }
 @keyframes tp-wait { to { opacity: 0.45; } }
 
-.tp-setting-link svg { rotate: -90deg; opacity: 0.7; }
+.tp-setting-link > span:last-child svg, .tp-setting-link > svg { rotate: -90deg; opacity: 0.7; }
+.tp-ignored-row .tp-toggle-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-ignored-mark { display: inline-flex; flex-shrink: 0; opacity: 0.7; }
+.tp-ignored-row > b { font-variant-numeric: tabular-nums; }
 
 .tp-settings-body .tp-tiles { margin-bottom: 4px; }
 .tp-index-state { flex: 1; text-align: end; font-size: 12px; color: var(--tp-dim); }

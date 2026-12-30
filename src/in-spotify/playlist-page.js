@@ -2,7 +2,7 @@ import { LIKED_KEY } from "../constants.js";
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { updateOverlay } from "../overlay/state.js";
-import { isProtected, userPrefs } from "../settings/prefs.js";
+import { isIgnored, isProtected, userPrefs } from "../settings/prefs.js";
 
 // The lock on the page of a locked playlist, next to "Public Playlist" or "Private Playlist"
 function getShownPlaylist() {
@@ -14,7 +14,7 @@ function getShownPlaylist() {
 
 export function updateLockMark() {
     const key = userPrefs.showLockMark ? getShownPlaylist() : null;
-    const show = Boolean(key) && isProtected(key);
+    const show = Boolean(key) && isProtected(key) && !isIgnored(key);
     for (const line of document.querySelectorAll(".main-entityHeader-pretitle")) {
         let el = line.querySelector(".tp-lock-mark");
         if (!show) {
@@ -28,7 +28,7 @@ export function updateLockMark() {
             el.innerHTML = ICONS.lockClosed;
             el.addEventListener("click", (e) => {
                 e.stopPropagation();
-                updateOverlay({ open: true, tab: "playlists", playlist: null });
+                updateOverlay({ open: true, tab: "playlists", lists: "locked", playlist: null });
             });
             line.append(el);
         }

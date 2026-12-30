@@ -82,18 +82,19 @@ function Song({ song, room, peek, onOpen }) {
     );
 }
 
-function LikedSwitch({ on, onChange }) {
+// What counts in the ranking
+function CountSwitch({ icon, look, label, on, onChange }) {
     return h(
         "button",
         {
             type: "button",
-            className: "tp-most-liked",
+            className: "tp-most-switch",
             role: "switch",
             "aria-checked": on,
             onClick: () => onChange(!on),
         },
-        h("span", { className: "tp-most-heart tp-pl-liked" }, svgNode(ICONS.heart)),
-        h("b", null, t("includeLikedLabel")),
+        h("span", { className: `tp-most-mark ${look}` }, svgNode(icon)),
+        h("b", null, label),
         h("span", { className: `tp-switch${on ? " tp-switch-on" : ""}` })
     );
 }
@@ -110,6 +111,8 @@ export function MostSavedView({ prefs, refreshing, onDragStart }) {
     const peek = usePeek();
     const [room, listRef] = useRoom();
     const countsLiked = prefs.rankingLiked;
+    const hidesLocked = prefs.rankingHidesLocked;
+    const hasLocked = Object.keys(prefs.protectedPlaylists).some((uri) => uri !== LIKED_KEY);
     const grid = prefs.rankingView === "grid";
     React.useLayoutEffect(() => {
         if (listPlace) scrollRef.current.scrollTop = listPlace.top;
@@ -128,7 +131,7 @@ export function MostSavedView({ prefs, refreshing, onDragStart }) {
         };
     }, [refreshing]);
 
-    const plain = loaded ? mostSaved.read() : [];
+    const plain = loaded ? mostSaved.read(hidesLocked) : [];
 
     function toTop() {
         scrollRef.current.scrollTop = 0;
@@ -282,9 +285,22 @@ export function MostSavedView({ prefs, refreshing, onDragStart }) {
                 onScroll: () => peek.show(null),
             },
             loaded
-                ? h(LikedSwitch, {
+                ? h(CountSwitch, {
+                      icon: ICONS.heart,
+                      look: "tp-pl-liked",
+                      label: t("includeLikedLabel"),
                       on: countsLiked,
                       onChange: (on) => updatePrefs({ rankingLiked: on }),
+                  })
+                : null,
+            // Without a locked playlist there is nothing to hide.
+            loaded && hasLocked
+                ? h(CountSwitch, {
+                      icon: ICONS.lockClosed,
+                      look: "tp-most-locked",
+                      label: t("hideLocked"),
+                      on: hidesLocked,
+                      onChange: (on) => updatePrefs({ rankingHidesLocked: on }),
                   })
                 : null,
             waiting

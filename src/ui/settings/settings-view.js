@@ -339,6 +339,24 @@ function controlParts({ prefs }) {
     ];
 }
 
+// Which playlists are ignored. The Playlists tab is where that changes.
+function IgnoredRow({ ignored }) {
+    const names = ignored.map(({ name }) => name).join(", ");
+    return h(
+        "button",
+        {
+            type: "button",
+            className: "tp-setting tp-setting-link tp-ignored-row",
+            title: names || undefined,
+            onClick: () => updateOverlay({ tab: "playlists", lists: "ignored", playlist: null }),
+        },
+        h("span", { className: "tp-ignored-mark" }, svgNode(ICONS.eyeOff)),
+        h("span", { className: "tp-toggle-title" }, names || t("ignoredNone")),
+        ignored.length > 0 ? h("b", null, ignored.length) : null,
+        svgNode(ICONS.chevron)
+    );
+}
+
 function playlistParts({ prefs, refreshing, onRescan }) {
     return [
         h(
@@ -366,6 +384,17 @@ function playlistParts({ prefs, refreshing, onRescan }) {
                 desc: t("sharedOffDesc"),
                 onChange: (on) => updatePrefs({ sharedOff: on }),
             })
+        ),
+        h(
+            "div",
+            null,
+            h(
+                "div",
+                { className: "tp-section-label" },
+                t("ignoredSection"),
+                h(Info, { text: t("ignoredHint") })
+            ),
+            h(IgnoredRow, { ignored: Object.values(prefs.ignoredPlaylists) })
         ),
         h(
             "div",

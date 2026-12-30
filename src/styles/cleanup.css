@@ -257,10 +257,19 @@ button.tp-crew-head:hover:not(:disabled) { background: color-mix(in srgb, var(--
 .tp-side-goes .tp-side-mark svg { width: 14px; height: 14px; }
 .tp-tidy-all { padding-inline-end: 1px; }
 
-/* Two titles, one of them chosen */
-.tp-title-tabs { display: flex; gap: 6px; min-width: 0; font-size: inherit; }
-button.tp-title-tab { padding-inline: 0; border: 0; background: none; color: var(--tp-ink); font-family: inherit; text-align: start; cursor: pointer; }
-.tp-title-tab[aria-pressed="false"] { opacity: 0.38; }
+/* The pages of the Playlists tab, next to its title */
+.tp-title-tabs { flex-shrink: 0; align-self: center; display: flex; gap: 2px; padding: 3px; margin-inline-start: 8px; border-radius: 11px; background: color-mix(in srgb, var(--tp-ink) 7%, transparent); }
+.tp-title-tabs button { width: 32px; height: 26px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 8px; background: none; color: var(--tp-dim); cursor: pointer; transition: background 0.15s ease, color 0.15s ease; }
+.tp-title-tabs button:hover { color: var(--tp-ink); }
+.tp-title-tabs button:focus-visible { outline: 2px solid var(--tp-ink); outline-offset: -2px; }
+.tp-title-tabs button[aria-pressed="true"] { background: color-mix(in srgb, var(--tp-ink) 16%, transparent); color: var(--tp-ink); }
+.tp-title-tabs svg { width: 15px; height: 15px; }
+@container tp-panel (max-width: 345px) {
+    .tp-title-tabs { gap: 0; padding: 2px; margin-inline-start: 0; }
+    .tp-title-tabs button { width: 25px; height: 24px; }
+    .tp-panel:not(.tps) .tp-title-tabs button { width: 21px; }
+    .tp-panel:not(.tps) .tp-title-tabs svg { width: 13px; height: 13px; }
+}
 @container tp-panel (max-width: 350px) {
     .tp-item-action b { display: none; }
     .tp-ticks-undo span { display: none; }
@@ -272,8 +281,6 @@ button.tp-title-tab { padding-inline: 0; border: 0; background: none; color: var
     .tp-files svg { display: none; }
     .tp-main .tp-files .tp-btn { gap: 0; }
 }
-.tp-title-slash { flex-shrink: 0; overflow: visible; font-weight: 400; opacity: 0.38; }
-.tp-title-tab[aria-pressed="false"]:hover { opacity: 0.7; }
 
 /* A message in the row above the slider */
 .tp-options .tp-copies-done { flex: 1; min-width: 0; padding: 0; }

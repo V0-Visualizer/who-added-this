@@ -130,6 +130,15 @@ export const ICONS = {
     ),
     lockOpen: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="1.75" y="7" width="8.5" height="7" rx="1.75"/><path d="M8 7V4.75a2.75 2.75 0 0 1 5.5 0v1.5"/></svg>`,
     lockClosed: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7.25" rx="1.75" fill="currentColor"/><path d="M5.25 7V4.75a2.75 2.75 0 0 1 5.5 0V7"/></svg>`,
+    // Left out, and counted again
+    eyeOff: lineIcon(
+        16,
+        '<path d="M6.3 4a6.6 6.6 0 0 1 1.7-.2c3 0 5 2 6 4.2a8.6 8.6 0 0 1-1.7 2.4M9.9 11.8c-.6.2-1.2.4-1.9.4-3 0-5-2-6-4.2a8.6 8.6 0 0 1 2.4-3"/><path d="M6.6 6.7a1.9 1.9 0 0 0 2.7 2.7M2.6 2.6l10.8 10.8"/>'
+    ),
+    eye: lineIcon(
+        16,
+        '<path d="M2 8c1-2.2 3-4.2 6-4.2s5 2 6 4.2c-1 2.2-3 4.2-6 4.2S3 10.2 2 8z"/><circle cx="8" cy="8" r="1.9"/>'
+    ),
     open: lineIcon(16, `<path d="M6 3.5H3.5v9h9V10M9 2.5h4.5V7M13.5 2.5 7.5 8.5"/>`),
     v0: `<svg width="34" height="34" viewBox="0 0 256 256" fill="currentColor" role="img" aria-label="V0 Visualizer"><path d="${V0_PATH}"/></svg>`,
     // The app icon of V0 Visualizer

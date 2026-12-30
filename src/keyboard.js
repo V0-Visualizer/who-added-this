@@ -106,9 +106,9 @@ const PANEL_KEYS = { a: "a", m: "m", "ctrl+z": "undo", "ctrl+a": "all" };
 export function onPanelKey(e, panel) {
     const isArrow = /^Arrow/.test(e.key);
     if (!panel || (e.repeat && !isArrow) || e.defaultPrevented || e.isComposing) return;
-    const { guide, news, support } = overlayState;
+    const { guide, news, ignored, support } = overlayState;
     // Something lies over the page, or a new shortcut is being chosen.
-    if (guide || news || support) return;
+    if (guide || news || ignored || support) return;
     if (panel.querySelector(".tp-egg, .tp-menu-panel, .tp-keys-wait")) return;
     // Clicks can remove the focused button. In the rest of Spotify the keys stay its own.
     const { activeElement: focus } = document;
