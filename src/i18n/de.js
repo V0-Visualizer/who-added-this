@@ -41,7 +41,6 @@ export default {
     selectAll: "Alle auswählen",
     deselectAll: "Auswahl aufheben",
     likedSongs: "Lieblingssongs",
-    likedBadge: "Gefällt mir",
     cancel: "Abbrechen",
     removeCount: "Entfernen ({count})",
     removing: "Wird entfernt...",
@@ -58,6 +57,20 @@ export default {
     restoredSuccess: '"{name}" wurde wiederhergestellt.',
     restoredPartial: "Konnte nicht wiederhergestellt werden: {list}",
     deleteRecord: "Eintrag löschen",
+    deleteAsk: "Diesen Eintrag endgültig löschen?",
+    didRemove: "Entfernt",
+    didMove: "Verschoben",
+    didAdd: "Hinzugefügt",
+    details: "Details",
+    historyOpen: "Kann rückgängig gemacht werden",
+    historyRemoved: "Entfernt",
+    historyMoved: "Verschoben",
+    historyAdded: "Hinzugefügt",
+    whenLabel: "Wann",
+    whenAll: "Jederzeit",
+    whenToday: "Heute",
+    whenDays: "Letzte {count} Tage",
+    filterOff: "Filter entfernen: {name}",
     exportJson: "JSON exportieren",
     exportSuccess: "Verlauf als JSON exportiert.",
     exportError: "Export fehlgeschlagen.",
@@ -289,6 +302,18 @@ export default {
     shortcutDesc: "Öffnet und schließt das Fenster für den aktuellen Titel",
     shortcutHint: "Neue Taste drücken. Rücktaste schaltet aus, Esc bricht ab.",
     shortcutOff: "Aus",
+    coverLabel: "Klick auf das Cover eines Titels",
+    coverDesc:
+        "Gilt auf jeder Seite. Die Cover von Playlists öffnen immer die Playlist.",
+    coverTwice: "Öffnen, beim zweiten Klick abspielen",
+    coverOpen: "Nur in Spotify öffnen",
+    coverBoth: "Öffnen und abspielen",
+    coverPlay: "Nur abspielen",
+    behaviorSection: "Verhalten",
+    shortcutsSection: "Tastenkürzel",
+    resumeLabel: "Weitermachen, wo du warst",
+    resumeDesc:
+        "Panel aus Versehen geschlossen? Öffne es innerhalb von {count} Sekunden wieder, und alles ist wie zuvor.",
     skipLabel: "Nach dem Entfernen weiter",
     skipDesc: "Spielt den nächsten Titel, wenn du den laufenden entfernst",
     copyStays: "Bleibt",
@@ -371,6 +396,18 @@ export default {
         "Bemerkt Änderungen in Spotify|Wenn ein Spotify-Update etwas entfernt, das die Erweiterung braucht, sagt sie dir, was fehlt.",
     logSmall151:
         "Kleine Korrekturen|Eine Liste, die unter der ruhenden Maus erscheint, nimmt der Tastatur nicht mehr den Fokus. Die Zahl der Titel hat wieder ihr Notensymbol.",
+    logRanking:
+        "Am häufigsten gespeichert|Eine neue Seite zeigt die Titel, die in den meisten deiner Playlists sind, als Liste oder Raster. Sie hat ein eigenes Symbol und eine eigene Taste, darum sind die Seiten danach um eins weitergerückt: 1 bis 7.",
+    logNewHistory:
+        "Neuer Verlauf|Jeder Eintrag sagt, was getan wurde, mit welchen Titeln und in welchen Playlists. Ein Klick zeigt die Details. Filtere nach Aktion oder Zeit, sortiere und suche nach jedem Titel darin.",
+    logCover:
+        "Im Panel abspielen|Ein Klick auf das Cover öffnet den Titel in Spotify, ein weiterer spielt ihn ab. In den Einstellungen wählst du, was ein Klick tut.",
+    logResume:
+        "Aus Versehen geschlossen?|Öffne das Panel innerhalb von 15 Sekunden wieder, und alles ist wie vorher. Das lässt sich in den Einstellungen abschalten.",
+    logPages:
+        "Aufgeräumte Einstellungen|Sie haben jetzt vier Seiten. Version und Feedback stehen immer unten.",
+    logSmall160:
+        "Titelnamen und Scrollen|Listen entfernter Titel zeigen keinen „Unbekannten Titel“ mehr, wenn Spotify ausgelastet ist. Die Bildlaufleiste lässt sich leichter greifen, und Listen laufen am Rand weich aus.",
     logWhole:
         "Nichts wird auf Verdacht entfernt|Schickt Spotify nur einen Teil einer Playlist, wird sie noch einmal gelesen. Lässt sie sich trotzdem nicht ganz lesen, wird nichts aus ihr entfernt und du siehst eine Warnung. Nach diesem Update werden die Playlists einmal neu gelesen.",
     logMac:
@@ -394,6 +431,14 @@ export default {
         "Index leeren? Playlists, Sperren und Verlauf bleiben. Der nächste Scan dauert länger.",
     indexCleared: "Playlist-Index geleert.",
     tabStats: "Statistik",
+    mostSaved: "Meistgespeichert",
+    mostSavedInfo:
+        "Die Titel, die in den meisten deiner Playlists sind, ab zwei Playlists. Lieblingssongs zählen nur mit, wenn du es einschaltest. Klick auf einen Titel, um seine Playlists zu sehen. Klick auf ein kleines Cover, um die Playlist bei diesem Titel zu öffnen.",
+    playSong: "Abspielen",
+    pauseSong: "Pause",
+    mostSavedFrom: "In mindestens {count} Playlists",
+    mostSavedUnliked: "Nicht in Lieblingssongs",
+    mostSavedEmpty: "Noch ist kein Titel in mehr als einer Playlist.",
     statsSince: "Seit {date}",
     statsTotal: "Stellen insgesamt bereinigt",
     statSongsRemoved: "Entfernte Songs",

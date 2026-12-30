@@ -41,7 +41,6 @@ export default {
     selectAll: "Selecionar tudo",
     deselectAll: "Desmarcar tudo",
     likedSongs: "Músicas Curtidas",
-    likedBadge: "Curtidas",
     cancel: "Cancelar",
     removeCount: "Remover ({count})",
     removing: "Removendo...",
@@ -58,6 +57,20 @@ export default {
     restoredSuccess: '"{name}" restaurada aos locais anteriores.',
     restoredPartial: "Não foi possível restaurar em: {list}",
     deleteRecord: "Excluir registro",
+    deleteAsk: "Excluir este registro para sempre?",
+    didRemove: "Removido",
+    didMove: "Movido",
+    didAdd: "Adicionado",
+    details: "Detalhes",
+    historyOpen: "Pode ser desfeito",
+    historyRemoved: "Removidas",
+    historyMoved: "Movidas",
+    historyAdded: "Adicionadas",
+    whenLabel: "Quando",
+    whenAll: "Qualquer data",
+    whenToday: "Hoje",
+    whenDays: "Últimos {count} dias",
+    filterOff: "Remover filtro: {name}",
     exportJson: "Exportar JSON",
     exportSuccess: "Histórico exportado como JSON.",
     exportError: "Falha ao exportar.",
@@ -286,6 +299,18 @@ export default {
     shortcutDesc: "Abre e fecha o painel da música atual",
     shortcutHint: "Pressione a nova tecla. Backspace desativa, Esc cancela.",
     shortcutOff: "Desativado",
+    coverLabel: "Clique na capa de uma música",
+    coverDesc:
+        "Igual em todas as páginas. As capas de playlists sempre abrem a playlist.",
+    coverTwice: "Abrir e tocar no segundo clique",
+    coverOpen: "Só abrir no Spotify",
+    coverBoth: "Abrir e tocar",
+    coverPlay: "Só tocar",
+    behaviorSection: "Comportamento",
+    shortcutsSection: "Atalhos",
+    resumeLabel: "Continuar de onde parou",
+    resumeDesc:
+        "Fechou o painel sem querer? Abra de novo em até {count} segundos e tudo estará como antes.",
     skipLabel: "Pular após remover",
     skipDesc: "Toca a próxima música quando você remove a que está tocando",
     copyStays: "Fica",
@@ -367,6 +392,18 @@ export default {
         "Percebe mudanças no Spotify|Se uma atualização do Spotify remover algo de que a extensão precisa, ela diz o que falta.",
     logSmall151:
         "Pequenas correções|Uma lista que aparece sob o mouse parado não tira mais o foco do teclado. O número de músicas voltou a ter o ícone de nota.",
+    logRanking:
+        "Mais salvas|Uma nova página classifica as músicas que estão em mais playlists suas, em lista ou grade. Ela tem ícone e tecla próprios, então as páginas seguintes avançaram uma posição: de 1 a 7.",
+    logNewHistory:
+        "Novo histórico|Cada registro diz o que foi feito, com quais músicas e em quais playlists. Clique para ver os detalhes. Filtre por ação ou período, ordene e busque qualquer música.",
+    logCover:
+        "Toque pelo painel|Clique na capa de uma música para abri-la no Spotify, e mais uma vez para tocá-la. Nas configurações você escolhe o que o clique faz.",
+    logResume:
+        "Fechou sem querer?|Abra o painel de novo em até 15 segundos e ele estará como você deixou. Dá para desativar nas configurações.",
+    logPages:
+        "Configurações mais organizadas|Agora elas têm quatro páginas. A versão e o feedback ficam sempre embaixo.",
+    logSmall160:
+        "Nomes e rolagem|As listas de músicas removidas não mostram mais “música desconhecida” quando o Spotify está ocupado. A barra de rolagem é mais fácil de pegar e as listas somem suavemente nas bordas.",
     logWhole:
         "Nada é removido no palpite|Se o Spotify enviar só uma parte de uma playlist, ela é lida de novo. Se ainda assim não puder ser lida por inteiro, nada é removido dela e você vê um aviso. Depois desta atualização, as playlists são lidas mais uma vez.",
     logMac:
@@ -390,6 +427,14 @@ export default {
         "Limpar o índice? Suas playlists, bloqueios e histórico ficam. A próxima varredura demora mais.",
     indexCleared: "Índice de playlists limpo.",
     tabStats: "Estatísticas",
+    mostSaved: "Mais salvas",
+    mostSavedInfo:
+        "As músicas que estão em mais playlists suas, a partir de duas. As músicas curtidas só contam se você ativar. Clique em uma música para ver as playlists dela. Clique em uma capa pequena para abrir a playlist nessa música.",
+    playSong: "Tocar",
+    pauseSong: "Pausar",
+    mostSavedFrom: "Em {count} playlists ou mais",
+    mostSavedUnliked: "Fora das Músicas Curtidas",
+    mostSavedEmpty: "Nenhuma música está em mais de uma playlist ainda.",
     statsSince: "Desde {date}",
     statsTotal: "lugares limpos no total",
     statSongsRemoved: "Músicas removidas",

@@ -5,7 +5,7 @@ import { LIKED_KEY } from "../../constants.js";
 import { t } from "../../i18n/index.js";
 import { ICONS } from "../../icons.js";
 import { openTicks } from "../../overlay/open.js";
-import { closeOverlay } from "../../overlay/state.js";
+import { finishOverlay, overlayState } from "../../overlay/state.js";
 import { isProtected, setProtected, userPrefs } from "../../settings/prefs.js";
 import { countOfEntry } from "../../settings/stats.js";
 import { supportNote } from "../../settings/support.js";
@@ -174,13 +174,14 @@ export function usePurge(purgeData) {
         const support =
             result.removed > 0 &&
             mountedRef.current &&
+            overlayState.open &&
             result.failures.length === 0 &&
             supportNote.isGoodMoment(countOfEntry(result.entry));
         if (mountedRef.current) {
             setCue(support);
             setOutcome(result);
             setPhase("removed");
-            return;
+            if (overlayState.open) return;
         }
         // The panel was closed while removing: report outside it.
         if (result.moveFailed) {
@@ -205,9 +206,9 @@ export function usePurge(purgeData) {
         if (failures === null) return;
         if (mountedRef.current && failures.length === 0) {
             setPhase("restored");
-            return;
+            if (overlayState.open) return;
         }
-        if (mountedRef.current) setPhase("removed");
+        else if (mountedRef.current) setPhase("removed");
         notifyRestored(outcome.entry, failures);
     }
 
@@ -404,7 +405,7 @@ export function PurgeView({ purgeData, onDragStart }) {
                         {
                             type: "button",
                             className: "tp-btn tp-btn-ghost",
-                            onClick: closeOverlay,
+                            onClick: finishOverlay,
                         },
                         t("close")
                     ),
@@ -554,7 +555,7 @@ export function PurgeView({ purgeData, onDragStart }) {
                               type: "button",
                               className: "tp-btn tp-btn-ghost",
                               disabled: removing,
-                              onClick: closeOverlay,
+                              onClick: finishOverlay,
                           },
                           totalFound > 0 ? t("cancel") : t("close")
                       )
@@ -568,7 +569,7 @@ export function PurgeView({ purgeData, onDragStart }) {
                               type: "button",
                               className: "tp-btn tp-btn-ghost",
                               disabled: removing,
-                              onClick: closeOverlay,
+                              onClick: finishOverlay,
                           },
                           totalFound > 0 ? t("cancel") : t("close")
                       )

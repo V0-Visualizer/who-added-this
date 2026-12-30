@@ -7,7 +7,7 @@ import {
 } from "../../cleanup/duplicates.js";
 import { t } from "../../i18n/index.js";
 import { ICONS } from "../../icons.js";
-import { updateOverlay } from "../../overlay/state.js";
+import { overlayState, updateOverlay } from "../../overlay/state.js";
 import { playlistIndex } from "../../playlist-index/index.js";
 import { problems } from "../../reports/problems.js";
 import { setProtected, updatePrefs, userPrefs } from "../../settings/prefs.js";
@@ -27,6 +27,7 @@ import {
 } from "../parts.js";
 import { SharedNote } from "../people.js";
 import { openProps } from "../place-row.js";
+import { useSongCover } from "../song-cover.js";
 import { RemoveButton } from "../purge/purge-view.js";
 import { SlideControl } from "../purge/slide-control.js";
 import { Artwork } from "../purge/strip.js";
@@ -45,6 +46,7 @@ whenReact(() => {
         gone,
         onToggle,
     }) {
+        const cover = useSongCover(track.uri, { place: track.playlist, at: track });
         const spots = (indexes) =>
             h("bdi", { dir: "ltr" }, indexes.map((index) => `#${index + 1}`).join(", "));
         return h(
@@ -69,7 +71,8 @@ whenReact(() => {
                 className: "tps-art",
                 imageUrl: track.imageUrl,
                 icon: ICONS.track,
-                open: openProps(track.playlist, track),
+                hint: cover.hint,
+                open: cover.props,
             }),
             h(
                 "span",
@@ -443,11 +446,11 @@ export function CopiesView({ prefs, slice, only, guards, refreshing, onDragStart
         );
         landedRef.current.set("end", true);
         await tossRef.current?.end;
-        if (!mountedRef.current) {
+        if (!mountedRef.current || !overlayState.open)
             Spicetify.showNotification(describe(result), result.failures.length > 0);
-            return;
-        }
+        if (!mountedRef.current) return;
         const cue =
+            overlayState.open &&
             result.failures.length === 0 &&
             supportNote.isGoodMoment(countOfEntry(result.entry));
         setOutcome({ ...result, groups: chosen, cue, fresh: result.removed > 0, only });

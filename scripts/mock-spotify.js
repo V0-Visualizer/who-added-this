@@ -55,6 +55,8 @@
         reads: [],
         opDelay: 0,
         skips: 0,
+        played: [],
+        player: [], // listeners
         pages: [],
         failRead: new Set(),
         failRemove: new Set(),
@@ -89,7 +91,23 @@
             Type: { TRACK: "track" },
             fromString: (uri) => ({ type: uri.split(":")[1] }),
         },
-        Player: { data: { item: current }, addEventListener() {}, next: () => mock.skips++ },
+        Player: {
+            data: { item: current },
+            addEventListener: (type, fn) => mock.player.push(fn),
+            next: () => mock.skips++,
+            isPlaying: () => mock.playing === true,
+            playUri: async (uri) => {
+                mock.played.push(uri);
+                Spicetify.Player.data = { item: known.get(uri) || current };
+                mock.playing = true;
+                mock.player.forEach((fn) => fn());
+            },
+            togglePlay: () => {
+                mock.played.push("toggle");
+                mock.playing = !mock.playing;
+                mock.player.forEach((fn) => fn());
+            },
+        },
         CosmosAsync: {
             get: async () => ({ code: 429 }),
             put: async () => ({ code: 429 }),

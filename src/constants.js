@@ -1,4 +1,4 @@
-export const VERSION = "1.5.2";
+export const VERSION = "1.6.0";
 // The keys keep the first name of the extension, so nothing saved gets lost.
 export const STORAGE_KEY = "spicetify_track_purger_history_v1";
 export const LAYOUT_STORAGE_KEY = "spicetify_track_purger_layout_v3";
@@ -7,6 +7,7 @@ export const PREFS_STORAGE_KEY = "spicetify_track_purger_prefs_v1";
 export const STYLE_ID = "who-added-this-styles";
 export const ROOT_ID = "tp-floating-root";
 export const NP_BTN_ID = "tp-nowplaying-btn";
+export const RESUME_MS = 15000; // so long a closed panel can come back as it was
 export const NP_GAP = 12; // px between the icon of the add button and the badge
 export const SUPPORT_URL = "https://buymeacoffee.com/hasanjws";
 export const V0_URL = "https://v0visualizer.com/";

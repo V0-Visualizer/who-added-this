@@ -147,7 +147,7 @@ export function Guide({ first, prefs, onDragStart, fitContent }) {
                   [["Enter"], t("keySave")],
                   [["/"], t("keySearch")],
                   [[IS_MAC ? "⌫" : "Backspace"], t("back")],
-                  [["1", "…", "6"], t("keyTabs")],
+                  [["1", "…", "7"], t("keyTabs")],
               ]),
     ];
     function done() {

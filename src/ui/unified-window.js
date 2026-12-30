@@ -12,6 +12,7 @@ import { CopiesView } from "./cleanup/copies-view.js";
 import { TidyView } from "./cleanup/tidy-view.js";
 import { EasterEgg } from "./easter-egg.js";
 import { HistoryView } from "./history-view.js";
+import { MostSavedView } from "./most-saved-view.js";
 import { Guide, News } from "./news-and-guide.js";
 import { svgNode } from "./parts.js";
 import { PlaylistsView } from "./playlists-view.js";
@@ -25,6 +26,10 @@ import { StatsView } from "./stats-view.js";
 import { SupportScreen } from "./support-screen.js";
 import { TicksView } from "./ticks-view.js";
 import { useDraggableResizable } from "./use-panel-size.js";
+
+// A list fades out at its top once something is above. See --fade-top in the styles.
+const onScrollCapture = ({ target }) =>
+    target.toggleAttribute?.("data-scrolled", target.scrollTop > 2);
 
 function RailButton({
     icon,
@@ -71,8 +76,16 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
 
     useEffect(() => {
         const panel = panelRef.current;
-        if (!panel.contains(document.activeElement)) panel.focus({ preventScroll: true });
-    }, []);
+        const holdsFocus = panel.contains(document.activeElement);
+        panel.inert = !state.open;
+        if (state.open) {
+            if (!holdsFocus) panel.focus({ preventScroll: true });
+            return;
+        }
+        // Closed just now. It waits out of sight, and nothing in it hears a key.
+        if (holdsFocus) document.activeElement.blur();
+        setEgg(false);
+    }, [state.open]);
 
     async function handleRescan() {
         if (refreshing) return;
@@ -110,7 +123,7 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
         "div",
         {
             ref: panelRef,
-            className: `tp-panel tp-skin-${skin}${slice ? " tps" : ""}${interacting ? " tp-interacting" : ""}`,
+            className: `tp-panel tp-skin-${skin}${slice ? " tps" : ""}${interacting ? " tp-interacting" : ""}${state.open ? "" : " tp-resting"}`,
             role: "dialog",
             "aria-label": t("appName"),
             tabIndex: -1,
@@ -122,6 +135,7 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
                 height: `${size.height}px`,
             },
             onClick: (e) => e.stopPropagation(),
+            onScrollCapture,
         },
         slice
             ? h(SliceBar, {
@@ -159,27 +173,34 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
                   }),
                   h(RailButton, {
                       page: 3,
+                      icon: ICONS.crown,
+                      label: t("mostSaved"),
+                      active: state.tab === "ranking",
+                      onClick: () => updateOverlay({ tab: "ranking" }),
+                  }),
+                  h(RailButton, {
+                      page: 4,
                       icon: ICONS.copies,
                       label: t("tabCleanup"),
                       active: state.tab === "copies",
                       onClick: () => updateOverlay({ tab: "copies", kind: "copies", copiesOf: null }),
                   }),
                   h(RailButton, {
-                      page: 4,
+                      page: 5,
                       icon: ICONS.history,
                       label: t("tabHistory"),
                       active: state.tab === "history",
                       onClick: () => updateOverlay({ tab: "history" }),
                   }),
                   h(RailButton, {
-                      page: 5,
+                      page: 6,
                       icon: ICONS.stats,
                       label: t("tabStats"),
                       active: state.tab === "stats",
                       onClick: openStats,
                   }),
                   h(RailButton, {
-                      page: 6,
+                      page: 7,
                       icon: ICONS.settings,
                       label: settings.label,
                       marked: settings.marked,
@@ -228,6 +249,7 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
                 })
             : state.tab === "settings"
               ? h(SettingsView, {
+                    section: state.section,
                     skin,
                     prefs,
                     refreshing,
@@ -261,6 +283,8 @@ export function UnifiedWindow({ state, skin, prefs, interactingRef }) {
                     })
                   : state.tab === "stats"
                     ? h(StatsView, viewProps)
+                    : state.tab === "ranking"
+                    ? h(MostSavedView, { prefs, refreshing, ...viewProps })
                     : h(HistoryView, { undo: state.undo, ...viewProps }),
         state.news ? h(News, { ...state.news, onDragStart }) : null,
         state.guide

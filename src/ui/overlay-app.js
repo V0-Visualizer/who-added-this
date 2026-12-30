@@ -1,6 +1,6 @@
 import { npButtonEl } from "../in-spotify/now-playing.js";
 import { onPanelKey, togglePower } from "../keyboard.js";
-import { closeOverlay, overlayState, setOverlayListener } from "../overlay/state.js";
+import { closeOverlay, finishOverlay, overlayState, setOverlayListener } from "../overlay/state.js";
 import { prefsListeners, userPrefs } from "../settings/prefs.js";
 import { activeSkin, skinListeners } from "../settings/skins.js";
 import { Guard } from "./guard.js";
@@ -60,15 +60,16 @@ function OverlayApp() {
         };
     }, [state.open]);
 
-    if (!state.open && !state.power) return null;
+    const there = state.open || Boolean(state.resting);
+    if (!there && !state.power) return null;
 
     return h(
         "div",
         { ref: containerRef },
-        state.open
+        there
             ? h(
                   Guard,
-                  { key: "panel", name: "Panel", onClose: closeOverlay },
+                  { key: `panel-${state.session}`, name: "Panel", onClose: finishOverlay },
                   h(UnifiedWindow, {
                       // The layouts have their own sizes.
                       key: skin === "slice" ? "slice" : "classic",

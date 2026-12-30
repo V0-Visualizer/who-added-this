@@ -30,7 +30,7 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 - **One track or many.** Select tracks anywhere in Spotify, right-click and choose **Remove from all playlists**. They are removed together and undone together.
 - **See who added it, and when.** If someone else added the song, its playlist shows their picture, their name and the date.
 - **Or move it.** Choose **Move to a playlist** and the song is added there before it leaves the others. Undo takes back both halves.
-- **Undo, now or later.** Slide back on the result screen, or find the track in your history weeks later. The history says which cleanup removed what, and can be searched, exported as JSON and imported again.
+- **Undo, now or later.** Slide back on the result screen, or find the track in your history weeks later. The history says what was done to which songs, and in which playlists. Filter it by action or time, search it, export it as JSON and import it again.
 
 ### Add it somewhere else
 
@@ -70,11 +70,14 @@ If this saves you some clicking, or some embarrassment, you can [buy me a coffee
 - **Added by others.** See everything other people added to playlists you own and remove it, all at once or for one person. The other lists can be narrowed down the same way, also to what you added yourself. There, playlists that belong to someone else only appear after a warning.
 - **Compare two playlists.** See the tracks they share. The shield marks the playlist that keeps them, the bin the one that loses them.
 - **Shared playlists are marked.** A note next to the slider says when a removal counts for everyone. A setting lets shared playlists start unticked. Duplicates and Compare leave shared playlists and those of other people alone until you allow it. Until then they are grey, and duplicates list them last.
+- **Most saved.** The songs that are in the most of your playlists, ranked. Click one to see which playlists it is in.
+- **Play from the panel.** Click the cover of a song to open it in Spotify, and once more to play it. A setting lets one click do both, or only one of them.
+- **Closed by accident?** Open the panel again within 15 seconds and it is just as it was: the same page, search, ticks and place in the list. You can turn this off in the settings.
 - **Statistics.** How much you cleared, on which days, and which playlists needed it most. Every new week starts with a look back at the last one.
 
 ### Make it yours
 
-- **Shortcuts.** <kbd>T</kbd> opens and closes the panel, <kbd>Shift</kbd>+<kbd>T</kbd> adds the current track to playlists. <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens the search bar. You can change all three or turn them off. In the panel, <kbd>A</kbd> adds, <kbd>M</kbd> moves, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>/</kbd> searches and <kbd>1</kbd> to <kbd>6</kbd> switch pages. The settings list them all.
+- **Shortcuts.** <kbd>T</kbd> opens and closes the panel, <kbd>Shift</kbd>+<kbd>T</kbd> adds the current track to playlists. <kbd>Ctrl</kbd>+<kbd>Space</kbd> opens the search bar. You can change all three or turn them off. In the panel, <kbd>A</kbd> adds, <kbd>M</kbd> moves, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, <kbd>/</kbd> searches and <kbd>1</kbd> to <kbd>7</kbd> switch pages. The settings list them all.
 - **What's new.** After an update the panel shows what changed since the version you had. The full list is in the settings.
 - **Skip after removing.** Optional: the next track starts when you remove the one that is playing.
 - **11 languages.** English, Turkish, Spanish, Portuguese, German, French, Russian, Japanese, Korean, Chinese, and Italian. It follows Spotify unless you pick one.
@@ -118,7 +121,7 @@ Spotify shows how many tracks a playlist has, but not whether they were swapped.
 
 When you remove a track, each playlist is read once more first, so only entries that are still there are removed. Every removal is written to the history before it happens, so if Spotify closes halfway you can still undo what was done. An undo that gets cut off continues at the next start, and nothing is added twice.
 
-It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. The last errors are kept there too, without names, until you copy them or report them yourself. The names of people who added tracks are looked up in Spotify. It contacts two other places. Once a day it asks GitHub for the number of the latest release, which you can turn off in the settings. And it loads a few card pictures from v0visualizer.com, but only if you open the Easter egg (click the logo).
+It uses the Spotify session you are already signed in to. There is no API key and no separate server. The index and the history stay in Spotify's local storage on your computer. The last errors are kept there too, without names, until you copy them or report them yourself. The names of people who added tracks are looked up in Spotify. It contacts two other places. Once a day it asks GitHub for the number of the latest release, which you can turn off in the settings. And it loads a few card pictures from v0visualizer.com, but only if you open the Easter egg (click the logo). Links to our other projects say in their address that you came from this extension, and nothing about you.
 
 ## Good to know
 
@@ -135,7 +138,7 @@ It uses the Spotify session you are already signed in to. There is no API key an
 | No button next to the add button | Play a music track and give Spotify a few seconds to load. Podcasts and local files are not supported. |
 | No number on the button | The first scan may still be running, or the track isn't in any of your playlists. |
 | "Playlists could not be read" | Spotify didn't return some playlists. Use the rescan button in the panel before you remove anything. |
-| Something broke after an update | Run `spicetify backup apply`. If that doesn't help, describe the problem under **Settings → Feedback**. It opens a GitHub issue with the diagnostics already in it, unless you turn that off. If the panel doesn't open, [open an issue](https://github.com/V0-Visualizer/who-added-this/issues/new/choose) yourself. The diagnostics have the versions, the size of your library and the last errors, but no names. |
+| Something broke after an update | Run `spicetify backup apply`. If that doesn't help, describe the problem under **Settings → About → Feedback**. It opens a GitHub issue with the diagnostics already in it, unless you turn that off. If the panel doesn't open, [open an issue](https://github.com/V0-Visualizer/who-added-this/issues/new/choose) yourself. The diagnostics have the versions, the size of your library and the last errors, but no names. |
 
 This is an unofficial extension and is not affiliated with Spotify or Spicetify. Changes to Spotify Desktop can break it.
 

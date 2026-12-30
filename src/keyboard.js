@@ -82,10 +82,10 @@ export function rowBeside(rows, from, key) {
 function moveFocus(e, panel) {
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return false;
     const { activeElement: focus } = document;
-    const rows = [...panel.querySelectorAll('.tp-main :is([role="checkbox"], .tp-pl)')];
+    const rows = [...panel.querySelectorAll('.tp-main :is([role="checkbox"], .tp-pl, .tp-most-row)')];
     const isRow = rows.includes(focus);
     const sideways = e.key === "ArrowLeft" || e.key === "ArrowRight";
-    if (sideways && !(isRow && focus.closest(".tp-pl-grid"))) return false;
+    if (sideways && !(isRow && focus.closest(".tp-pl-grid, .tp-most-grid"))) return false;
     if (!isRow) {
         const idle = !focus || focus === document.body || focus === panel;
         const search = focus?.matches(".tp-search-input:not([role])");
@@ -136,7 +136,7 @@ export function onPanelKey(e, panel) {
         const isTaken = (name) => [own, pressed].includes(userPrefs[name]);
         if (!pressed || SHORTCUT_PREFS.some(isTaken)) return;
         // Some keyboards, like the French one, need Shift for the digits.
-        const digit = pressed.match(/^(?:shift\+)?([1-6])$/)?.[1];
+        const digit = pressed.match(/^(?:shift\+)?([1-7])$/)?.[1];
         const key = PANEL_KEYS[pressed] || digit;
         if (key) el = panel.querySelector(`[data-key="${key}"]:enabled`);
     }

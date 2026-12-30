@@ -8,7 +8,7 @@ import { rowBeside, shortcutOf } from "../keyboard.js";
 import { allLists, recentPlaylists } from "../lists/recent.js";
 import { moveList, sortLists } from "../lists/sort.js";
 import { startScanAndOpenPurge } from "../overlay/open.js";
-import { updateOverlay } from "../overlay/state.js";
+import { overlayState, updateOverlay } from "../overlay/state.js";
 import { playlistIndex } from "../playlist-index/index.js";
 import { isProtected, updatePrefs } from "../settings/prefs.js";
 import { isShared, learnShared } from "../shared.js";
@@ -320,10 +320,9 @@ export function TicksView({ ticks, prefs, refreshing, onDragStart }) {
             made
         );
         await toss.settle();
-        if (!mountedRef.current) {
+        if (!mountedRef.current || !overlayState.open)
             Spicetify.showNotification(report(result), result.failures.length > 0);
-            return;
-        }
+        if (!mountedRef.current) return;
         toss.clear();
         const left = Object.fromEntries(
             Object.entries(changes).filter(([key]) => !(key in done))
@@ -361,7 +360,7 @@ export function TicksView({ ticks, prefs, refreshing, onDragStart }) {
         await toss.settle();
         toss.clear();
         if (failures === null) return;
-        if (!mountedRef.current || failures.length > 0) {
+        if (!mountedRef.current || !overlayState.open || failures.length > 0) {
             notifyRestored(outcome.entry, failures);
         }
         if (!mountedRef.current) return;

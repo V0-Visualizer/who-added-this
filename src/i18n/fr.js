@@ -41,7 +41,6 @@ export default {
     selectAll: "Tout sélectionner",
     deselectAll: "Tout désélectionner",
     likedSongs: "Titres likés",
-    likedBadge: "Likés",
     cancel: "Annuler",
     removeCount: "Retirer ({count})",
     removing: "Suppression...",
@@ -58,6 +57,20 @@ export default {
     restoredSuccess: '"{name}" restauré à ses emplacements précédents.',
     restoredPartial: "Impossible de restaurer dans : {list}",
     deleteRecord: "Supprimer l'entrée",
+    deleteAsk: "Supprimer définitivement cette entrée ?",
+    didRemove: "Supprimé",
+    didMove: "Déplacé",
+    didAdd: "Ajouté",
+    details: "Détails",
+    historyOpen: "Annulable",
+    historyRemoved: "Supprimés",
+    historyMoved: "Déplacés",
+    historyAdded: "Ajoutés",
+    whenLabel: "Quand",
+    whenAll: "Toute la période",
+    whenToday: "Aujourd’hui",
+    whenDays: "{count} derniers jours",
+    filterOff: "Retirer le filtre : {name}",
     exportJson: "Exporter JSON",
     exportSuccess: "Historique exporté en JSON.",
     exportError: "Échec de l'exportation.",
@@ -290,6 +303,18 @@ export default {
     shortcutDesc: "Ouvre et ferme le panneau du titre en cours",
     shortcutHint: "Appuyez sur la nouvelle touche. Retour arrière désactive, Échap annule.",
     shortcutOff: "Désactivé",
+    coverLabel: "Clic sur la pochette d'un titre",
+    coverDesc:
+        "Pareil sur toutes les pages. Les pochettes de playlists ouvrent toujours la playlist.",
+    coverTwice: "Ouvrir, puis lire au second clic",
+    coverOpen: "Seulement ouvrir dans Spotify",
+    coverBoth: "Ouvrir et lire",
+    coverPlay: "Seulement lire",
+    behaviorSection: "Comportement",
+    shortcutsSection: "Raccourcis",
+    resumeLabel: "Reprendre où vous étiez",
+    resumeDesc:
+        "Panneau fermé par erreur ? Rouvrez-le dans les {count} secondes et tout est comme avant.",
     skipLabel: "Passer après suppression",
     skipDesc: "Lance le titre suivant quand vous supprimez celui en cours",
     copyStays: "Reste",
@@ -373,6 +398,18 @@ export default {
         "Remarque les changements de Spotify|Si une mise à jour de Spotify retire quelque chose dont l'extension a besoin, elle vous dit ce qui manque.",
     logSmall151:
         "Petites corrections|Une liste qui apparaît sous une souris immobile ne prend plus le focus du clavier. Le nombre de titres retrouve son icône de note.",
+    logRanking:
+        "Les plus enregistrés|Une nouvelle page classe les titres présents dans le plus de vos playlists, en liste ou en grille. Elle a son icône et sa touche, les pages suivantes avancent donc d’un cran : de 1 à 7.",
+    logNewHistory:
+        "Nouvel historique|Chaque entrée dit ce qui a été fait, pour quels titres et dans quelles playlists. Cliquez pour les détails. Filtrez par action ou par date, triez et cherchez n’importe quel titre.",
+    logCover:
+        "Écouter depuis le panneau|Cliquez sur la pochette d’un titre pour l’ouvrir dans Spotify, puis encore une fois pour le lire. Les réglages permettent de choisir l’effet du clic.",
+    logResume:
+        "Fermé par erreur ?|Rouvrez le panneau dans les 15 secondes et il est tel que vous l’avez laissé. Vous pouvez désactiver cela dans les réglages.",
+    logPages:
+        "Des réglages mieux rangés|Ils ont maintenant quatre pages. La version et les commentaires sont toujours en bas.",
+    logSmall160:
+        "Noms des titres et défilement|Les listes de titres supprimés n’affichent plus « titre inconnu » quand Spotify est occupé. La barre de défilement s’attrape mieux et les listes s’estompent sur les bords.",
     logWhole:
         "Rien n'est retiré au hasard|Si Spotify n'envoie qu'une partie d'une playlist, elle est relue. Si elle ne peut toujours pas être lue en entier, rien n'en est retiré et un avertissement s'affiche. Après cette mise à jour, les playlists sont relues une fois.",
     logMac:
@@ -396,6 +433,14 @@ export default {
         "Vider l'index ? Vos playlists, verrous et historique restent. La prochaine analyse sera plus longue.",
     indexCleared: "Index des playlists vidé.",
     tabStats: "Statistiques",
+    mostSaved: "Les plus ajoutés",
+    mostSavedInfo:
+        "Les titres présents dans le plus de tes playlists, à partir de deux. Les titres likés ne comptent que si tu l'actives. Clique sur un titre pour voir ses playlists. Clique sur une petite pochette pour ouvrir la playlist à cet endroit.",
+    playSong: "Lire",
+    pauseSong: "Pause",
+    mostSavedFrom: "Dans au moins {count} playlists",
+    mostSavedUnliked: "Hors des titres likés",
+    mostSavedEmpty: "Aucun titre n'est encore dans plusieurs playlists.",
     statsSince: "Depuis le {date}",
     statsTotal: "emplacements nettoyés au total",
     statSongsRemoved: "Titres retirés",

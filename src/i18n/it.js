@@ -40,7 +40,6 @@ export default {
     selectAll: "Seleziona tutto",
     deselectAll: "Deseleziona tutto",
     likedSongs: "Brani che ti piacciono",
-    likedBadge: "Mi piace",
     cancel: "Annulla",
     removeCount: "Rimuovi ({count})",
     removing: "Rimozione...",
@@ -57,6 +56,20 @@ export default {
     restoredSuccess: '"{name}" ripristinato nelle posizioni precedenti.',
     restoredPartial: "Impossibile ripristinare in: {list}",
     deleteRecord: "Elimina voce",
+    deleteAsk: "Eliminare per sempre questa voce?",
+    didRemove: "Rimosso",
+    didMove: "Spostato",
+    didAdd: "Aggiunto",
+    details: "Dettagli",
+    historyOpen: "Annullabile",
+    historyRemoved: "Rimossi",
+    historyMoved: "Spostati",
+    historyAdded: "Aggiunti",
+    whenLabel: "Quando",
+    whenAll: "Sempre",
+    whenToday: "Oggi",
+    whenDays: "Ultimi {count} giorni",
+    filterOff: "Rimuovi filtro: {name}",
     exportJson: "Esporta JSON",
     exportSuccess: "Cronologia esportata in JSON.",
     exportError: "Esportazione fallita.",
@@ -287,6 +300,18 @@ export default {
     shortcutDesc: "Apre e chiude il pannello del brano attuale",
     shortcutHint: "Premi il nuovo tasto. Backspace disattiva, Esc annulla.",
     shortcutOff: "Disattivata",
+    coverLabel: "Clic sulla copertina di un brano",
+    coverDesc:
+        "Uguale in ogni pagina. Le copertine delle playlist aprono sempre la playlist.",
+    coverTwice: "Apri, poi riproduci al secondo clic",
+    coverOpen: "Apri soltanto in Spotify",
+    coverBoth: "Apri e riproduci",
+    coverPlay: "Riproduci soltanto",
+    behaviorSection: "Comportamento",
+    shortcutsSection: "Scorciatoie",
+    resumeLabel: "Riprendi da dove eri",
+    resumeDesc:
+        "Hai chiuso il pannello per sbaglio? Riaprilo entro {count} secondi e sarà com'era.",
     skipLabel: "Salta dopo la rimozione",
     skipDesc: "Passa al brano successivo quando rimuovi quello in riproduzione",
     copyStays: "Resta",
@@ -327,7 +352,7 @@ export default {
     updateFailed: "Controllo non riuscito",
     updateLabel: "Controlla gli aggiornamenti",
     updateDesc: "Chiede a GitHub una volta al giorno se c'è una nuova versione.",
-    aboutSection: "Informazioni",
+    aboutSection: "Info",
     aboutDesc:
         "Rimuove un brano da tutte le playlist in una volta e lo rimette se cambi idea.",
     feedbackSection: "Feedback",
@@ -368,6 +393,18 @@ export default {
         "Nota i cambiamenti di Spotify|Se un aggiornamento di Spotify toglie qualcosa che serve all'estensione, ti dice cosa manca.",
     logSmall151:
         "Piccole correzioni|Un elenco che appare sotto il mouse fermo non prende più il focus della tastiera. Il numero di brani ha di nuovo l'icona della nota.",
+    logRanking:
+        "I più salvati|Una nuova pagina classifica i brani presenti in più playlist, come elenco o griglia. Ha la sua icona e il suo tasto, quindi le pagine successive avanzano di uno: da 1 a 7.",
+    logNewHistory:
+        "Nuova cronologia|Ogni voce dice che cosa è stato fatto, con quali brani e in quali playlist. Fai clic per i dettagli. Filtra per azione o periodo, ordina e cerca qualsiasi brano.",
+    logCover:
+        "Riproduci dal pannello|Fai clic sulla copertina di un brano per aprirlo in Spotify, e ancora una volta per riprodurlo. Nelle impostazioni scegli che cosa fa il clic.",
+    logResume:
+        "Chiuso per sbaglio?|Riapri il pannello entro 15 secondi e lo ritrovi com’era. Puoi disattivarlo nelle impostazioni.",
+    logPages:
+        "Impostazioni più ordinate|Ora hanno quattro pagine. La versione e il feedback sono sempre in basso.",
+    logSmall160:
+        "Nomi dei brani e scorrimento|Gli elenchi dei brani rimossi non mostrano più “brano sconosciuto” quando Spotify è occupato. La barra di scorrimento si afferra meglio e gli elenchi sfumano ai bordi.",
     logWhole:
         "Niente viene rimosso alla cieca|Se Spotify invia solo una parte di una playlist, viene letta di nuovo. Se non si riesce comunque a leggerla per intero, non viene rimosso nulla e vedi un avviso. Dopo questo aggiornamento le playlist vengono lette ancora una volta.",
     logMac:
@@ -391,6 +428,14 @@ export default {
         "Svuotare l'indice? Playlist, blocchi e cronologia restano. La prossima scansione richiede più tempo.",
     indexCleared: "Indice delle playlist svuotato.",
     tabStats: "Statistiche",
+    mostSaved: "Più salvati",
+    mostSavedInfo:
+        "I brani presenti nel maggior numero di tue playlist, a partire da due. I brani che ti piacciono contano solo se lo attivi. Fai clic su un brano per vedere le sue playlist. Fai clic su una copertina piccola per aprire quella playlist sul brano.",
+    playSong: "Riproduci",
+    pauseSong: "Pausa",
+    mostSavedFrom: "In almeno {count} playlist",
+    mostSavedUnliked: "Non tra i brani che ti piacciono",
+    mostSavedEmpty: "Nessun brano è ancora in più di una playlist.",
     statsSince: "Dal {date}",
     statsTotal: "posti ripuliti in totale",
     statSongsRemoved: "Brani rimossi",

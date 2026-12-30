@@ -42,7 +42,7 @@ const scenarios = {
         // A restored entry cannot be restored a second time.
         await page.click('[aria-label="History"]');
         assert.equal(await page.locator(".tp-history-card").count(), 1);
-        assert.equal(await page.locator(".tp-history-card .tp-btn-primary").count(), 0);
+        assert.equal(await page.locator(".tp-history-card .tp-history-undo").count(), 0);
         await page.keyboard.press("Escape");
         await page.waitForSelector(panel, { state: "detached" });
 
@@ -57,6 +57,7 @@ const scenarios = {
 
         // Skins, and staying on screen when the window shrinks.
         await page.click('[aria-label="Settings"]');
+        await page.click('[data-topic="look"]');
         for (const card of await page.locator(".tp-skin-card").all()) {
             await card.click();
             assert.equal(await card.getAttribute("aria-checked"), "true");
@@ -78,7 +79,7 @@ const scenarios = {
         await partial.page.waitForSelector(".tp-warning");
         assert.match(await partial.page.getAttribute(badge, "title"), /could not be read/);
         // Neither the cleanup nor a scan with a gap says that all is well.
-        await partial.page.click('[data-key="3"]');
+        await partial.page.click('[data-key="4"]');
         await partial.page.waitForSelector(".tp-kinds + .tp-warning");
         await partial.page.click('[aria-label="Rescan Playlists"]');
         await partial.page.waitForFunction(() =>
@@ -155,6 +156,7 @@ const scenarios = {
         await page.click(badge);
         await page.waitForSelector(".tps-knob");
         await page.click('[aria-label="Settings"]');
+        await page.click('[data-topic="playlists"]');
         await page.waitForFunction(() =>
             /[1-9].* kB/.test(document.querySelector(".tp-index .tp-tiles").textContent)
         );
@@ -185,16 +187,18 @@ const scenarios = {
         const { page, errors } = await openMock(browser);
         await page.click(badge);
         await page.click('[aria-label="Settings"]');
+        await page.click('[data-topic="about"]');
         await page.evaluate(() => {
             window.opened = [];
             window.open = (url) => window.opened.push(url);
         });
         for (const row of await page.locator(".tp-project").all()) await row.click();
         for (const link of await page.locator(".tp-about button").all()) await link.click();
+        const from = "?utm_source=who-added-this";
         assert.deepEqual(await page.evaluate(() => window.opened), [
-            "https://v0visualizer.com/",
-            "https://github.com/V0-Visualizer/modern-waveform",
-            "https://observer.hasanjws.com/",
+            `https://v0visualizer.com/${from}`,
+            `https://github.com/V0-Visualizer/modern-waveform${from}`,
+            `https://observer.hasanjws.com/${from}`,
             "https://github.com/V0-Visualizer/who-added-this",
         ]);
         assert.deepEqual(errors, []);
@@ -211,6 +215,7 @@ const scenarios = {
         });
         await page.click(badge);
         await page.click('[aria-label="Settings"]');
+        await page.click('[data-topic="about"]');
         await page.evaluate(() => (window.open = (url) => (window.opened = url)));
         const send = page.locator(".tp-feedback:not(.tp-diag) .tp-feedback-end button");
         assert.ok(await send.isDisabled(), "nothing to send yet");
@@ -221,6 +226,7 @@ const scenarios = {
         await page.click('.tp-feedback [role="radio"]:nth-child(2)');
         await page.click('[aria-label="Statistics"]');
         await page.click('[aria-label="Settings"]');
+        await page.click('[data-topic="about"]');
         await send.click();
         await page.waitForFunction(() => window.opened);
         const url = new URL(await page.evaluate(() => window.opened));
@@ -253,6 +259,7 @@ const scenarios = {
         assert.match((await sent()).text, /---\nWho Added This/);
         await page.click('[aria-label="Statistics"]');
         await page.click('[aria-label="Settings"]');
+        await page.click('[data-topic="about"]');
         assert.equal(await add.getAttribute("aria-checked"), "false", "the choice stays");
         await add.click();
 
@@ -303,6 +310,7 @@ const scenarios = {
     diagnostics: async (browser) => {
         for (const works of [true, false]) {
             const { page, errors } = await openMock(browser, {
+                resume: true, // nothing changed in the settings
                 storage: { "marketplace:installed-extensions": '["marketplace:installed:a/b/dist/sort-play.js"]' },
                 setup: `(${(works) => {
                     Spicetify.Platform.ClipboardAPI = {
@@ -318,6 +326,7 @@ const scenarios = {
             await page.waitForFunction((s) => document.querySelector(s)?.textContent === "5", badge);
             await page.click(badge);
             await page.click('[aria-label="Settings"]');
+            await page.click('[data-topic="about"]');
             await page.click(".tp-diag-copy");
             await page.waitForSelector(".tp-diag-text");
             const text = await page.textContent(".tp-diag-text");
@@ -353,6 +362,7 @@ const scenarios = {
             };
         });
         await page.click('[aria-label="Settings"]');
+        await page.click('[data-topic="playlists"]');
         await page.waitForSelector(".tp-crash");
         await page.click('.tp-crash button:has-text("GitHub")');
         await page.waitForFunction(() => window.opened);
@@ -448,6 +458,7 @@ const scenarios = {
             });
             assert.equal(outside, 0);
             // Switched off: no dot and no button.
+            await page.click('[data-topic="about"]');
             await page.click('.tp-version [role="switch"]');
             await page.waitForSelector(marked, { state: "detached" });
             assert.equal(await page.locator(".tp-update-btn").count(), 0);
@@ -462,6 +473,7 @@ const scenarios = {
         const fresh = await openMock(browser, { release: release(0.5), src });
         await fresh.page.click(badge);
         await fresh.page.click('[aria-label="Settings"]');
+        await fresh.page.click('[data-topic="about"]');
         await fresh.page.waitForFunction(() =>
             document.querySelector(".tp-version").textContent.includes("99.0.0 arrives")
         );
@@ -475,6 +487,7 @@ const scenarios = {
             const { page, errors } = await openMock(browser, { release: answer });
             await page.click(badge);
             await page.click('[aria-label="Settings"]');
+            await page.click('[data-topic="about"]');
             await page.waitForTimeout(1800); // the check of the start
             await page.click(".tp-version > button:first-of-type");
             await page.waitForFunction(
@@ -936,6 +949,7 @@ const scenarios = {
         await page.hover(".tp-lists .tp-info");
         assert.match(await page.textContent(".tp-info-bubble"), /starts unticked/);
         await page.click('.tps [aria-label="Settings"]');
+        await page.click('[data-topic="controls"]');
         const row = page.locator('[role="switch"]').first();
         const before = await row.getAttribute("aria-checked");
         await row.locator(".tp-info").click();
@@ -971,11 +985,30 @@ const scenarios = {
         await page.keyboard.press("Escape");
         assert.equal(await page.locator(".tp-egg-turned").count(), 0);
 
+        // The button leads to the site.
+        await page.evaluate(() => {
+            window.open = (url) => (window.eggLink = url);
+        });
+        await page.click(".tp-egg-go");
+        assert.equal(
+            await page.evaluate(() => window.eggLink),
+            "https://v0visualizer.com/?utm_source=who-added-this#collections"
+        );
+        await page.mouse.move(...center);
+
         // Dragging to the left shows the next card.
         await page.mouse.down();
         await page.mouse.move(center[0] - 60, center[1], { steps: 4 });
         await page.mouse.up();
         assert.equal(await page.textContent(".tp-egg-name"), "Moonwake");
+        // The wheel goes back and on again.
+        const name = (text) =>
+            page.waitForFunction((n) => document.querySelector(".tp-egg-name").textContent === n, text);
+        await page.mouse.wheel(0, -100);
+        await name("Black Hole");
+        await page.waitForTimeout(300);
+        await page.mouse.wheel(0, 100);
+        await name("Moonwake");
         assert.equal(await page.locator(".tp-egg").count(), 1);
         await page.keyboard.press("Escape");
         await page.waitForSelector(".tp-egg", { state: "detached" });
@@ -1039,6 +1072,7 @@ const scenarios = {
         assert.equal(await page.evaluate(() => window.rowClicks || 0), 0);
 
         await page.click('.tps [aria-label="Settings"]');
+        await page.click('[data-topic="controls"]');
         await page.click('.tp-setting:has-text("Numbers in track lists")');
         await expect(["", "", ""]);
         await page.click('.tp-setting:has-text("Numbers in track lists")');
@@ -1156,6 +1190,7 @@ const scenarios = {
         await page.click(mark);
         await page.waitForSelector(".tp-lists");
         await page.click('.tps [aria-label="Settings"]');
+        await page.click('[data-topic="controls"]');
         await page.click('.tp-setting:has-text("Lock on playlist pages")');
         assert.equal(await page.locator(mark).count(), 0);
         await page.click('.tp-setting:has-text("Lock on playlist pages")');
@@ -1280,6 +1315,7 @@ const scenarios = {
         const { page, errors } = await openMock(browser);
         await page.click(badge);
         await page.click('.tps [aria-label="Settings"]');
+        await page.click('[data-topic="look"]');
         await page.click(".tp-select-button");
         // Same as Spotify, then English and Türkçe side by side.
         await page.keyboard.press("ArrowDown");
@@ -1471,6 +1507,7 @@ const scenarios = {
         assert.equal(await next.page.locator(".tp-panel").count(), 0);
         await next.page.click(badge);
         await next.page.click('.tps [aria-label="Settings"]');
+        await next.page.click('[data-topic="controls"]');
         await next.page.click('.tp-setting:has-text("All shortcuts")');
         await next.page.click(".tp-guide .tp-btn");
         assert.equal(await next.page.textContent(".tps .tp-title"), "Settings");
@@ -1494,6 +1531,7 @@ const scenarios = {
 
         await page.click(badge);
         await page.click('.tps [aria-label="Settings"]');
+        await page.click('[data-topic="controls"]');
         await page.click('.tp-setting:has-text("Keyboard shortcut")');
         await page.keyboard.press("Control+Shift+K");
         assert.equal(await page.textContent(".tp-keys"), "CtrlShiftK");
@@ -1522,6 +1560,7 @@ const scenarios = {
         const before = await menu(page);
         await page.click(badge);
         await page.click('.tps [aria-label="Settings"]');
+        await page.click('[data-topic="look"]');
         await pick(page, "tr");
         assert.equal(await page.textContent(".tps .tp-title"), "Ayarlar");
         assert.notEqual(await menu(page), before);
@@ -1531,6 +1570,7 @@ const scenarios = {
         assert.notEqual(await menu(next.page), before);
         await next.page.click(badge);
         await next.page.click('.tps [aria-label="Ayarlar"]');
+        await next.page.click('[data-topic="look"]');
         await pick(next.page, "");
         assert.equal(await next.page.textContent(".tps .tp-title"), "Settings");
         assert.equal(await menu(next.page), before);
@@ -1550,6 +1590,7 @@ const scenarios = {
         await page.waitForSelector(".tp-panel");
         assert.equal(await background(".tp-panel"), "rgb(18, 18, 18)");
         await page.click('.tps [aria-label="Settings"]');
+        await page.click('[data-topic="look"]');
         await page.click('.tp-accent[aria-label="Blue"]');
         assert.equal(await background(".tp-panel"), "rgb(26, 87, 161)");
         assert.equal(await page.getAttribute('[aria-label="Blue"]', "aria-checked"), "true");
@@ -1562,7 +1603,9 @@ const scenarios = {
         await page.click('.tp-accent[aria-label="Spotify Original"]');
         assert.equal(await background(".tp-panel"), "rgb(18, 18, 18)");
         await page.waitForTimeout(300);
+        await page.click('[data-topic="playlists"]');
         assert.equal(await background(".tp-switch-on"), "rgb(30, 215, 96)");
+        await page.click('[data-topic="look"]');
         await page.click('.tp-accent[aria-label="Blue"]');
 
         // The next start remembers it, for the badge as well.
@@ -1647,6 +1690,7 @@ const scenarios = {
 
             // With the setting they start unticked.
             await page.click('[aria-label="Settings"]');
+            await page.click('[data-topic="playlists"]');
             await page.click('[role="switch"]:has-text("Start shared") .tp-switch');
             await page.keyboard.press("Escape");
             await page.waitForSelector(panel, { state: "detached" });
@@ -1687,8 +1731,8 @@ const scenarios = {
             assert.equal(now.Unrelated, 1);
             assert.equal(Object.values(now).reduce((a, b) => a + b), 1);
             await page.click('[aria-label="History"]');
-            assert.match(await page.textContent(".tp-history-card"), /Moved to Unrelated/);
-            await page.click(".tp-history-card .tp-btn-primary");
+            assert.equal(await page.locator('.tp-history-card .tp-covers-tail [aria-label="Moved to Unrelated"]').count(), 1);
+            await page.click(".tp-history-card .tp-history-undo");
             await page.waitForSelector(".tp-history-restored");
             assert.deepEqual(await order(page), before);
             assert.deepEqual(errors, []);
@@ -1854,12 +1898,15 @@ const scenarios = {
 
             // The history says which cleanup it was, and with which filter.
             await page.click('.tp-panel [aria-label="History"]');
-            const cards = await page.locator(".tp-history-card").allInnerTexts();
+            await page.waitForSelector(".tp-history-card");
+            for (const toggle of await page.locator(".tp-history-toggle").all()) await toggle.click();
+            const cards = await page.locator(".tp-history-details").allInnerTexts();
             assert.ok(cards.some((text) => /Forgotten • .*Over 7 years ago/s.test(text)), cards[0]);
-            assert.ok(cards.some((text) => text.includes("Versions • ")), cards.join());
+            assert.ok(cards.some((text) => text.includes("• Versions")), cards.join());
 
             // Switched off: gone from the pills.
             await page.click('[aria-label="Settings"]');
+            await page.click('[data-topic="playlists"]');
             await page.click('[role="switch"]:has-text("Find other versions") .tp-switch');
             await page.click('.tp-panel [aria-label="Cleanup"]');
             await page.waitForSelector(pill("forgotten"));
@@ -1984,8 +2031,8 @@ const scenarios = {
             await page.waitForSelector(".tp-ticks-undo:enabled");
             await page.click('[aria-label="History"]');
             const card = page.locator(".tp-history-card").first();
-            assert.match(await card.textContent(), /Added to Unrelated/);
-            await card.locator(".tp-btn-primary").click();
+            assert.equal(await card.locator('.tp-covers-tail [aria-label="Added to Unrelated"]').count(), 1);
+            await card.locator(".tp-history-undo").click();
             await page.waitForFunction(() => document.querySelectorAll(".tp-history-restored").length === 2);
             assert.deepEqual(await order(page), before);
 
@@ -2168,8 +2215,9 @@ const scenarios = {
             assert.deepEqual([await size("Old"), await size("Unrelated")], [0, 2]);
             await page.click('.tp-panel [aria-label="History"]');
             const card = page.locator(".tp-history-card").first();
-            assert.match(await card.textContent(), /Forgotten.*Moved to Unrelated/);
-            await card.locator(".tp-btn-primary").click();
+            assert.match(await card.textContent(), /Forgotten/);
+            assert.equal(await card.locator('[aria-label="Moved to Unrelated"]').count(), 1);
+            await card.locator(".tp-history-undo").click();
             await page.waitForSelector(".tp-history-restored");
             assert.deepEqual([await size("Old"), await size("Unrelated")], [1, 1]);
             assert.deepEqual(errors, []);
@@ -2210,10 +2258,17 @@ const scenarios = {
         await page.waitForSelector(".tp-pick");
         await page.keyboard.press("Escape");
         await page.focus(".tp-panel");
-        for (const [key, name] of [["2", "Playlists"], ["3", "Cleanup"], ["4", "History"], ["5", "Statistics"], ["6", "Settings"]]) {
+        for (const [key, name] of [["2", "Playlists"], ["3", "Most saved"], ["4", "Cleanup"], ["5", "History"], ["6", "Statistics"], ["7", "Settings"]]) {
             await page.keyboard.press(key);
             await page.waitForSelector(`.tps-bar [aria-current="page"][aria-label="${name}"]`);
         }
+        // The open page of the settings is still there after a look at another tab.
+        await page.focus('[data-topic="controls"]');
+        await page.keyboard.press("Enter");
+        await page.waitForSelector(".tp-choices");
+        await page.click('[aria-label="Statistics"]');
+        await page.click('[aria-label="Settings"]');
+        await page.waitForSelector(".tp-choices");
         // A new shortcut is only that, and one key never does two things.
         await page.click('.tp-setting:has-text("Shortcut for adding")');
         await page.keyboard.press("t");
@@ -2238,7 +2293,7 @@ const scenarios = {
             document.body.append(el);
             el.focus();
         });
-        await page.keyboard.press("4");
+        await page.keyboard.press("5");
         assert.equal(await page.locator('[aria-current="page"][aria-label="History"]').count(), 0);
         assert.deepEqual(errors, []);
     },
@@ -2351,7 +2406,8 @@ const scenarios = {
             before
         );
 
-        await page.click('[data-key="6"]');
+        await page.click('[data-key="7"]');
+        await page.click('[data-topic="controls"]');
         await page.click(".tp-setting-link:has-text('All shortcuts')");
         const keys = await page
             .locator(".tp-guide .tp-keys")
@@ -2639,7 +2695,8 @@ const scenarios = {
         await page.click(".tp-tidy .tp-search-input");
         await step("search it", () => page.keyboard.type("song 12"), ".tp-tidy .tps-strip");
         await step("cleanup", tab("Cleanup"), ".tp-kinds");
-        await step("settings", tab("Settings"), '.tp-tiles b:has-text("MB")');
+        await step("settings", tab("Settings"), ".tp-skin-grid");
+        await step("index", () => page.click('[data-topic="playlists"]'), '.tp-tiles b:has-text("MB")');
         assert.match(await page.locator(".tp-tiles").first().textContent(), /909.*(MB)/);
         // No value in the boxes is cut or broken into two lines.
         assert.deepEqual(
@@ -2882,6 +2939,113 @@ const scenarios = {
         }
     },
 
+    "history filters and names": async (browser) => {
+        for (const skin of ["slice", "piano"]) {
+            const { page, errors } = await openMock(browser, {
+                storage: { spicetify_track_purger_skin_v3: skin },
+                setup: () => {
+                    const day = 864e5;
+                    const entry = (id, days, more) => ({
+                        id,
+                        timestamp: Date.now() - days * day,
+                        track: { uri: `spotify:track:${id}`, name: id, artists: "Someone" },
+                        removedFromPlaylists: [
+                            { uri: "spotify:playlist:Gone", name: "Gone list", count: 1 },
+                        ],
+                        ...more,
+                    });
+                    const uris = Array.from({ length: 130 }, (_, i) => `spotify:track:old${i}`);
+                    localStorage.setItem(
+                        "spicetify_track_purger_history_v1",
+                        JSON.stringify([
+                            entry("Fresh", 0),
+                            entry("Back", 3, { restored: true }),
+                            entry("Many", 60, {
+                                track: { name: "Many", artists: "Someone", uris },
+                                cleanup: { kind: "versions" },
+                            }),
+                        ])
+                    );
+                    Spicetify.GraphQL = {
+                        Definitions: { decorateContextTracks: {} },
+                        Request: async (_, { uris }) => ({
+                            data: {
+                                tracks: uris.map((uri) => ({
+                                    uri,
+                                    name: uri.replace("spotify:track:old", "Lost song "),
+                                    artists: { items: [{ profile: { name: "Band" } }] },
+                                })),
+                            },
+                        }),
+                    };
+                },
+            });
+            await page.click("#tp-nowplaying-btn");
+            await page.waitForSelector(panel);
+            await page.click('.tp-panel [aria-label="History"]');
+            const cards = page.locator(".tp-history-card");
+            const have = (count) =>
+                page.waitForFunction(
+                    (n) => document.querySelectorAll(".tp-history-card").length === n,
+                    count
+                );
+            const pick = async (menu, text) => {
+                await page.click(`${menu} button`);
+                await page.click(`.tp-menu-row:has-text("${text}")`);
+            };
+            await have(3);
+
+            await pick(".tp-lists-filter", "Restored");
+            await have(1);
+            assert.match(await cards.first().textContent(), /Back/);
+            assert.equal(await page.locator(".tp-history-back").count(), 1);
+            await page.click(".tp-history-chosen .tp-pill");
+            await have(3);
+            await pick(".tp-when", "Last 7 days");
+            await have(2);
+            await page.click(".tp-history-chosen .tp-pill");
+            await pick(".tp-sort", "Oldest first");
+            assert.match(await cards.first().textContent(), /Versions130Lost song 0, /);
+
+            // The details read the names they show, not only the first few of the card.
+            await cards.first().locator(".tp-history-toggle").click();
+            await page.click(".tp-history-more");
+            await page.waitForFunction(() => {
+                const all = [...document.querySelectorAll(".tp-history-song")];
+                return all.length === 105 && all.every((el) => /Lost song/.test(el.textContent));
+            });
+            await cards.first().locator(".tp-history-toggle").click();
+
+            // One of many tracks is found, also when it is in no playlist any more.
+            await page.fill(".tp-search-input", "lost song 129");
+            await have(1);
+            assert.match(await cards.first().textContent(), /Versions130Lost song 129, /);
+            await page.click(".tp-history-title");
+            const songs = page.locator(".tp-history-song");
+            assert.equal(await songs.count(), 5);
+            assert.match(await songs.first().textContent(), /Lost song 129Band/);
+            await page.click(".tp-history-more");
+            assert.equal(await songs.count(), 105);
+            assert.doesNotMatch(await page.textContent(".tp-history-details"), /Unknown/);
+            await page.click(".tp-history-toggle");
+            await page.fill(".tp-search-input", "");
+            await have(3);
+
+            // A record goes only after a yes.
+            const ask = () => cards.first().locator(".tp-history-delete").click();
+            await cards.first().locator(".tp-history-toggle").click();
+            await ask();
+            await have(3);
+            await page.click('.tp-history-ask button:has-text("No")');
+            assert.equal(await page.locator(".tp-history-ask").count(), 0);
+            await have(3);
+            await ask();
+            await page.click(".tp-history-ask .tp-btn-danger");
+            await have(2);
+            assert.deepEqual(errors, []);
+        }
+    },
+
     "a new playlist": async (browser) => {
         for (const skin of ["slice", "piano"]) {
             const { page, errors } = await openMock(browser, {
@@ -2960,6 +3124,7 @@ const scenarios = {
             const first = await box();
             // The list of shortcuts leaves the panel as it is.
             await page.click('.tp-panel [aria-label="Settings"]');
+            await page.click('[data-topic="controls"]');
             await page.click('.tp-setting:has-text("All shortcuts")');
             await page.waitForTimeout(300);
             assert.deepEqual(await box(), first);
@@ -3053,7 +3218,7 @@ const scenarios = {
         const versions = (page) => page.locator(".tp-news h3").evaluateAll((all) =>
             all.map((el) => el.firstChild.textContent)
         );
-        const all = ["1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
+        const all = ["1.6.0", "1.5.2", "1.5.1", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.1", "1.0.0"];
         const newer = (version) => all.slice(0, all.indexOf(version));
         const update = { who_added_this_update_v1: "{}" };
         // null: from a time when the version was not written down.
@@ -3076,6 +3241,7 @@ const scenarios = {
             assert.equal(await next.page.locator(panel).count(), 0);
             await next.page.click(badge);
             await next.page.click('.tps [aria-label="Settings"]');
+            await next.page.click('[data-topic="about"]');
             await next.page.click('.tp-setting:has-text("What\'s new")');
             assert.deepEqual(await versions(next.page), all);
             await next.page.click(".tp-news .tp-btn");
@@ -3175,10 +3341,357 @@ const scenarios = {
             await page.evaluate(() => mock.notifications.map((n) => n.text)),
             ["Entries added: 1", "Entries added: 0", "This file is not an exported history."]
         );
-        await page.click(".tp-history-card .tp-btn-primary");
+        await page.click(".tp-history-card .tp-history-undo");
         await page.waitForSelector(".tp-history-restored");
         assert.equal((await count(page)).Unrelated, 1);
         assert.deepEqual(errors, []);
+    },
+    "names of the rail are above the page": async (browser) => {
+        const { page, errors } = await openMock(browser, { storage: classic });
+        await page.click(badge);
+        await page.waitForSelector(".tp-row");
+        // Lets the pointer find the names, which it normally goes through.
+        await page.addStyleTag({
+            content: ".tp-side-btn::after { pointer-events: auto !important; }",
+        });
+        for (const key of ["1", "2", "3", "4", "5", "6", "7"]) {
+            await page.click(`.tp-sidebar [data-key="${key}"]`);
+            await page.waitForTimeout(150);
+            const hidden = await page.$$eval(".tp-side-btn[data-tooltip]", (buttons) =>
+                buttons
+                    .filter((el) => {
+                        const box = el.getBoundingClientRect();
+                        const width = parseFloat(getComputedStyle(el, "::after").width);
+                        return [14, 14 + width].some(
+                            (x) =>
+                                document.elementFromPoint(
+                                    box.right + x,
+                                    box.top + box.height / 2
+                                ) !== el
+                        );
+                    })
+                    .map((el) => el.dataset.tooltip)
+            );
+            assert.deepEqual(hidden, [], `page ${key}`);
+        }
+        assert.deepEqual(errors, []);
+    },
+    "the scrollbar does not resize the panel": async () => {
+        const browser = await launch({ scrollbars: true });
+        for (const storage of [{}, classic]) {
+            const { page, errors } = await openMock(browser, {
+                storage,
+                setup: () => {
+                    for (let i = 0; i < 60; i++)
+                        mock.playlists[`Mix ${i}`] = { art: "gym", items: [mock.current] };
+                },
+            });
+            await page.click(badge);
+            await page.waitForSelector(".tps-strip, .tp-row");
+            await page.$eval(panel, (el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+            for (const open of [null, '[data-key="2"]', '[data-key="7"]']) {
+                if (open) await page.click(open);
+                const list = page
+                    .locator(".tps-list, .tp-main > .tp-scroll, .tp-settings-body")
+                    .first();
+                // Whatever is above fades out below the header, on every page.
+                const fade = () =>
+                    list.evaluate((el) => getComputedStyle(el).getPropertyValue("--fade-top"));
+                await list.evaluate((el) => (el.scrollTop = 40));
+                await page.waitForSelector("[data-scrolled]");
+                assert.equal(await fade(), "7px");
+                await list.evaluate((el) => (el.scrollTop = 0));
+                await page.waitForSelector("[data-scrolled]", { state: "detached" });
+                assert.equal(await fade(), "0px");
+                const box = await list.boundingBox();
+                const before = await page.locator(panel).boundingBox();
+                // Every pixel of the scrollbar belongs to the list, down to its end.
+                const hits = await list.evaluate((el) => {
+                    const { right, top, bottom } = el.getBoundingClientRect();
+                    const at = (x, y) => el === document.elementFromPoint(right - x, y);
+                    return [1, 5, 9].flatMap((x) => [at(x, top + 20), at(x, bottom - 16)]);
+                });
+                assert.ok(hits.every(Boolean), `${open}: ${hits}`);
+                const x = box.x + box.width - 2;
+                await page.mouse.move(x, box.y + 12);
+                await page.mouse.down();
+                await page.mouse.move(x + 15, box.y + 90, { steps: 4 });
+                await page.mouse.up();
+                assert.ok((await list.evaluate((el) => el.scrollTop)) > 0, `${open} scrolls`);
+                assert.deepEqual(await page.locator(panel).boundingBox(), before);
+            }
+            assert.deepEqual(errors, []);
+        }
+        await browser.close();
+    },
+    "a panel that was closed by accident": async (browser) => {
+        const { page, errors, context } = await openMock(browser, { resume: true });
+        const shown = () => page.waitForSelector(".tp-panel", { state: "visible" });
+        const hidden = () => page.waitForSelector(".tp-panel", { state: "hidden" });
+        // An open playlist with a search and a ticked song. However it closes, it comes back.
+        await page.click(badge);
+        await page.click('[data-key="2"]');
+        await page.click('.tp-pl[aria-label="Road trip 2026"]');
+        await page.fill(".tp-search-input", "a");
+        await page.click(".tp-tidy .tps-strip");
+        const look = () =>
+            page.evaluate(() => [
+                document.querySelector(".tp-title").textContent,
+                document.querySelector(".tp-search-input").value,
+                document.querySelectorAll('.tp-tidy [aria-checked="true"]').length,
+            ]);
+        const before = await look();
+        assert.equal(before[2], 1);
+        for (const [close, open] of [
+            [() => page.keyboard.press("Escape"), () => page.keyboard.press("t")],
+            [() => page.click('.tp-panel [aria-label="Close"]'), () => page.click(badge)],
+            [() => page.mouse.click(5, 5), () => page.click(badge)],
+            // The panel can lie over the badge in this small window.
+            [() => page.dispatchEvent(badge, "click"), () => page.click(badge)],
+        ]) {
+            await close();
+            await hidden();
+            assert.equal(
+                await page.evaluate(() => document.querySelector(".tp-panel").contains(document.activeElement)),
+                false
+            );
+            await open();
+            await shown();
+            assert.deepEqual(await look(), before);
+            await page.waitForTimeout(100); // clicks next to it only count from here on
+        }
+        // Asked for something else: a new panel.
+        await page.keyboard.press("Escape");
+        await hidden();
+        await page.keyboard.press("Shift+T");
+        await page.waitForSelector(".tp-ticks");
+        // The page of a song does not come back once another one plays.
+        await page.click('[data-key="1"]');
+        await page.waitForSelector(".tps-knob");
+        await page.locator(".tps-strip").first().click();
+        const ticked = () => page.locator('.tps-list [aria-checked="true"]').count();
+        const left = await ticked();
+        const song = await page.textContent(".tps-title");
+        await page.keyboard.press("Escape");
+        await hidden();
+        await page.click(badge);
+        await shown();
+        assert.equal(await ticked(), left);
+        await page.keyboard.press("Escape");
+        await hidden();
+        await page.evaluate(() => {
+            window.first = Spicetify.Player.data;
+            Spicetify.Player.data = { item: { ...mock.current, uri: "spotify:track:GLASSHARBOUR", name: "Glass Harbour" } };
+        });
+        await page.click(badge);
+        await page.waitForFunction((song) => document.querySelector(".tps-title")?.textContent !== song, song);
+        await page.keyboard.press("Escape");
+        await page.evaluate(() => (Spicetify.Player.data = window.first));
+        await page.click(badge);
+        await page.waitForFunction((song) => document.querySelector(".tps-title")?.textContent === song, song);
+        // A removal that ends while the panel is closed is still reported.
+        await page.focus(".tps-knob");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Escape");
+        await page.waitForFunction(() => mock.notifications.some(({ text }) => /Removed|removed/.test(text)));
+        await page.click(badge);
+        await page.waitForSelector(".tps-note");
+        // Undone, and closed with the button for it: nothing waits.
+        await page.focus(".tps-knob");
+        await page.keyboard.press("Enter");
+        await page.click(".tps-close");
+        await page.waitForSelector(".tp-panel", { state: "detached" });
+        // After a while it is gone.
+        await page.click(badge);
+        await page.click('[data-key="7"]');
+        await page.clock.install();
+        await page.keyboard.press("Escape");
+        await hidden();
+        await page.clock.fastForward(16000);
+        await page.waitForSelector(".tp-panel", { state: "detached" });
+        assert.deepEqual(errors, []);
+        // Switched off, nothing waits.
+        const off = await openMock(browser, { context, resume: true });
+        await off.page.click(badge);
+        await off.page.click('[data-key="7"]');
+        await off.page.click('[data-topic="controls"]');
+        await off.page.click('.tp-setting:has-text("Pick up where you left off") .tp-switch');
+        await off.page.keyboard.press("Escape");
+        await off.page.waitForSelector(".tp-panel", { state: "detached" });
+        assert.deepEqual(off.errors, []);
+    },
+    "the tabs of the settings": async (browser) => {
+        for (const [skin, width] of [["slice", 420], ["slice", 340], ["piano", 320], ["native", 460]]) {
+            const { page, errors } = await openMock(browser, {
+                storage: { spicetify_track_purger_skin_v3: skin },
+            });
+            await page.click(badge);
+            await page.click('[data-key="7"]');
+            await page.$eval(panel, (el, width) => (el.style.width = `${width}px`), width);
+            for (const id of ["about", "playlists", "controls", "look"]) {
+                await page.click(`[data-topic="${id}"]`);
+                // The mark ends up behind the open tab, and its name is not cut.
+                await page.waitForFunction((id) => {
+                    const tabs = document.querySelector(".tp-pages");
+                    const tab = tabs.querySelector(`[data-topic="${id}"]`);
+                    const { width, transform } = getComputedStyle(tabs, "::before");
+                    const name = tab.lastElementChild;
+                    return (
+                        Math.abs(parseFloat(width) - tab.offsetWidth) < 1 &&
+                        Math.abs(new DOMMatrix(transform).e - tab.offsetLeft) < 1 &&
+                        name.scrollWidth <= name.clientWidth + 1 &&
+                        tabs.scrollWidth <= tabs.clientWidth
+                    );
+                }, id);
+            }
+            // The list only fades out under them once it is scrolled.
+            const body = page.locator(".tp-settings-body");
+            const fades = () => body.evaluate((el) => getComputedStyle(el).getPropertyValue("--fade-top") !== "0px");
+            assert.equal(await fades(), false);
+            await body.evaluate((el) => (el.scrollTop = 80));
+            await page.waitForSelector(".tp-settings-body[data-scrolled]");
+            assert.equal(await fades(), true);
+            // Below: the version, and the way to the form. All of it fits.
+            assert.equal(
+                await page.$eval(".tp-footer", (el) => el.scrollWidth <= el.clientWidth),
+                true
+            );
+            await page.click(".tp-foot-version");
+            await page.waitForSelector('.tp-foot-version:enabled:has-text("Could not check")');
+            await page.click(".tp-foot-report");
+            await page.waitForFunction(() => {
+                const { activeElement: text } = document;
+                if (!text.matches(".tp-feedback textarea")) return false;
+                const box = document.querySelector(".tp-settings-body").getBoundingClientRect();
+                const { top, bottom } = text.getBoundingClientRect();
+                return top >= box.top && bottom <= box.bottom;
+            });
+            assert.deepEqual(errors, []);
+        }
+    },
+    "a click on the cover of a song": async (browser) => {
+        const GLASS = "spotify:track:GLASSHARBOUR";
+        // [setting, what was opened and played after each click]
+        const cases = {
+            twice: [[1, []], [1, [GLASS]], [1, [GLASS, "toggle"]]],
+            open: [[1, []], [2, []]],
+            both: [[1, [GLASS]], [2, [GLASS]]],
+            play: [[0, [GLASS]], [0, [GLASS, "toggle"]], [0, [GLASS, "toggle", "toggle"]]],
+        };
+        await Promise.all(
+            Object.entries(cases).map(async ([mode, clicks]) => {
+                const { page, errors } = await openMock(browser);
+                const cover = async (row) => {
+                    await page.evaluate(() => {
+                        mock.pages.length = mock.played.length = 0;
+                        mock.playing = false;
+                        Spicetify.Player.data = { item: mock.current };
+                    });
+                    for (const [opened, played] of clicks) {
+                        await page.click(`${row} .tps-art`);
+                        await page.waitForFunction(
+                            ([opened, played]) =>
+                                mock.pages.length === opened && mock.played.join() === played,
+                            [opened, played.join()]
+                        );
+                    }
+                };
+                await page.click(badge);
+                await page.waitForSelector(".tps-knob");
+                await page.click('[data-key="7"]');
+                await page.click('[data-topic="controls"]');
+                const options = page.locator(".tp-choices [role=radio]");
+                assert.equal(await options.first().getAttribute("aria-checked"), "true");
+                await options.nth(Object.keys(cases).indexOf(mode)).click();
+                await page.click('[data-key="3"]');
+                await cover(".tp-most-row:nth-child(2)");
+                assert.equal(
+                    await page.locator(".tp-most-row:nth-child(2).tp-most-playing").count(),
+                    mode === "play" ? 1 : 0,
+                    "the button only stays while it plays"
+                );
+                // The same in an open playlist, where it opens at its place.
+                await page.click('[data-key="2"]');
+                await page.click('.tp-pl[aria-label="Road trip 2026"]');
+                await cover('.tps-strip:has-text("Glass Harbour")');
+                if (clicks[0][0])
+                    assert.match(
+                        await page.evaluate(() => mock.pages[0]),
+                        /^\/playlist\/Roadtrip2026\?highlight=/
+                    );
+                assert.deepEqual(errors, []);
+            })
+        );
+    },
+    "songs in the most playlists": async (browser) => {
+        for (const storage of [{}, classic]) {
+            const { page, errors } = await openMock(browser, { storage });
+            await page.click(badge);
+            await page.click('[aria-label="Most saved"]');
+            const rows = page.locator(".tp-most-row");
+            await rows.first().waitFor();
+            const read = () => rows.evaluateAll((all) => all.map((row) => row.ariaLabel));
+            assert.deepEqual(await read(), [
+                "1. Paper Lanterns, Mira Okafor. Playlists: 5",
+                "2. Glass Harbour, The Low Tide. Playlists: 4",
+            ]);
+            // The place stays the same in a search.
+            await page.keyboard.press("/");
+            await page.keyboard.type("glass");
+            assert.deepEqual((await read()).length, 1);
+            assert.match((await read())[0], /^2\. /);
+            // A song opens its own page, and the list is still there afterwards.
+            await page.keyboard.press("ArrowDown");
+            await page.keyboard.press("Enter");
+            await page.waitForSelector('.tp-main:not(.tp-most) >> text="Glass Harbour"');
+            await page.click('[data-key="3"]');
+            await rows.first().waitFor();
+            assert.equal((await read()).length, 1);
+            // The search knows the playlists too.
+            await page.fill(".tp-search-input", "gym");
+            assert.deepEqual((await read()).length, 1);
+            assert.match((await read())[0], /Paper Lanterns/);
+            await page.fill(".tp-search-input", "");
+            // A small cover opens its playlist, not the page of the song.
+            assert.equal(await rows.first().locator(".tp-covers button").count(), 5);
+            await page.click('.tp-covers [aria-label="Gym rotation"]');
+            await page.waitForFunction(() => /Gymrotation/.test(mock.pages.at(-1)));
+            assert.equal(await page.locator(".tp-most").count(), 1);
+            // Under the pointer it is large, with its name.
+            await page.hover('.tp-covers [aria-label="Road trip 2026"]');
+            assert.equal(await page.textContent(".tp-peek"), "Road trip 2026Tracks: 3");
+            await page.hover(".tp-search-input");
+            assert.equal(await page.locator(".tp-peek").count(), 0);
+            // Liked Songs as one more, with its cover first
+            await page.click(".tp-most-liked");
+            await page.waitForFunction(() =>
+                /Playlists: 6$/.test(document.querySelector(".tp-most-row")?.ariaLabel)
+            );
+            assert.match((await read())[1], /Playlists: 4$/);
+            const first = rows.first().locator(".tp-covers button");
+            assert.equal(await first.count(), 6);
+            assert.equal(await first.first().getAttribute("aria-label"), "Liked Songs");
+            await page.click(".tp-most-liked");
+            assert.match((await read())[0], /Playlists: 5$/);
+            // Filters, order and grid
+            const pick = async (menu, name) => {
+                await page.click(`${menu} > button`);
+                await page.click(`.tp-menu-row:has-text("${name}")`);
+            };
+            await pick(".tp-lists-filter", "In 5 or more");
+            assert.equal((await read()).length, 1);
+            await pick(".tp-lists-filter", "Not in Liked");
+            await page.waitForFunction(
+                () => /^2\. Glass/.test(document.querySelector(".tp-most-row")?.ariaLabel)
+            );
+            assert.equal((await read()).length, 1);
+            await pick(".tp-lists-filter", "All tracks");
+            await pick(".tp-sort", "Title");
+            assert.match((await read())[0], /^2\. Glass/);
+            await page.click('[aria-label="Show as grid"]');
+            assert.equal(await page.locator(".tp-most-grid .tp-most-row").count(), 2);
+            assert.deepEqual(errors, []);
+        }
     },
 };
 

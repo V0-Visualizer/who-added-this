@@ -19,7 +19,7 @@ import { activeLocaleTag, t } from "../../i18n/index.js";
 import { ICONS } from "../../icons.js";
 import { listFacts } from "../../lists/sort.js";
 import { openTicks } from "../../overlay/open.js";
-import { updateOverlay } from "../../overlay/state.js";
+import { overlayState, updateOverlay } from "../../overlay/state.js";
 import { formatDay, people } from "../../people.js";
 import { playlistIndex } from "../../playlist-index/index.js";
 import { problems } from "../../reports/problems.js";
@@ -31,6 +31,7 @@ import { Header } from "../header.js";
 import { useLastPlayed } from "../list-sort.js";
 import { AdderMenu, PeriodMenu, PickMenu } from "../menus.js";
 import {
+    BackButton,
     CloseButton,
     EmptyState,
     focusRow,
@@ -42,6 +43,7 @@ import {
 } from "../parts.js";
 import { Adder, SharedMark, SharedNote, usePeople } from "../people.js";
 import { openProps } from "../place-row.js";
+import { useSongCover } from "../song-cover.js";
 import { PlaylistPicker } from "../playlist-picker.js";
 import { RemoveButton } from "../purge/purge-view.js";
 import { SlideControl } from "../purge/slide-control.js";
@@ -57,6 +59,11 @@ const formatLength = (ms) => {
 // One entry of a playlist. facts: what tells it apart, shown under the name.
 // action: a button of its own. Without onToggle there is nothing to tick.
 function TidyRow({ track, facts, checked, locked, held, gone, action, onToggle }) {
+    const cover = useSongCover(track.uri, {
+        place: track.playlist,
+        at: track,
+        unplayable: track.unplayable,
+    });
     return h(
         "div",
         {
@@ -85,7 +92,8 @@ function TidyRow({ track, facts, checked, locked, held, gone, action, onToggle }
             imageUrl: track.imageUrl,
             icon: ICONS.track,
             away: gone,
-            open: openProps(track.playlist, track),
+            hint: cover.hint,
+            open: cover.props,
         }),
         h(
             "span",
@@ -383,10 +391,9 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
             kind === "compare" ? pair.first : null
         );
         await toss.settle();
-        if (!mountedRef.current) {
+        if (!mountedRef.current || !overlayState.open)
             Spicetify.showNotification(describe(result), result.failures.length > 0);
-            return;
-        }
+        if (!mountedRef.current) return;
         toss.clear();
         setOutcome({ ...result, thrown, flight });
         if (!result.moveFailed) {
@@ -845,17 +852,7 @@ export function TidyView({ kind, only, slice, prefs, guards, refreshing, onDragS
             ? h(
                   "div",
                   { className: "tp-header", onMouseDown: onDragStart },
-                  h(
-                      "button",
-                      {
-                          type: "button",
-                          className: "tp-back",
-                          title: t("back"),
-                          "aria-label": t("back"),
-                          onClick: () => updateOverlay({ playlist: null }),
-                      },
-                      svgNode(ICONS.chevron)
-                  ),
+                  h(BackButton, { onClick: () => updateOverlay({ playlist: null }) }),
                   opened.imageUrl
                       ? h("img", {
                             className: "tp-cover tp-open",

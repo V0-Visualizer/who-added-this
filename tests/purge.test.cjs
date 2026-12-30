@@ -147,7 +147,7 @@ function load(playlists, { cosmos = async () => ({}), store = new Map(), hang = 
     vm.runInNewContext(
         source.replace(
             end,
-            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, peopleLookup, findKept, findOthers, findIn, readPrefs, lastPlayed, yearsAdded, problems, compat, withoutNames, describeError };\n})();"
+            "globalThis.tp = { TRANSLATIONS, stats, supportNote, updates, VERSION, playlistIndex, saveTicks, newTarget, trackSearch, mostSaved, searchable, placesOf, recentPlaylists, purgeTrack, findDuplicates, purgeDuplicates, setProtected, restoreEntry, resumeRestores, loadHistory, addHistoryEntry, getTrackMetadata, learnTracks, Spicetify, openInSpotify, updatePrefs, isHeld, learnShared, CHANGELOG, changesSince, songKey, findVersions, findUnplayable, findForgotten, findCommon, purgePicked, importHistory, kept, isShared, cleanupCounts, people, peopleLookup, findKept, findOthers, findIn, readPrefs, lastPlayed, yearsAdded, problems, compat, withoutNames, describeError };\n})();"
         ),
         context
     );
@@ -462,6 +462,46 @@ test("track details come from the index before the Web API", async () => {
     const meta = await app.getTrackMetadata(TRACK);
     assert.equal(meta.name, "One");
     assert.equal(meta.artists, "A, B");
+});
+
+test("an error from Spotify is never kept as the name of a track", async () => {
+    let busy = true;
+    const app = load(
+        {},
+        {
+            cosmos: async () =>
+                busy ? { code: 429 } : { name: "Two", artists: [{ name: "B" }], album: {} },
+        }
+    );
+    const two = "spotify:track:two";
+    await app.learnTracks([two]);
+    assert.equal(app.playlistIndex.trackMeta.size, 0);
+    busy = false;
+    await app.learnTracks([two]);
+    assert.equal(app.playlistIndex.trackMeta.get("two").name, "Two");
+});
+
+test("the details of many tracks are read together", async () => {
+    const app = load({}, { cosmos: async () => assert.fail("no request expected") });
+    const asked = [];
+    app.Spicetify.GraphQL = {
+        Definitions: { decorateContextTracks: {} },
+        Request: async (_, { uris }) => {
+            asked.push(uris.length);
+            const tracks = uris.map((uri) => ({
+                uri,
+                name: `Name of ${uri}`,
+                artists: { items: [{ profile: { name: "A" } }] },
+                albumOfTrack: { name: "", coverArt: { sources: [] } },
+            }));
+            return { data: { tracks } };
+        },
+    };
+    const uris = Array.from({ length: 120 }, (_, i) => `spotify:track:t${i}`);
+    // Twice at once: nothing is asked for twice.
+    await Promise.all([app.learnTracks(uris), app.learnTracks(uris)]);
+    assert.equal(asked.reduce((a, b) => a + b), 120);
+    assert.equal(app.playlistIndex.trackMeta.get("t119").artists, "A");
 });
 
 test("several tracks go together and come back in their old order", async () => {
@@ -941,6 +981,42 @@ test("the search bar finds songs without accents and lists each once", async () 
     assert.deepEqual(find("isiklar sebnem"), ["Işıklar"]);
     assert.deepEqual(find("LIGHT"), ["Light", "Night Light", "Moonlight"]);
     assert.deepEqual(find("nothing"), []);
+});
+
+test("the songs in the most playlists: each playlist once, ties share a place", async () => {
+    let uid = 0;
+    const song = (id, name = id, more) => ({
+        uri: `spotify:track:${id}`,
+        uid: `u${uid++}`,
+        name,
+        artists: [{ name: "Émile" }],
+        album: { name: "Album" },
+        duration: { milliseconds: 1000 },
+        ...more,
+    });
+    const file = { ...song("x", "File"), uri: "spotify:local:a:b:File:10" };
+    const app = load({
+        A: [song("top"), song("top"), song("b"), song("c"), song("once"), file],
+        // Another ID of the same recording is no second song.
+        B: [song("top", "top", { linkedFrom: { uri: "spotify:track:old" } }), song("c"), file],
+        C: [song("top"), song("b"), song("d")],
+        D: [song("d")],
+    });
+    await app.playlistIndex.sync();
+    const read = () => plain(app.mostSaved.read().map((s) => [s.rank, s.name, s.count]));
+    assert.deepEqual(read(), [
+        [1, "top", 3],
+        [2, "b", 2],
+        [2, "c", 2],
+        [2, "d", 2],
+    ]);
+    assert.equal(app.mostSaved.read()[0].uri, "spotify:track:top");
+    app.playlistIndex.onLocalRemove("spotify:playlist:C", ["top", "b"]);
+    assert.deepEqual(read(), [
+        [1, "c", 2],
+        [1, "d", 2],
+        [1, "top", 2],
+    ]);
 });
 
 test("the filters of one playlist, and the playlists used last", async () => {

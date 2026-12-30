@@ -1,11 +1,10 @@
 import { t } from "../i18n/index.js";
 import { ICONS } from "../icons.js";
 import { playlistIndex } from "../playlist-index/index.js";
-import { getTrackMetadata } from "../playlist-index/track-details.js";
-import { chunks } from "../spotify/liked.js";
 import { getIdFromUri } from "../spotify/tracks.js";
 import { svgNode } from "./parts.js";
 import { h, React, useEffect, useRef, useState } from "./react.js";
+import { useSongNames } from "./song-names.js";
 
 // How many rows of a long list are drawn at once. More come while scrolling.
 const SONGS_SHOWN = 100;
@@ -14,7 +13,6 @@ const SONGS_SHOWN = 100;
 function Songs({ uris, label }) {
     const [spot, setSpot] = useState(null);
     const [limit, setLimit] = useState(SONGS_SHOWN);
-    const [, redraw] = useState(null);
     const buttonRef = useRef(null);
     const listRef = useRef(null);
     const nameOf = (uri) => playlistIndex.trackMeta.get(getIdFromUri(uri));
@@ -55,24 +53,8 @@ function Songs({ uris, label }) {
         return () => window.removeEventListener("mousedown", onDown, true);
     }, [spot]);
 
-    // Tracks that are in none of your playlists are not in the index.
     const shown = spot ? uris.slice(0, limit) : [];
-    const missing = shown.filter((uri) => !nameOf(uri)).join();
-    useEffect(() => {
-        if (!missing) return;
-        let alive = true;
-        (async () => {
-            for (const part of chunks(missing.split(","), 5)) {
-                const list = await Promise.all(part.map(getTrackMetadata));
-                if (!alive) return;
-                for (const meta of list) playlistIndex.trackMeta.set(meta.id, meta);
-                redraw({});
-            }
-        })().catch(() => {});
-        return () => {
-            alive = false;
-        };
-    }, [missing]);
+    const reading = useSongNames(shown, nameOf);
 
     const text = t("tracksFound", { count: uris.length });
     return h(
@@ -141,7 +123,7 @@ function Songs({ uris, label }) {
                                   h(
                                       "span",
                                       { className: "tp-songs-name" },
-                                      h("b", { title: meta?.name }, meta?.name || "…"),
+                                      h("b", { title: meta?.name }, meta?.name || (reading ? "…" : t("unknownTrack"))),
                                       h("small", null, meta?.artists)
                                   )
                               );

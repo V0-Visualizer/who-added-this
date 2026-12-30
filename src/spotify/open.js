@@ -68,6 +68,14 @@ export function openPage(url) {
     window.open(url, "_blank", "noopener,noreferrer");
 }
 
+// Tells the statistics of our other pages that a visit came from here. The address says
+// nothing about the user.
+export function fromHere(url) {
+    const address = new URL(url);
+    address.searchParams.set("utm_source", "who-added-this");
+    return address.href;
+}
+
 // They know the page now, so leave them alone for a while.
 export function openSupportPage() {
     const state = supportNote.load();

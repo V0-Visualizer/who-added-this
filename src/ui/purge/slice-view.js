@@ -2,12 +2,13 @@ import { isByOther } from "../../cleanup/digests.js";
 import { LIKED_KEY } from "../../constants.js";
 import { t } from "../../i18n/index.js";
 import { ICONS } from "../../icons.js";
-import { closeOverlay } from "../../overlay/state.js";
+import { finishOverlay } from "../../overlay/state.js";
 import { isProtected } from "../../settings/prefs.js";
 import { isShared } from "../../shared.js";
 import { EmptyTrack, Info, Note, SupportCue, svgNode } from "../parts.js";
 import { usePeople } from "../people.js";
 import { openProps } from "../place-row.js";
+import { useSongCover } from "../song-cover.js";
 import { PlaylistPicker } from "../playlist-picker.js";
 import { addersOf, pickerFor, PurgeOptions, usePurge } from "./purge-view.js";
 import { SlideControl } from "./slide-control.js";
@@ -19,6 +20,7 @@ import { songsOf } from "../songs.js";
 export function SliceView({ purgeData, onDragStart }) {
     const { track, scanResult } = purgeData;
     const purge = usePurge(purgeData);
+    const cover = useSongCover(track.uri);
     const { phase, steps, outcome, totalFound, totalSelected } = purge;
     const listRef = useRef(null);
     const mainRef = useRef(null);
@@ -115,7 +117,8 @@ export function SliceView({ purgeData, onDragStart }) {
                     imageUrl: track.imageUrl,
                     icon: ICONS.track,
                     away: coverAway,
-                    open: openProps(track.uri),
+                    hint: cover.hint,
+                    open: cover.props,
                 },
                 coverAway && !undoing
                     ? h("span", { className: "tps-cover-icon" }, svgNode(purge.target ? ICONS.move : ICONS.trash))
@@ -212,7 +215,7 @@ export function SliceView({ purgeData, onDragStart }) {
                           {
                               type: "button",
                               className: `tp-btn tp-btn-primary tps-close${view === "restored" ? " tps-close-grow" : ""}${totalFound === 0 ? " tps-close-quiet" : ""}`,
-                              onClick: closeOverlay,
+                              onClick: finishOverlay,
                           },
                           h("span", null, svgNode(ICONS.close), t("close"))
                       )

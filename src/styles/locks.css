@@ -65,11 +65,25 @@
     align-items: center;
     justify-content: center;
     border-radius: var(--round, 5px);
-    background: rgba(0, 0, 0, 0.58);
-    color: #ffffff;
+    background: rgba(0, 0, 0, 0.42);
     opacity: 0;
-    transition: opacity 0.12s ease;
+    transition: opacity 0.14s ease;
 }
+/* A light disc, so it can be read on every cover. */
+.tp-open-hint > span {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #121212;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    transform: scale(0.6);
+    transition: transform 0.2s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.tp-open-hint svg { width: 13px; height: 13px; }
+.tp-open:hover > .tp-open-hint > span, .tp-open:focus-visible > .tp-open-hint > span { transform: none; }
+.tp-open:active > .tp-open-hint > span { transform: scale(0.9); }
+@media (prefers-reduced-motion: reduce) { .tp-open-hint > span { transition: none; } }
 .tp-open:hover > .tp-open-hint, .tp-open:focus-visible > .tp-open-hint { opacity: 1; }
 .tp-link { cursor: pointer; }
 .tp-link:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }

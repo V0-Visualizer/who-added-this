@@ -28,6 +28,20 @@ export function CloseButton() {
     );
 }
 
+export function BackButton({ onClick }) {
+    return h(
+        "button",
+        {
+            type: "button",
+            className: "tp-back",
+            title: t("back"),
+            "aria-label": t("back"),
+            onClick,
+        },
+        svgNode(ICONS.chevron)
+    );
+}
+
 // A small "i" with an explanation, on hover, focus or a click. Inside a button it
 // is only a mark for the pointer; the button then describes itself.
 export function Info({ text, inButton }) {

@@ -18,13 +18,17 @@ const umd = (pkg) =>
     );
 const local = (file) => fs.readFileSync(path.join(__dirname, file), "utf8");
 
-async function launch() {
-    return chromium.launch({ executablePath: process.env.TP_CHROMIUM || undefined });
+// scrollbars: show them, which Playwright does not by itself.
+async function launch({ scrollbars = false } = {}) {
+    return chromium.launch({
+        executablePath: process.env.TP_CHROMIUM || undefined,
+        ignoreDefaultArgs: scrollbars ? ["--hide-scrollbars"] : [],
+    });
 }
 
 async function openMock(
     browser,
-    { setup, storage = {}, viewport, context, guide = false, before, release, src, starts = true, ...options } = {}
+    { setup, storage = {}, viewport, context, guide = false, before, release, src, starts = true, resume = false, ...options } = {}
 ) {
     // Pass a context to act as the next start of the same Spotify.
     context ??= await browser.newContext({
@@ -53,6 +57,14 @@ async function openMock(
     await page.evaluate((data) => {
         for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value);
     }, storage);
+    // Most tests want a new panel each time. resume: true leaves it as it is for users.
+    if (!resume && !process.env.TP_RESUME) {
+        await page.evaluate(() => {
+            const key = "spicetify_track_purger_prefs_v1";
+            const saved = JSON.parse(localStorage.getItem(key) || "{}");
+            localStorage.setItem(key, JSON.stringify({ resumePanel: false, ...saved }));
+        });
+    }
     // The first start opens the shortcuts by itself.
     if (!guide) {
         await page.evaluate(() => localStorage.setItem("spicetify_track_purger_guide_v1", "1"));

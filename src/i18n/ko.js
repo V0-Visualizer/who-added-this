@@ -39,7 +39,6 @@ export default {
     selectAll: "모두 선택",
     deselectAll: "선택 해제",
     likedSongs: "좋아요 표시한 곡",
-    likedBadge: "좋아요",
     cancel: "취소",
     removeCount: "제거 ({count})",
     removing: "제거 중...",
@@ -56,6 +55,20 @@ export default {
     restoredSuccess: '"{name}" 곡을 이전 위치로 복원했습니다.',
     restoredPartial: "복원하지 못한 위치: {list}",
     deleteRecord: "기록 삭제",
+    deleteAsk: "이 기록을 영구히 삭제할까요?",
+    didRemove: "삭제함",
+    didMove: "이동함",
+    didAdd: "추가함",
+    details: "자세히",
+    historyOpen: "실행 취소 가능",
+    historyRemoved: "삭제됨",
+    historyMoved: "이동됨",
+    historyAdded: "추가됨",
+    whenLabel: "기간",
+    whenAll: "전체 기간",
+    whenToday: "오늘",
+    whenDays: "최근 {count}일",
+    filterOff: "필터 해제: {name}",
     exportJson: "JSON 내보내기",
     exportSuccess: "기록을 JSON으로 내보냈습니다.",
     exportError: "내보내기에 실패했습니다.",
@@ -264,6 +277,17 @@ export default {
     shortcutDesc: "현재 곡의 패널을 열고 닫습니다",
     shortcutHint: "새 키를 누르세요. Backspace는 끄기, Esc는 취소입니다.",
     shortcutOff: "꺼짐",
+    coverLabel: "곡 커버를 클릭하면",
+    coverDesc: "모든 페이지에서 같습니다. 플레이리스트 커버는 항상 플레이리스트를 엽니다.",
+    coverTwice: "먼저 열고 두 번째 클릭에 재생",
+    coverOpen: "Spotify에서 열기만",
+    coverBoth: "열고 재생",
+    coverPlay: "재생만",
+    behaviorSection: "동작",
+    shortcutsSection: "단축키",
+    resumeLabel: "하던 곳에서 이어서 열기",
+    resumeDesc:
+        "실수로 패널을 닫았다면 {count}초 안에 다시 여세요. 그대로 남아 있습니다.",
     skipLabel: "삭제 후 건너뛰기",
     skipDesc: "재생 중인 곡을 삭제하면 다음 곡을 재생합니다",
     copyStays: "유지",
@@ -339,6 +363,18 @@ export default {
     logCompat: "Spotify의 변화를 알아챕니다|Spotify 업데이트로 필요한 것이 사라지면 무엇이 없는지 알려 줍니다.",
     logSmall151:
         "작은 수정|멈춰 있는 마우스 아래에 나타난 목록이 더 이상 키보드 포커스를 가져가지 않습니다. 곡 수 옆에 음표 아이콘이 돌아왔습니다.",
+    logRanking:
+        "가장 많이 저장한 곡|가장 많은 플레이리스트에 들어 있는 곡을 목록이나 그리드로 순위를 매겨 보여주는 새 페이지입니다. 전용 아이콘과 키가 있어 뒤의 페이지는 하나씩 밀려 1~7이 되었습니다.",
+    logNewHistory:
+        "새로워진 기록|각 항목이 무엇을 했는지, 어떤 곡과 어떤 플레이리스트인지 알려줍니다. 클릭하면 자세한 내용이 열립니다. 작업이나 기간으로 필터링하고, 정렬하고, 어떤 곡이든 검색하세요.",
+    logCover:
+        "패널에서 재생|곡의 커버를 클릭하면 Spotify에서 열리고, 한 번 더 클릭하면 재생됩니다. 클릭 동작은 설정에서 고를 수 있습니다.",
+    logResume:
+        "실수로 닫았나요?|15초 안에 패널을 다시 열면 그대로 돌아옵니다. 설정에서 끌 수 있습니다.",
+    logPages:
+        "정돈된 설정|이제 설정이 네 페이지로 나뉩니다. 버전과 피드백은 항상 아래에 있습니다.",
+    logSmall160:
+        "곡 이름과 스크롤|Spotify가 바쁠 때도 삭제한 곡 목록에 ‘알 수 없는 곡’이 표시되지 않습니다. 스크롤 막대를 잡기 쉬워졌고 목록 가장자리가 부드럽게 흐려집니다.",
     logWhole:
         "추측으로 삭제하지 않습니다|Spotify가 플레이리스트의 일부만 보내면 다시 읽습니다. 그래도 전부 읽을 수 없으면 그 플레이리스트에서는 아무것도 삭제하지 않고 경고를 표시합니다. 이번 업데이트 후 플레이리스트를 한 번 더 읽습니다.",
     logMac:
@@ -362,6 +398,14 @@ export default {
         "색인을 비울까요? 플레이리스트, 잠금, 기록은 유지됩니다. 다음 스캔은 더 오래 걸립니다.",
     indexCleared: "플레이리스트 색인을 비웠습니다.",
     tabStats: "통계",
+    mostSaved: "많이 담은 곡",
+    mostSavedInfo:
+        "가장 많은 플레이리스트에 담긴 곡입니다. 두 개 이상부터 표시되며 좋아요 표시한 곡은 켰을 때만 셉니다. 곡을 클릭하면 담긴 플레이리스트가 보입니다. 작은 커버를 클릭하면 해당 플레이리스트가 그 곡 위치에서 열립니다.",
+    playSong: "재생",
+    pauseSong: "일시정지",
+    mostSavedFrom: "플레이리스트 {count}개 이상",
+    mostSavedUnliked: "좋아요 표시하지 않은 곡",
+    mostSavedEmpty: "아직 두 개 이상의 플레이리스트에 담긴 곡이 없습니다.",
     statsSince: "{date}부터",
     statsTotal: "곳을 정리했습니다",
     statSongsRemoved: "삭제한 곡",
